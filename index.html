@@ -5499,6 +5499,26 @@
     border: 1px solid rgba(125, 211, 252, 0.4);
   }
   .sched-date-chip.is-prev { background: rgba(245, 158, 11, 0.18); color: #FCD34D; border-color: rgba(252, 211, 77, 0.5); }
+  /* 2026-12-30 지시: 오늘 미운항 편이 내일(live_preview)에 있으면 점선 '예정' 카드로 미리 표시 */
+  .sched-card-upcoming {
+    border-style: dashed;
+    border-color: rgba(125, 211, 252, 0.55);
+    background: rgba(15, 27, 48, 0.55);
+  }
+  .sched-card-upcoming .sched-time { color: #E2E8F0; }
+  .sched-date-chip.is-upcoming { background: rgba(125, 211, 252, 0.10); color: #BAE6FD; border: 1px dashed rgba(125, 211, 252, 0.6); }
+  .sched-upcoming-tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 5px;
+    border-radius: 6px;
+    font-size: 10.5px;
+    font-weight: 800;
+    line-height: 1.3;
+    background: rgba(148, 163, 184, 0.14);
+    color: #CBD5E1;
+    border: 1px dashed rgba(148, 163, 184, 0.5);
+  }
   .sched-time { font-size: 18px; font-weight: 800; letter-spacing: -0.01em; color: #FFFFFF; line-height: 1.1; }
   .sched-delay {
     display: inline-flex;
@@ -5580,6 +5600,8 @@
   }
   body.night-dim .sched-panel { background: #0A101A; }
   body.night-dim .sched-card { background: #0B121E; }
+  body.night-dim .sched-card-upcoming { background: rgba(11, 18, 30, 0.62); border-color: rgba(125, 211, 252, 0.5); }
+  body.night-dim .sched-upcoming-tag { color: #B4C0D2; }
   body.night-dim .sched-day-current { background: rgba(59, 130, 246, 0.12); border-color: rgba(96, 165, 250, 0.42); color: #E8EEF8; }
   body.night-dim .sched-day-current .sched-day-ico, body.night-dim .sched-day-current .sched-day-auto { color: #7CAEEC; }
   body.night-dim .sched-mini-btn { background: #0E1826; color: #B4C0D2; }
@@ -6500,7 +6522,7 @@
   }
   function startApp() {
     var s = document.createElement("script");
-    s.src = "app.js?v=20261230r";
+    s.src = "app.js?v=20261230s";
     s.async = false;
     document.body.appendChild(s);
   }

@@ -9038,7 +9038,9 @@ function yjWxStep(delta) {
    · 날짜: 오늘(live_icn) / 내일(live_preview[내일YYYYMMDD]) — 전날 밤 도착편이 내일 출발편과 연결되면
      live_icn + live_preview를 함께 탐색해 연결·체류시간·도착 날짜를 정확히 계산한다.
    · 2026-12-30 통합 지시: '알림·별' 탭을 없애고 #watchSection(🔔 실시간 알림)을 이 탭 아래에 함께 보여 준다.
-     #favSection(⭐ 즐겨찾기)과 카드의 ⭐ 별 버튼은 제거했다. */
+     #favSection(⭐ 즐겨찾기)과 카드의 ⭐ 별 버튼은 제거했다.
+   · 2026-12-30 점선 예정 카드: 오늘(live_icn)에 없는 등록 편명이 내일(live_preview[내일YYYYMMDD])에 있으면
+     도착/출발 열 끝에 점선 카드(날짜 칩 · 예정 시간 · 편명 · AC · 기종 · ×)로 표시, 내일에도 없을 때만 '미운항'. */
 const SCHED_LS_KEY = "ke_sched_fids";
 const SCHED_TIGHT_MIN = 120;
 const SCHED_PAIR_COLORS = ["#22D3EE", "#FBBF24", "#34D399", "#A78BFA", "#60A5FA", "#F472B6"];
@@ -9188,7 +9190,7 @@ function buildSchedModel(fids) {
   const dayNum = gtDayNum(dayMmdd);
   const prevDayNum = (dayNum != null) ? dayNum - 1 : null;
   const model = { day: "today", dayKey: dayKey, dayMmdd: dayMmdd, prevMmdd: prevMmdd,
-                  arr: [], dep: [], pairs: [], missing: [], totalFids: fids.length };
+                  arr: [], dep: [], pairs: [], missing: [], upcoming: [], totalFids: fids.length };
 
   /* 1) 출발편 — 오늘(live_icn) 출발하는 편 */
   const deps = [];
@@ -9273,16 +9275,41 @@ function buildSchedModel(fids) {
     model.pairs.push({ key: a.pairKey, arrFid: a.fid, depFid: a.pairKey.split("|")[1] || "", stayMin: a.stayMin, tight: a.tight, color: color });
     pi++;
   }
-  /* 6) 이 날 운항이 없는 편명(오늘 미운항 등) */
+  /* 6) 오늘 이 날 운항이 없는 편명(오늘 미운항 등)
+     · 2026-12-30 지시: 자정 전에 등록한 오늘 미운항 편명이 내일(live_preview[내일YYYYMMDD])에 운항하면
+       '미운항'으로 숨기지 않고 해당 열(도착/출발) 끝에 점선 '예정' 카드로 미리 보여 준다.
+         카드 내용 = 날짜 칩(12/31) · 예정 시간 · 편명 · AC 넘버(reg) · 기종(sub) · × 삭제.
+     · 내일에도 없으면 기존처럼 미운항(missing) 목록에 유지.
+     · 자정(00:00 KST)이 지나 pvDateKey(0)이 내일 날짜가 되고 live_icn에 그 편이 들어오면
+       위 1)~4) 경로로 자동으로 실시간 카드(연결선·지연·탑승구·도시·비행시간)가 그려진다. */
+  const nextKey = pvDateKey(1);
+  const nextMmdd = schedMmddFromKey(nextKey);
+  const nextDayNum = (dayNum != null) ? dayNum + 1 : gtDayNum(nextMmdd);
+  const nextMap = schedPreviewMapFor(nextKey);
+  const upArr = [], upDep = [];
   for (let i = 0; i < fids.length; i++) {
     const fid = fids[i];
     let found = false;
     for (let j = 0; j < chosenArr.length; j++) { if (chosenArr[j].fid === fid) { found = true; break; } }
     if (!found) for (let j = 0; j < deps.length; j++) { if (deps[j].fid === fid) { found = true; break; } }
-    if (!found) model.missing.push(fid);
+    if (found) continue;
+    const pRec = nextMap[fid];
+    const pDir = (pRec && String(pRec.d || "").toUpperCase() === "D") ? "D" : "A";
+    const pIt = pRec ? makeSchedItem(fid, pRec, pDir, nextMmdd, nextDayNum) : null;
+    if (pIt) {
+      pIt.upcoming = true;
+      pIt.delayed = false; pIt.delayMin = 0; pIt.changed = false;
+      pIt.pairKey = ""; pIt.pairColor = ""; pIt.stayMin = null; pIt.tight = false;
+      if (pDir === "A") upArr.push(pIt); else upDep.push(pIt);
+      model.upcoming.push(fid);
+    } else {
+      model.missing.push(fid);
+    }
   }
-  model.arr = chosenArr;
-  model.dep = deps;
+  upArr.sort((a, b) => (a.absMin - b.absMin) || String(a.fid).localeCompare(String(b.fid)));
+  upDep.sort((a, b) => (a.absMin - b.absMin) || String(a.fid).localeCompare(String(b.fid)));
+  model.arr = upArr.length ? chosenArr.concat(upArr) : chosenArr;
+  model.dep = upDep.length ? deps.concat(upDep) : deps;
   return model;
 }
 
@@ -9301,7 +9328,26 @@ function schedFlightDurText(it) {
   if (!t) { try { t = routeFlightDurText(it.ap) || ""; } catch (e2) { t = ""; } }
   return String(t).trim();
 }
+/* 내일(예정) 미리보기 카드 — 점선 테두리 · 날짜 칩 · 예정 시간 · 편명 · AC 넘버(reg) · 기종(sub) · × 삭제만 깔끔하게 */
+function schedUpcomingCardHtml(it, isArr) {
+  const fidDisp = fmtFid4(it.fid);
+  const cls = ["sched-card", isArr ? "sched-card-arr" : "sched-card-dep", "sched-card-upcoming"];
+  const idAttr = (isArr ? "schedArrCard-" : "schedDepCard-") + it.fid;
+  const rec = it.rec || {};
+  const timeRaw = (rec.s && /^\d{4}$/.test(String(rec.s))) ? String(rec.s) : String(rec.e || "");
+  const timeTxt = fmtTime(timeRaw);
+  const regDisp = String(it.reg || "").toUpperCase();
+  const subDisp = String(it.sub || "").toUpperCase();
+  const aria = fidDisp + " " + (isArr ? "도착" : "출발") + " " + it.dateMmdd + " " + timeTxt + " 예정";
+  return `<div class="${cls.join(" ")}" id="${idAttr}" data-sched-card="1" data-sched-side="${isArr ? "A" : "D"}" data-sched-fid="${esc(it.fid)}" data-sched-upcoming="1" role="button" tabindex="0" aria-label="${esc(aria)}">
+    <button type="button" class="sched-del" data-sched-del="${esc(it.fid)}" aria-label="${esc(fidDisp)} 삭제">×</button>
+    <div class="sched-top"><span class="sched-date-chip is-upcoming">${esc(it.dateMmdd)}</span><span class="sched-time">${esc(timeTxt)}</span><span class="sched-upcoming-tag">예정</span></div>
+    <div class="sched-fid">${esc(fidDisp)}</div>
+    <div class="sched-ac-line"><span class="sched-ac-reg">${esc(regDisp || "-")}</span><span class="sched-ac-dot">·</span><span class="sched-ac-sub">${esc(subDisp || "-")}</span></div>
+  </div>`;
+}
 function schedCardHtml(it, isArr, dayMmdd) {
+  if (it && it.upcoming) return schedUpcomingCardHtml(it, isArr);
   const fidDisp = fmtFid4(it.fid);
   const cls = ["sched-card", isArr ? "sched-card-arr" : "sched-card-dep"];
   if (it.pairKey) cls.push("has-pair");
