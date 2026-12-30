@@ -7754,6 +7754,7 @@ function keBeginTabJump(targetTab, opts) {
     selectedRegion: selectedRegion,
     arrOnly1h: !!arrOnly1h,
     delayedOnly: !!delayedOnly,
+    tightOnly: !!tightOnly,
     targetTab: targetTab,
     ts: Date.now()
   };
@@ -7777,21 +7778,36 @@ function updateJumpBackBar() {
   updateJumpTopBackBar(show, top);
 }
 function keTabLabel(tab) {
-  const labels = { arr: "도착", dep: "출발", cafe: "식당", hagi: "하기", move: "이동·위치", route: "노선", watch: "알림·별", fav: "알림·별", checklist: "체크", ac: "기종·갤리" };
+  const labels = { arr: "도착", dep: "출발", cafe: "식당", hagi: "하기", move: "이동·위치", route: "노선", watch: "알림·별", fav: "알림·별", checklist: "체크", ac: "기종·갤리", sched: "스케쥴" };
   return labels[tab] || "이전 화면";
 }
 function updateJumpTopBackBar(show, top) {
   const topBar = document.getElementById("jumpBackTopBar");
+  /* 스케쥴 탭에서 편명을 눌러 도착/출발 탭으로 점프한 경우: 상단·하단 바를 '← 스케쥴로 돌아가기'로 표시 */
+  const toSched = !!(show && top && top.prevTab === "sched");
   if (topBar) {
     topBar.style.display = show ? "" : "none";
     try { topBar.setAttribute("aria-hidden", show ? "false" : "true"); } catch (e1) {}
   }
+  const botBtn = document.getElementById("jumpBackBtn");
+  if (botBtn) {
+    const botTxt = toSched ? "← 스케쥴로 돌아가기" : "← 보던 화면으로";
+    try { botBtn.textContent = botTxt; } catch (e0) {}
+  }
   if (show && top) {
     const backLabel = keTabLabel(top.prevTab);
+    const prefixEl = document.getElementById("jumpBackTopPrefix");
     const tabNameEl = document.getElementById("jumpBackTopTabName");
-    if (tabNameEl) tabNameEl.textContent = backLabel;
+    if (prefixEl) {
+      try { prefixEl.textContent = toSched ? "← 스케쥴로 돌아가기" : "← 보던 화면으로 · "; } catch (e2) {}
+    }
+    if (tabNameEl) {
+      try { tabNameEl.textContent = backLabel; } catch (e5) {}
+      if (toSched) { try { tabNameEl.style.display = "none"; } catch (e6) {} }
+      else { try { tabNameEl.style.display = ""; } catch (e7) {} }
+    }
     const topBtn = document.getElementById("jumpBackTopBtn");
-    if (topBtn) { try { topBtn.setAttribute("aria-label", "← 보던 화면으로 · " + backLabel); } catch (e3) {} }
+    if (topBtn) { try { topBtn.setAttribute("aria-label", toSched ? "← 스케쥴로 돌아가기" : ("← 보던 화면으로 · " + backLabel)); } catch (e3) {} }
   }
   try { if (document.body && document.body.classList) document.body.classList.toggle("jump-topbar-show", show); } catch (e4) {}
 }
@@ -7802,6 +7818,7 @@ function keRestoreJumpState(snap) {
   if (typeof snap.selectedRegion === "string") selectedRegion = snap.selectedRegion;
   arrOnly1h = !!snap.arrOnly1h;
   delayedOnly = !!snap.delayedOnly;
+  if (typeof snap.tightOnly === "boolean") tightOnly = snap.tightOnly;
   try { syncFilterUI(); } catch (e) {}
   try { syncArr1hUI(); } catch (e1) {}
   try { syncSortUI(); } catch (e2) {}
@@ -9210,17 +9227,52 @@ function buildSchedModel(fids) {
     const pRec = yestMap[fid];
     if (pRec) { const p = makeSchedItem(fid, pRec, "A", prevMmdd, prevDayNum); if (p) arrCands.push(p); }
   }
-  /* 3) 연결 매칭 (2026-12-30 지시: 연결편은 출발기준 — 출발편의 현재 AC 넘버(reg)가 기준)
-     · ① 출발편 reg가 있으면: 출발 시각 전(전날 밤 live_past 포함)에 도착한 '같은 현재 reg'의 도착편만 잇는다.
-       출발편 reg가 바뀌면 예전 도착편의 next 포인터에 끌리지 않고 새 reg가 탄 도착편으로 바뀐다(포인터는 동점 우선순위로만).
+  /* 2-1) 내일(live_preview[내일]) 예정 카드 후보 — 오늘(live_icn)·어제(live_past) 어디에도 없는 등록 편명만
+     · 2026-12-30 지시: 자정 전에 등록한 오늘 미운항 편명이 내일(live_preview[내일YYYYMMDD])에 운항하면
+       '미운항'으로 숨기지 않고 해당 열(도착/출발) 끝에 점선 '예정' 카드로 미리 보여 준다.
+         카드 내용 = 날짜 칩(12/31) · 예정 시간 · 편명 · AC 넘버(reg) · 기종(sub) · × 삭제.
+     · 2026-12-30 추가 지시: 예정 카드도 출발편 AC 넘버(reg) 기준 연결선 매칭에 포함한다.
+     · 내일에도 없으면 기존처럼 미운항(missing) 목록에 유지.
+     · 자정(00:00 KST)이 지나 pvDateKey(0)이 내일 날짜가 되고 live_icn에 그 편이 들어오면
+       위 1)~4) 경로로 자동으로 실시간 카드(연결선·지연·탑승구·도시·비행시간)가 그려진다. */
+  const nextKey = pvDateKey(1);
+  const nextMmdd = schedMmddFromKey(nextKey);
+  const nextDayNum = (dayNum != null) ? dayNum + 1 : gtDayNum(nextMmdd);
+  const nextMap = schedPreviewMapFor(nextKey);
+  const upArr = [], upDep = [];
+  for (let i = 0; i < fids.length; i++) {
+    const fid = fids[i];
+    let found = false;
+    for (let j = 0; j < arrCands.length; j++) { if (arrCands[j].fid === fid) { found = true; break; } }
+    if (!found) for (let j = 0; j < deps.length; j++) { if (deps[j].fid === fid) { found = true; break; } }
+    if (found) continue;
+    const pRec = nextMap[fid];
+    const pDir = (pRec && String(pRec.d || "").toUpperCase() === "D") ? "D" : "A";
+    const pIt = pRec ? makeSchedItem(fid, pRec, pDir, nextMmdd, nextDayNum) : null;
+    if (pIt) {
+      pIt.upcoming = true;
+      pIt.delayed = false; pIt.delayMin = 0; pIt.changed = false;
+      pIt.pairKey = ""; pIt.pairColor = ""; pIt.stayMin = null; pIt.tight = false;
+      if (pDir === "A") upArr.push(pIt); else upDep.push(pIt);
+      model.upcoming.push(fid);
+    } else {
+      model.missing.push(fid);
+    }
+  }
+  /* 3) 연결 매칭 — 출발편의 현재 AC 넘버(reg)가 기준(anchor). 후보에 내일 예정 카드도 포함한다.
+     · ① 출발편 reg가 있으면: 출발 시각 이전(오늘·어제 밤 live_past·내일 예정 도착 포함)에 도착한 '같은 현재 reg' 도착편만 잇는다.
+       예) 오늘 18:17 도착 KE914(HL8361) ↔ 내일 12:10 예정 출발 KE913(HL8361) → 같은 HL8361이라 바로 연결.
+       출발편 reg가 바뀌면(오늘/내일 무관) 예전 도착편에 끌리지 않고 새 reg가 탄 도착편으로 자동 교체(포인터는 동점 우선순위로만).
      · ② 출발편 reg가 아직 없을 때만 prev/next 포인터(앞뒤 날짜 일치) 폴백.
      · 같은 점수면 체류가 짧은(늦게 도착한) 쪽 우선. */
+  const depPool = deps.concat(upDep);
+  const arrPool = arrCands.concat(upArr);
   const links = [];
-  for (let di = 0; di < deps.length; di++) {
-    const dep = deps[di];
+  for (let di = 0; di < depPool.length; di++) {
+    const dep = depPool[di];
     const anchorReg = String(dep.reg || "").trim().toUpperCase();
-    for (let ai = 0; ai < arrCands.length; ai++) {
-      const arr = arrCands[ai];
+    for (let ai = 0; ai < arrPool.length; ai++) {
+      const arr = arrPool[ai];
       const stay = dep.absMin - arr.absMin;
       if (!isFinite(stay) || stay < 0 || stay > GT_MAX_MIN) continue;
       const ptr = schedPointerMatch(arr, dep);
@@ -9248,7 +9300,7 @@ function buildSchedModel(fids) {
     L.arr.stayMin = L.stay; L.dep.stayMin = L.stay;
     L.arr.tight = L.stay < SCHED_TIGHT_MIN; L.dep.tight = L.arr.tight;
   }
-  /* 4) 표시할 도착 카드 — 편명당 1장: 짝이 생긴 후보 → 선택한 날 도착 → 전날 밤 도착 순 */
+  /* 4) 표시할 도착 카드 — 오늘/어제 편명당 1장(짝이 생긴 후보 → 선택한 날 도착 → 전날 밤 도착 순) + 내일 예정 카드는 열 끝에 */
   const chosenArr = [];
   for (let i = 0; i < fids.length; i++) {
     const fid = fids[i];
@@ -9263,53 +9315,23 @@ function buildSchedModel(fids) {
     if (pick) chosenArr.push(pick);
   }
   chosenArr.sort((a, b) => (a.absMin - b.absMin) || String(a.fid).localeCompare(String(b.fid)));
-  deps.sort((a, b) => (a.absMin - b.absMin) || String(a.fid).localeCompare(String(b.fid)));
-  /* 5) 연결쌍 색 — 도착 순서대로 6색 순환, 120분 미만(타이트)은 주황 고정 */
+  const depAll = deps.concat(upDep);
+  depAll.sort((a, b) => (a.absMin - b.absMin) || String(a.fid).localeCompare(String(b.fid)));
+  upArr.sort((a, b) => (a.absMin - b.absMin) || String(a.fid).localeCompare(String(b.fid)));
+  const arrAll = chosenArr.concat(upArr);
+  /* 5) 연결쌍 색 — 도착 순서대로 6색 순환, 120분 미만(타이트)은 주황 고정(예정 카드 연결쌍도 동일) */
   let pi = 0;
-  for (let i = 0; i < chosenArr.length; i++) {
-    const a = chosenArr[i];
+  for (let i = 0; i < arrAll.length; i++) {
+    const a = arrAll[i];
     if (!a.pairKey) continue;
     const color = a.tight ? SCHED_TIGHT_COLOR : SCHED_PAIR_COLORS[pi % SCHED_PAIR_COLORS.length];
     a.pairColor = color;
-    for (let j = 0; j < deps.length; j++) { if (deps[j].pairKey === a.pairKey) { deps[j].pairColor = color; break; } }
+    for (let j = 0; j < depAll.length; j++) { if (depAll[j].pairKey === a.pairKey) { depAll[j].pairColor = color; break; } }
     model.pairs.push({ key: a.pairKey, arrFid: a.fid, depFid: a.pairKey.split("|")[1] || "", stayMin: a.stayMin, tight: a.tight, color: color });
     pi++;
   }
-  /* 6) 오늘 이 날 운항이 없는 편명(오늘 미운항 등)
-     · 2026-12-30 지시: 자정 전에 등록한 오늘 미운항 편명이 내일(live_preview[내일YYYYMMDD])에 운항하면
-       '미운항'으로 숨기지 않고 해당 열(도착/출발) 끝에 점선 '예정' 카드로 미리 보여 준다.
-         카드 내용 = 날짜 칩(12/31) · 예정 시간 · 편명 · AC 넘버(reg) · 기종(sub) · × 삭제.
-     · 내일에도 없으면 기존처럼 미운항(missing) 목록에 유지.
-     · 자정(00:00 KST)이 지나 pvDateKey(0)이 내일 날짜가 되고 live_icn에 그 편이 들어오면
-       위 1)~4) 경로로 자동으로 실시간 카드(연결선·지연·탑승구·도시·비행시간)가 그려진다. */
-  const nextKey = pvDateKey(1);
-  const nextMmdd = schedMmddFromKey(nextKey);
-  const nextDayNum = (dayNum != null) ? dayNum + 1 : gtDayNum(nextMmdd);
-  const nextMap = schedPreviewMapFor(nextKey);
-  const upArr = [], upDep = [];
-  for (let i = 0; i < fids.length; i++) {
-    const fid = fids[i];
-    let found = false;
-    for (let j = 0; j < chosenArr.length; j++) { if (chosenArr[j].fid === fid) { found = true; break; } }
-    if (!found) for (let j = 0; j < deps.length; j++) { if (deps[j].fid === fid) { found = true; break; } }
-    if (found) continue;
-    const pRec = nextMap[fid];
-    const pDir = (pRec && String(pRec.d || "").toUpperCase() === "D") ? "D" : "A";
-    const pIt = pRec ? makeSchedItem(fid, pRec, pDir, nextMmdd, nextDayNum) : null;
-    if (pIt) {
-      pIt.upcoming = true;
-      pIt.delayed = false; pIt.delayMin = 0; pIt.changed = false;
-      pIt.pairKey = ""; pIt.pairColor = ""; pIt.stayMin = null; pIt.tight = false;
-      if (pDir === "A") upArr.push(pIt); else upDep.push(pIt);
-      model.upcoming.push(fid);
-    } else {
-      model.missing.push(fid);
-    }
-  }
-  upArr.sort((a, b) => (a.absMin - b.absMin) || String(a.fid).localeCompare(String(b.fid)));
-  upDep.sort((a, b) => (a.absMin - b.absMin) || String(a.fid).localeCompare(String(b.fid)));
-  model.arr = upArr.length ? chosenArr.concat(upArr) : chosenArr;
-  model.dep = upDep.length ? deps.concat(upDep) : deps;
+  model.arr = arrAll;
+  model.dep = depAll;
   return model;
 }
 
@@ -9332,6 +9354,11 @@ function schedFlightDurText(it) {
 function schedUpcomingCardHtml(it, isArr) {
   const fidDisp = fmtFid4(it.fid);
   const cls = ["sched-card", isArr ? "sched-card-arr" : "sched-card-dep", "sched-card-upcoming"];
+  /* 2026-12-30 추가: 예정 카드도 연결선 매칭 대상 — 같은 reg 도착편과 이어지면 카드 강조·연결쌍 클릭 선택 동일 동작 */
+  if (it.pairKey) cls.push("has-pair");
+  if (it.tight) cls.push("is-tight");
+  if (it.pairKey && it.pairKey === schedSelPair) cls.push("is-sel");
+  const styleAttr = it.pairColor ? ` style="--sc:${esc(it.pairColor)}"` : "";
   const idAttr = (isArr ? "schedArrCard-" : "schedDepCard-") + it.fid;
   const rec = it.rec || {};
   const timeRaw = (rec.s && /^\d{4}$/.test(String(rec.s))) ? String(rec.s) : String(rec.e || "");
@@ -9339,10 +9366,11 @@ function schedUpcomingCardHtml(it, isArr) {
   const regDisp = String(it.reg || "").toUpperCase();
   const subDisp = String(it.sub || "").toUpperCase();
   const aria = fidDisp + " " + (isArr ? "도착" : "출발") + " " + it.dateMmdd + " " + timeTxt + " 예정";
-  return `<div class="${cls.join(" ")}" id="${idAttr}" data-sched-card="1" data-sched-side="${isArr ? "A" : "D"}" data-sched-fid="${esc(it.fid)}" data-sched-upcoming="1" role="button" tabindex="0" aria-label="${esc(aria)}">
+  const jumpLabel = (isArr ? "도착" : "출발") + " 탭에서 보기";
+  return `<div class="${cls.join(" ")}" id="${idAttr}" data-sched-card="1" data-sched-side="${isArr ? "A" : "D"}" data-sched-fid="${esc(it.fid)}" data-sched-upcoming="1"${it.pairKey ? ` data-sched-pair="${esc(it.pairKey)}"` : ""}${styleAttr} role="button" tabindex="0" aria-label="${esc(aria)}">
     <button type="button" class="sched-del" data-sched-del="${esc(it.fid)}" aria-label="${esc(fidDisp)} 삭제">×</button>
     <div class="sched-top"><span class="sched-date-chip is-upcoming">${esc(it.dateMmdd)}</span><span class="sched-time">${esc(timeTxt)}</span><span class="sched-upcoming-tag">예정</span></div>
-    <div class="sched-fid">${esc(fidDisp)}</div>
+    <button type="button" class="sched-fid sched-fid-btn" data-sched-jump="${esc(it.fid)}" data-sched-side="${isArr ? "A" : "D"}" data-sched-date="${esc(it.dateMmdd)}" aria-label="${esc(fidDisp + " " + jumpLabel)}" title="${esc(jumpLabel)}">${esc(fidDisp)}</button>
     <div class="sched-ac-line"><span class="sched-ac-reg">${esc(regDisp || "-")}</span><span class="sched-ac-dot">·</span><span class="sched-ac-sub">${esc(subDisp || "-")}</span></div>
   </div>`;
 }
@@ -9380,11 +9408,12 @@ function schedCardHtml(it, isArr, dayMmdd) {
   if (subChg) acChgHtml += `<span class="sched-chg-badge chg-type" title="기종변경 ${esc(subChg.from)} → ${esc(subChg.to)}" aria-label="기종변경 ${esc(subChg.from)} → ${esc(subChg.to)}">기종변경</span>`;
   const acHtml = `<div class="sched-ac-line"><span class="sched-ac-reg">${esc(regDisp || "-")}</span><span class="sched-ac-dot">·</span><span class="sched-ac-sub">${esc(subDisp || "-")}</span>${acChgHtml}</div>`;
   const aria = fidDisp + " " + (isArr ? "도착" : "출발") + " " + timeTxt;
+  const jumpLabel = (isArr ? "도착" : "출발") + " 탭에서 보기";
   return `<div class="${cls.join(" ")}" id="${idAttr}" data-sched-card="1" data-sched-side="${isArr ? "A" : "D"}" data-sched-fid="${esc(it.fid)}" data-sched-pair="${esc(it.pairKey)}"${styleAttr} role="button" tabindex="0" aria-label="${esc(aria)}">
     <button type="button" class="sched-del" data-sched-del="${esc(it.fid)}" aria-label="${esc(fidDisp)} 삭제">×</button>
     <div class="sched-top">${dateHtml}<span class="sched-time">${esc(timeTxt)}</span>${delayHtml}</div>
     ${schedRow}
-    <div class="sched-fid">${esc(fidDisp)}</div>
+    <button type="button" class="sched-fid sched-fid-btn" data-sched-jump="${esc(it.fid)}" data-sched-side="${isArr ? "A" : "D"}" data-sched-date="${esc(it.dateMmdd)}" aria-label="${esc(fidDisp + " " + jumpLabel)}" title="${esc(jumpLabel)}">${esc(fidDisp)}</button>
     ${stayHtml}
     ${acHtml}
     <div class="sched-meta">${hagi}<span class="sched-gate">탑승구 ${esc(gate)}</span></div>
@@ -9694,6 +9723,113 @@ function toggleSchedPairSel(key) {
   schedSelPair = (schedSelPair === k) ? "" : k;
   renderSchedTab();
 }
+/* ───── 스케쥴 카드 편명 클릭 → 도착/출발 탭의 해당 편명 카드로 점프 (2026-12-30 지시)
+   · 도착편이면 도착 탭, 출발편이면 출발 탭. 카드 날짜(오늘/어제 밤 live_past/내일 예정 live_preview)에 맞는
+     날짜 세그먼트(today·m1·p1)로 맞춘 뒤 그 편명 카드로 scrollIntoView(center·smooth) + 2초 강조 하이라이트.
+   · 점프 전 스크롤 위치·검색어·필터는 keBeginTabJump 스냅샷에 저장되고, 상단·하단 고정
+     '← 스케쥴로 돌아가기' 바(#jumpBackTopBar / #jumpBackBar 재사용)나 안드로이드 뒤로가기로 돌아오면
+     스케쥴 탭 + 점프 전 스크롤 위치가 복원된다. 다른 탭을 직접 누르면 복귀 바는 자동 숨김(switchTab 공통 처리).
+   · 도착/출발 탭 자료에 그 편이 없으면 토스트로 안내(내일 예정편은 '자정 이후' 안내). */
+let schedJumpFlashTimer = 0;
+let schedJumpFlashEl = null;
+function schedDayCodeForMmdd(mmdd) {
+  const m = String(mmdd || "");
+  if (!m) return "";
+  for (let i = 0; i < PV_DAY_VALUES.length; i++) {
+    const code = PV_DAY_VALUES[i];
+    if (pvMdLabel(pvDateKey(PV_DAY_OFFSET[code] || 0)) === m) return code;
+  }
+  return "";
+}
+function schedLiveRecForFid(fid) {
+  const fl = (liveData && liveData.flights) ? liveData.flights : null;
+  if (!fl) return null;
+  if (fl[fid]) return fl[fid];
+  const keys = Object.keys(fl);
+  for (let i = 0; i < keys.length; i++) {
+    const it = fl[keys[i]];
+    if (it && normFid(it.f || keys[i]) === fid) return it;
+  }
+  return null;
+}
+function schedFlightExistsOnDay(fid, dir, dayCode) {
+  if (!fid || !dayCode) return false;
+  if (dayCode === "today") {
+    const rec = schedLiveRecForFid(fid);
+    return !!(rec && rec.d === dir);
+  }
+  const key = pvDateKey(PV_DAY_OFFSET[dayCode] || 0);
+  const src = (dayCode === "m1" || dayCode === "m2") ? getPastData() : getPreviewData();
+  const list = (src && Array.isArray(src[key])) ? src[key] : [];
+  for (let i = 0; i < list.length; i++) {
+    const it = list[i];
+    if (it && String(it.d || "") === dir && normFid(it.f) === fid) return true;
+  }
+  return false;
+}
+function schedFindResultCard(fid) {
+  let target = null;
+  try {
+    target = document.querySelector('#resultList [data-live-fid="' + String(fid).replace(/["\\]/g, "\\$&") + '"]');
+  } catch (e) { target = null; }
+  if (!target) return null;
+  try { if (target.closest) { const art = target.closest("article.item"); if (art) return art; } } catch (e2) {}
+  return target;
+}
+function focusSchedJumpTarget(fid) {
+  const card = schedFindResultCard(fid);
+  if (!card) return false;
+  try { if (card.scrollIntoView) card.scrollIntoView({ block: "center", behavior: "smooth" }); }
+  catch (e) { try { card.scrollIntoView(); } catch (e2) {} }
+  try {
+    if (schedJumpFlashTimer) { clearTimeout(schedJumpFlashTimer); schedJumpFlashTimer = 0; }
+    if (schedJumpFlashEl && schedJumpFlashEl.classList) schedJumpFlashEl.classList.remove("sched-jump-hit");
+    if (card.classList) {
+      card.classList.remove("sched-jump-hit");
+      void card.offsetWidth;
+      card.classList.add("sched-jump-hit");
+      schedJumpFlashEl = card;
+      schedJumpFlashTimer = setTimeout(function () {
+        schedJumpFlashTimer = 0;
+        try { if (schedJumpFlashEl && schedJumpFlashEl.classList) schedJumpFlashEl.classList.remove("sched-jump-hit"); } catch (e3) {}
+        schedJumpFlashEl = null;
+      }, 2000);
+    }
+  } catch (e4) {}
+  return true;
+}
+function schedJumpToFlight(sideRaw, fidRaw, dateMmddRaw) {
+  const fid = normFid(fidRaw);
+  if (!fid) return false;
+  const dir = String(sideRaw || "").toUpperCase() === "D" ? "D" : "A";
+  const targetTab = dir === "D" ? "dep" : "arr";
+  const dirLabel = dir === "D" ? "출발" : "도착";
+  const disp = fmtFid4(fid);
+  const dayCode = schedDayCodeForMmdd(dateMmddRaw) || "today";
+  if (!schedFlightExistsOnDay(fid, dir, dayCode)) {
+    if (dayCode === "p1" || dayCode === "p2") {
+      showToast((dayCode === "p1" ? "내일(" : "모레(") + String(dateMmddRaw || "") + ") 예정편이라 자정 이후 " + dirLabel + " 탭에 나와요");
+    } else {
+      showToast(disp + " " + dirLabel + " 탭에서 찾지 못했어요");
+    }
+    return false;
+  }
+  keBeginTabJump(targetTab);   /* 스케쥴 탭 스크롤 위치·검색어·필터 스냅샷 + history */
+  /* 검색어·필터 때문에 대상 카드가 목록에서 빠지지 않게 초기화(돌아올 때 스냅샷으로 복원) */
+  if (elQ) elQ.value = "";
+  selectedKind = "ALL"; selectedRegion = "ALL";
+  arrOnly1h = false; delayedOnly = false; tightOnly = false;
+  try { updateClear(); } catch (e0) {}
+  tabJumpBusy = true;
+  try { switchTab(targetTab); } finally { tabJumpBusy = false; }
+  if (previewDay !== dayCode) { try { setPreviewDay(dayCode); } catch (e1) {} }
+  else { try { render(); } catch (e1) {} }
+  updateJumpBackBar();
+  const runFocus = function () { try { focusSchedJumpTarget(fid); } catch (e2) {} };
+  if (typeof requestAnimationFrame === "function") requestAnimationFrame(runFocus);
+  else setTimeout(runFocus, 0);
+  return true;
+}
 /* 입력 토막 → 편명. "ke885"·"KE0885" → KE885, 숫자만("885")이면 오늘/내일 자료에서 같은 숫자를 찾고 없으면 KE885 */
 function schedResolveFidToken(tok) {
   let s = String(tok || "").trim().toUpperCase().replace(/[\s\-]+/g, "").replace(/[^A-Z0-9]/g, "");
@@ -9840,6 +9976,16 @@ function applyAddSchedFromUrl() {
       if (delBtn) {
         if (e.stopPropagation) e.stopPropagation();
         removeSchedFid((delBtn.dataset && delBtn.dataset.schedDel) || (delBtn.getAttribute ? delBtn.getAttribute("data-sched-del") : ""));
+        return;
+      }
+      /* 편명 클릭 → 도착/출발 탭의 해당 카드로 점프(쌍 강조 토글과 충돌하지 않게 stopPropagation) */
+      const jumpBtn = (t && t.closest) ? t.closest("[data-sched-jump]") : null;
+      if (jumpBtn) {
+        if (e.stopPropagation) e.stopPropagation();
+        const jfid = (jumpBtn.dataset && jumpBtn.dataset.schedJump) || (jumpBtn.getAttribute ? jumpBtn.getAttribute("data-sched-jump") : "") || "";
+        const jside = (jumpBtn.dataset && jumpBtn.dataset.schedSide) || (jumpBtn.getAttribute ? jumpBtn.getAttribute("data-sched-side") : "") || "";
+        const jdate = (jumpBtn.dataset && jumpBtn.dataset.schedDate) || (jumpBtn.getAttribute ? jumpBtn.getAttribute("data-sched-date") : "") || "";
+        schedJumpToFlight(jside, jfid, jdate);
         return;
       }
       const card = (t && t.closest) ? t.closest("[data-sched-card]") : null;
