@@ -584,25 +584,26 @@ function getFavChangeState() {
   }
   const routes = {};
   const fids = {};
-  const favIds = [];
-  try {
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i);
-      if (k && k.indexOf(FAV_PREFIX) === 0 && localStorage.getItem(k) === "1") favIds.push(k.slice(FAV_PREFIX.length));
-    }
-  } catch (e) {}
-  if (favIds.length && Object.keys(chgFids).length) {
+  const favKeys = getFavIdsFromStorage();
+  if (favKeys.length && Object.keys(chgFids).length) {
     const byId = {};
     for (const r of getAllRoutes()) { if (r && r.id) byId[r.id] = r; }
-    for (const id of favIds) {
-      const r = byId[id];
+    for (const key of favKeys) {
+      /* 단일 편명 키(KE914) — 그 편만 본다 */
+      if (favIsLegKey(key)) {
+        const nf = normFid(key);
+        if (nf && chgFids[nf]) fids[nf] = 1;
+        continue;
+      }
+      /* 구형 노선 키 — 예전처럼 노선의 두 다리를 본다 */
+      const r = byId[key];
       if (!r) continue;
       let hit = false;
       for (const nf of getRouteFavFids(r)) { if (chgFids[nf]) { fids[nf] = 1; hit = true; } }
-      if (hit) routes[id] = 1;
+      if (hit) routes[key] = 1;
     }
   }
-  favChgCache = { routes: routes, fids: fids, count: Object.keys(routes).length };
+  favChgCache = { routes: routes, fids: fids, count: Object.keys(routes).length + Object.keys(fids).length };
   favChgCacheKey = ck;
   return favChgCache;
 }
@@ -1272,6 +1273,135 @@ function isFav(id) {
   }
 }
 
+/* localStorage에 저장된 fav:* 키(접두어 뒤) 목록 — 2026-12-30 전체 해제·개별 삭제용 */
+function getFavIdsFromStorage() {
+  const out = [];
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.indexOf(FAV_PREFIX) === 0 && localStorage.getItem(k) === "1") out.push(k.slice(FAV_PREFIX.length));
+    }
+  } catch (e) {}
+  return out;
+}
+
+/* ───── ⭐ 즐겨찾기 단일 편명(fid) 저장 — 2026-12-30 추가 요청 ─────
+   · 새 저장은 왕복 짝편(KE885/886)이 아니라 누른/넣은 딱 그 편명만: localStorage["fav:KE885"] = "1".
+   · 예전 구형 키(localStorage["fav:인천-PVG-KE885/886-OZ"] = "1", 노선 id)는 그대로 읽어 호환 유지하고,
+     전체 해제·개별 삭제·별 해제로 지워진다. 새로 저장하는 건 항상 단일 편명. */
+let favListRendering = false;
+let favRenderLegDir = "";
+let favRenderEntry = null;
+function favIsLegKey(suffix) {
+  return /^[A-Z]{2,3}\d{1,4}$/.test(String(suffix || "").trim().toUpperCase());
+}
+
+/* 단일 편명 fid → 그 편이 속한 노선과 방향(A 도착 / D 출발). 짝편 노선은 앞=D·뒤=A, 단일 편 노선은 실시간 방향. */
+function favLegInfoByFid(fid) {
+  const nf = normFid(fid);
+  if (!nf) return null;
+  let fallback = null;
+  const routes = getAllRoutes();
+  for (const r of routes) {
+    if (!r) continue;
+    const legs = splitFlightPair(r.flight);
+    if (legs.length === 2) {
+      let c = null;
+      if (normFid(legs[0]) === nf) c = { route: r, dir: "D" };
+      else if (normFid(legs[1]) === nf) c = { route: r, dir: "A" };
+      if (c) { if (r.kind === "KE") return c; if (!fallback) fallback = c; }
+    } else if (normFid(r.flight) === nf) {
+      const inf = favRouteDirInfo(r);
+      const d = (inf.A && !inf.D) ? "A" : ((inf.D && !inf.A) ? "D" : "");
+      if (d) return { route: r, dir: d };
+      if (!fallback) fallback = { route: r, dir: "" };
+    }
+  }
+  return fallback;
+}
+
+/* 이 fid가 저장돼 있으면 그 저장 키들(신형 fid 키 + 예전 노선 키 중 이 편을 덮는 것) */
+function favKeysForFid(fid) {
+  const nf = normFid(fid);
+  const out = [];
+  if (!nf) return out;
+  try {
+    if (localStorage.getItem(FAV_PREFIX + nf) === "1") out.push(nf);
+  } catch (e) {}
+  const suffixes = getFavIdsFromStorage();
+  if (!suffixes.length) return out;
+  const routes = getAllRoutes();
+  for (const suffix of suffixes) {
+    if (favIsLegKey(suffix)) continue;
+    const r = routes.find(x => x && x.id === suffix);
+    if (!r) continue;
+    const ls = splitFlightPair(r.flight);
+    if (ls.length === 2) {
+      if (normFid(ls[0]) === nf || normFid(ls[1]) === nf) out.push(suffix);
+    } else if (normFid(r.flight) === nf) out.push(suffix);
+  }
+  return out;
+}
+function isFavFid(fid) {
+  return favKeysForFid(fid).length > 0;
+}
+
+/* 즐겨찾기 목록 항목 — 신형 단일 편명(fid)과 예전 노선 키(legacy)를 모두 해석한다.
+   · 신형: { suffix:"KE914", fid:"KE914", dir:"A", route, legacy:false } → 단일 편명 카드
+   · 구형: { suffix:"인천-MAD-KE913/914-KE", fid:"", dir:"", route, legacy:true } → 예전처럼 쌍편 카드 */
+function getFavEntries() {
+  const out = [];
+  const routes = getAllRoutes();
+  const byId = {};
+  const order = {};
+  for (let i = 0; i < routes.length; i++) {
+    const r = routes[i];
+    if (!r || !r.id) continue;
+    if (!byId[r.id]) byId[r.id] = r;
+    if (order[r.id] === undefined) order[r.id] = i;
+  }
+  const suffixes = getFavIdsFromStorage();
+  for (const suffix of suffixes) {
+    if (favIsLegKey(suffix)) {
+      const info = favLegInfoByFid(suffix);
+      if (!info || !info.route) continue;
+      out.push({ suffix, fid: normFid(suffix), dir: info.dir, route: info.route, legacy: false });
+    } else {
+      const r = byId[suffix];
+      if (!r) continue;
+      out.push({ suffix, fid: "", dir: "", route: r, legacy: true });
+    }
+  }
+  /* 노선 순서대로 — 같은 노선의 두 다리는 도착(A) 먼저, 출발(D) 나중 */
+  out.sort((a, b) => {
+    const oa = order[a.route.id] === undefined ? 9999 : order[a.route.id];
+    const ob = order[b.route.id] === undefined ? 9999 : order[b.route.id];
+    if (oa !== ob) return oa - ob;
+    const da = a.legacy ? "" : a.dir, db = b.legacy ? "" : b.dir;
+    return da.localeCompare(db) || String(a.suffix).localeCompare(String(b.suffix));
+  });
+  return out;
+}
+
+/* ⭐ 즐겨찾기 개별 삭제(key = fav: 뒤 키: 단일 편명 "KE914" 또는 구형 노선 id) — confirm 없이 즉시 */
+function deleteFavByKey(key) {
+  if (!key) return;
+  let label = "";
+  if (favIsLegKey(key)) {
+    label = fmtFid4(normFid(key));
+  } else {
+    const r = getAllRoutes().find(x => x && x.id === key) || null;
+    if (r) label = fmtRouteFid4(r.flight);
+  }
+  try {
+    localStorage.removeItem(FAV_PREFIX + key);
+  } catch (e) {}
+  favChgCacheKey = "";
+  showToast(label ? `${label} 삭제했어요` : "즐겨찾기 삭제했어요");
+  updateCounts();
+  render();
+}
+
 function getNote(id) {
   try {
     return localStorage.getItem(NOTE_PREFIX + id) || "";
@@ -1306,14 +1436,38 @@ function deleteNote(id) {
   render();
 }
 
-function toggleFav(id) {
+function toggleFav(target) {
+  if (favIsLegKey(target)) {
+    toggleFavFid(target);
+    return;
+  }
+  /* 구형 노선 id(짝편 카드) 토글 — 예전 키 그대로 읽고 지울 때만 쒄다(새 저장은 toggleFavFid) */
   try {
-    const key = FAV_PREFIX + id;
+    const key = FAV_PREFIX + target;
     if (localStorage.getItem(key) === "1") {
       localStorage.removeItem(key);
       showToast("즐겨찾기에서 뺐어요");
     } else {
       localStorage.setItem(key, "1");
+      showToast("즐겨찾기에 저장했어요");
+    }
+  } catch (e) {}
+  favChgCacheKey = "";
+  updateCounts();
+  render();
+}
+
+/* 단일 편명(fid) 즐겨찾기 토글 — 새로 저장할 땐 fav:<fid> 하나만(짝편 안 따라옴). */
+function toggleFavFid(fid) {
+  const nf = normFid(fid);
+  if (!nf) return;
+  const keys = favKeysForFid(nf);
+  try {
+    if (keys.length) {
+      for (const k of keys) localStorage.removeItem(FAV_PREFIX + k);
+      showToast("즐겨찾기에서 뺐어요");
+    } else {
+      localStorage.setItem(FAV_PREFIX + nf, "1");
       showToast("즐겨찾기에 저장했어요");
     }
   } catch (e) {}
@@ -1824,10 +1978,9 @@ function checkWatchedFlights() {
 }
 
 function updateCounts() {
-  let favN = 0;
+  const favN = getFavEntries().length;
   let memoN = 0;
   for (const r of ROUTES) {
-    if (isFav(r.id)) favN++;
     if (getNote(r.id)) memoN++;
   }
   if (elFavCount) elFavCount.textContent = String(favN);
@@ -1845,6 +1998,8 @@ function updateCounts() {
   }
   const elClearAll = document.getElementById("watchClearAllBtn");
   if (elClearAll) elClearAll.style.display = wFids.length ? "" : "none";
+  const elFavClearAll = document.getElementById("favClearAllBtn");
+  if (elFavClearAll) elFavClearAll.style.display = getFavEntries().length ? "" : "none";
   if (typeof chgUpdateBadge === "function") chgUpdateBadge();
   if (typeof issueUpdateBadge === "function") issueUpdateBadge();
   if (typeof updateFavChangeDots === "function") updateFavChangeDots();
@@ -1968,8 +2123,10 @@ function favRouteMatchesDir(r, dir) {
   const inf = favRouteDirInfo(r);
   return dir === "A" ? !!inf.A : !!inf.D;
 }
-/* renderCard가 쓸 방향 모드 — 출도착 탭은 각자 방향, 알림·별의 즐겨찾기는 필터가 도착/출발일 때만 */
+/* renderCard가 쓸 방향 모드 — 즐겨찾기 단일 편명 카드는 그 편 방향(favRenderLegDir),
+   그 밖에 출도착 탭은 각자 방향, 알림·별의 예전 노예 카드는 필터가 도착/출발일 때만 */
 function cardRenderDir() {
+  if (favRenderLegDir) return favRenderLegDir;
   if (activeTab === "arr") return "A";
   if (activeTab === "dep") return "D";
   if ((activeTab === "watch" || activeTab === "fav") && (favDirFilter === "A" || favDirFilter === "D")) return favDirFilter;
@@ -1995,14 +2152,18 @@ function setFavDirFilter(dir) {
 function renderFavSection() {
   const elFL = document.getElementById("favList");
   if (!elFL) return;
-  const allRows = getAllRoutes().filter(r => isFav(r.id));
+  /* 2026-12-30: 즐겨찾기는 단일 편명(fid) 단위 — 구형 노선 키(legacy)는 예전처럼 통째로 1건 */
+  const allRows = getFavEntries();
   const cnt = document.getElementById("favCount");
   if (cnt) cnt.textContent = String(allRows.length);
   let nArr = 0, nDep = 0;
-  for (const r of allRows) {
-    const inf = favRouteDirInfo(r);
-    if (inf.A) nArr++;
-    if (inf.D) nDep++;
+  for (const e of allRows) {
+    if (e.legacy) {
+      const inf = favRouteDirInfo(e.route);
+      if (inf.A) nArr++;
+      if (inf.D) nDep++;
+    } else if (e.dir === "A") nArr++;
+    else if (e.dir === "D") nDep++;
   }
   const cAll = document.getElementById("favDirCntAll");
   if (cAll) cAll.textContent = String(allRows.length);
@@ -2011,18 +2172,31 @@ function renderFavSection() {
   const cDep = document.getElementById("favDirCntDep");
   if (cDep) cDep.textContent = String(nDep);
   syncFavDirSwitchUI();
+  const elFavClearAll = document.getElementById("favClearAllBtn");
+  if (elFavClearAll) elFavClearAll.style.display = allRows.length ? "" : "none";
   if (!allRows.length) {
     elFL.innerHTML = `<div class="empty"><strong>저장된 즐겨찾기가 없어요</strong>편명 조회 카드의 ⭐ 별 버튼을 누르면 여기에 모여요.<br><span class="key-note-yellow">즐겨찾기는 자정에 지워지지 않고 계속 보관돼요.</span></div>`;
     return;
   }
   const dir = (favDirFilter === "A" || favDirFilter === "D") ? favDirFilter : "ALL";
-  const rows = dir === "ALL" ? allRows : allRows.filter(r => favRouteMatchesDir(r, dir));
+  const rows = dir === "ALL" ? allRows : allRows.filter(e => e.legacy ? favRouteMatchesDir(e.route, dir) : e.dir === dir);
   if (!rows.length) {
     const dTxt = dir === "A" ? "도착" : "출발";
     elFL.innerHTML = `<div class="empty"><strong>${dTxt} 방향 즐겨찾기가 없어요</strong>저장된 즐겨찾기 중 ${dTxt} 운항이 있는 편이 없어요.<br>다른 방향을 보거나 위의 <b>전체</b>를 눌러 보세요.</div>`;
     return;
   }
-  elFL.innerHTML = rows.map(renderCard).join("");
+  elFL.innerHTML = "";
+  favListRendering = true;
+  try {
+    elFL.innerHTML = rows.map(e => {
+      favRenderEntry = e;
+      favRenderLegDir = e.legacy ? "" : e.dir;
+      try { return renderCard(e.route); }
+      finally { favRenderLegDir = ""; favRenderEntry = null; }
+    }).join("");
+  } finally {
+    favListRendering = false;
+  }
 }
 (function bindFavDirSwitch() {
   const bAll = document.getElementById("favDirAll");
@@ -2445,7 +2619,7 @@ function getFiltered() {
   syncFilterUI();
   const q = elQ.value;
   const out = getAllRoutes().filter(r => {
-    if (activeTab === "fav") return isFav(r.id);
+    if (activeTab === "fav") return isFav(r.id) || getRouteFavFids(r).some(f => isFavFid(f));
     if (activeTab === "arr" && arrOnly1h) {
       const lvs1h = getLiveForRoute(r).filter(isArrWithin1h);
       if (!lvs1h.length) return false;
@@ -3519,9 +3693,8 @@ function copyFlightLine(text, btnEl) {
 })();
 /* ==== PEAK-GRAPH / COPY-LINE BLOCK-END ==== */
 
+/* #favList(즐겨찾기 목록)에 카드를 그리는 중인지 — 이때만 카드에 개별 삭제 버튼을 붙인다 */
 function renderCard(r) {
-  const saved = isFav(r.id);
-  const favChgOn = saved && !!getFavChangeState().routes[r.id];
   /* 2026-12-30: 즐겨찾기(알림·별) 방향 필터(도착/출발)도 출도착 탭과 같은 방향 모드로 카드를 그린다 —
      도착 모드는 도착 다리 단일 편명(KE914), 출발 모드는 출발 다리 단일 편명(KE913), 전체(ALL)는 기존처럼 짝편 그대로. */
   const cardDir = cardRenderDir();
@@ -3541,6 +3714,16 @@ function renderCard(r) {
     dispFlight = dirLeg.flight;
     dispOld = dirLeg.old;
   }
+  /* ⭐ 즐겨찾기 상태·대상 — 2026-12-30부터 단일 편명(fid)만 저장·표시한다.
+     · 짝편(KE913/914)으로 보이는 카드(예전 노선 즐겨찾기)만 예전처럼 노선 id로 토글한다.
+     · 도착 탭 카드(KE914) → fav:KE914, 출발 탭 카드(KE913) → fav:KE913 하나만 저장. */
+  const dispLegs = splitFlightPair(dispFlight);
+  const isPairCard = dispLegs.length === 2;
+  const dispFid = isPairCard ? "" : normFid(dispFlight);
+  const favTarget = isPairCard ? r.id : dispFid;
+  const saved = isPairCard ? isFav(r.id) : isFavFid(dispFid);
+  const favChgSt = saved ? getFavChangeState() : null;
+  const favChgOn = saved && !!(isPairCard ? (favChgSt.routes && favChgSt.routes[r.id]) : (favChgSt.fids && favChgSt.fids[dispFid]));
   let liveItems = getLiveForRoute(r, spec);
   if (cardDir === "A") {
     liveItems = liveItems.filter(it => it.d === "A").slice().sort((a, b) => {
@@ -3606,6 +3789,12 @@ function renderCard(r) {
     : "";
   const copySrcIt = liveItems.find(it => it && !it._isPrevDay) || liveItems[0] || null;
   const copyText = copySrcIt ? buildCopyLine(copySrcIt) : buildCopyLineFromRoute(r, dispFlight);
+  /* ⭐ 즐겨찾기 목록(#favList) 카드에만 개별 삭제 버튼 — 다른 탭 카드에는 붙지 않는다.
+     지우는 키는 이 카드의 저장 키(단일 편명 fid 또는 예전 노선 키) */
+  const favDelKey = favRenderEntry ? favRenderEntry.suffix : favTarget;
+  const favDelBtnHtml = favListRendering
+    ? `<button class="fav-del-btn" type="button" data-fav-del="${esc(favDelKey)}" aria-label="${esc(fmtRouteFid4(dispFlight))} 즐겨찾기에서 삭제">삭제</button>`
+    : "";
 
   let memoArea = "";
   if (isEditing) {
@@ -3621,7 +3810,7 @@ function renderCard(r) {
     memoArea = `<div class="note-box" data-note-open="${esc(r.id)}" role="button" tabindex="0" aria-label="메모 수정">${esc(memo)}</div>`;
   }
 
-  return `<article class="item${depUrgent ? " card-dep-urgent" : ""}"${depCandTimes.length ? ` data-dep-times="${depCandTimes.join(",")}"` : ""}${nextArrFids.length ? ` data-next-arr="${esc(nextArrFids.join(","))}"` : ""}${nowTimesAttr}>
+  return `<article class="item${favListRendering ? " fav-card" : ""}${depUrgent ? " card-dep-urgent" : ""}"${depCandTimes.length ? ` data-dep-times="${depCandTimes.join(",")}"` : ""}${nextArrFids.length ? ` data-next-arr="${esc(nextArrFids.join(","))}"` : ""}${nowTimesAttr}>
     <div class="item-top">
       <div class="flight-main">
         <div class="flight-row">
@@ -3638,9 +3827,10 @@ function renderCard(r) {
         <button class="memo-btn ${memo ? "has-note" : ""}" type="button" data-note-open="${esc(r.id)}" aria-label="${memo ? "메모 수정" : "메모 추가"}">
           <svg class="glyph glyph-sm" aria-hidden="true"><use href="#glyph-pencil"></use></svg>
         </button>
-        <button class="fav-btn ${saved ? "saved" : ""}${favChgOn ? " has-chg" : ""}" type="button" data-fav="${esc(r.id)}" aria-label="${saved ? "즐겨찾기 해제" : "즐겨찾기 추가"}${favChgOn ? " · 오늘 변경 있음" : ""}">
+        <button class="fav-btn ${saved ? "saved" : ""}${favChgOn ? " has-chg" : ""}" type="button" data-fav="${esc(favTarget)}" aria-label="${saved ? "즐겨찾기 해제" : "즐겨찾기 추가"}${favChgOn ? " · 오늘 변경 있음" : ""}">
           <svg class="glyph glyph-sm" aria-hidden="true"><use href="#glyph-star"></use></svg>${favChgOn ? '<span class="fav-chg-dot" aria-hidden="true"></span>' : ""}
         </button>
+        ${favDelBtnHtml}
       </div>
     </div>
     <div class="route-line">
@@ -4411,6 +4601,26 @@ if (elWatchClearAll) {
     render();
   });
 }
+/* ⭐ 즐겨찾기 전체 해제 — 실수 방지를 위해 confirm 후 저장된 fav:* 전부 삭제 */
+const elFavClearAll = document.getElementById("favClearAllBtn");
+if (elFavClearAll) {
+  elFavClearAll.addEventListener("click", () => {
+    const ids = getFavIdsFromStorage();
+    if (!ids.length) {
+      showToast("해제할 즐겨찾기가 없어요");
+      updateCounts();
+      return;
+    }
+    if (!window.confirm(`즐겨찾기 ${ids.length}건을 모두 삭제할까요?`)) return;
+    try {
+      for (const id of ids) localStorage.removeItem(FAV_PREFIX + id);
+    } catch (e) {}
+    favChgCacheKey = "";
+    showToast(`즐겨찾기 ${ids.length}건을 모두 해제했어요`);
+    updateCounts();
+    render();
+  });
+}
 const elWatchListDiv = document.getElementById("watchList");
 if (elWatchListDiv) {
   elWatchListDiv.addEventListener("click", e => {
@@ -4496,6 +4706,11 @@ function handleResultListClick(e) {
   const watchRouteBtn = e.target.closest("[data-watch-route]");
   if (watchRouteBtn) {
     toggleWatchRoute(watchRouteBtn.dataset.watchRoute);
+    return;
+  }
+  const favDelBtn = e.target.closest("[data-fav-del]");
+  if (favDelBtn) {
+    deleteFavByKey(favDelBtn.dataset.favDel || favDelBtn.getAttribute("data-fav-del") || "");
     return;
   }
   const favBtn = e.target.closest("[data-fav]");
@@ -8673,8 +8888,9 @@ window.addEventListener("beforeunload", keSaveScrollNow);
 
 /* ==== ADDFAV-URL-BLOCK-START ====
    ?addfav=KE914,KE913,... 1탭 일괄 즐겨찾기 추가 (2026-12-30 추가 요청 — 폰 localStorage에는 원격으로 못 꽂으니 링크로)
-   · 콤마(·공백)로 나뉜 편명을 getAllRoutes()의 노선(id·flight·flights·nums)과 대조해 그 노선 rt.id에
-     localStorage.setItem(FAV_PREFIX + rt.id, "1") 저장. 이미 있으면 중복 저장 없이 그대로 두고 새로 추가된 것만 센다.
+   · 2026-12-30 추가 요청: 왕복 짝편(KE885/886)이 아니라 넣은 딱 그 편명 하나만 저장한다
+     (localStorage["fav:KE885"]="1"). addfav=KE885 → KE885 1건만, KE886은 저장 안 됨.
+   · 콤마(·공백)로 나뉜 편명을 normFid로 정규화해 노선(getAllRoutes)에 있는 편만 저장. 이미 있으면 중복 없이 그대로.
    · '알림·별' 탭의 즐겨찾기 칸(switchTab("fav"))을 자동으로 열고, history.replaceState로 주소에서 addfav만 지운다(새로고침 재추가 방지). */
 function addFavQueryFids(search) {
   var s = String(search || "");
@@ -8731,28 +8947,18 @@ function stripAddFavFromUrl() {
 function applyAddFavFromUrl() {
   var q = addFavQueryFids((window.location && window.location.search) || "");
   if (!q.length) return null;
-  var routes = getAllRoutes();
-  var byFid = {};
-  for (var i = 0; i < routes.length; i++) {
-    var r = routes[i];
-    if (!r || !r.id) continue;
-    var keys = addFavRouteFids(r);
-    for (var j = 0; j < keys.length; j++) { (byFid[keys[j]] = byFid[keys[j]] || []).push(r); }
-  }
   var ids = [];
-  for (var k = 0; k < q.length; k++) {
-    var n = normFid(q[k]);
-    var list = byFid[n] || [];
-    for (var l = 0; l < list.length; l++) {
-      if (list[l] && list[l].id && ids.indexOf(list[l].id) < 0) ids.push(list[l].id);
-    }
-  }
   var added = 0, existed = 0;
-  for (var m = 0; m < ids.length; m++) {
-    var key = FAV_PREFIX + ids[m];
+  for (var k = 0; k < q.length; k++) {
+    var nf = normFid(q[k]);
+    if (!nf) continue;
+    var info = favLegInfoByFid(nf);
+    if (!info || !info.route) continue;     /* 노선에 없는 편명은 무시 */
+    if (ids.indexOf(nf) >= 0) continue;     /* 같은 편명 중복은 1건 */
+    ids.push(nf);
     try {
-      if (localStorage.getItem(key) === "1") existed++;
-      else { localStorage.setItem(key, "1"); added++; }
+      if (favKeysForFid(nf).length) existed++;
+      else { localStorage.setItem(FAV_PREFIX + nf, "1"); added++; }  /* 딱 그 편명 하나만(짝편 안 따라옴) */
     } catch (e) {}
   }
   stripAddFavFromUrl();
