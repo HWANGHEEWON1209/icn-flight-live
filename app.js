@@ -1904,31 +1904,77 @@ function calcDelayMinutes(it) {
   return (diff > 0 && diff < 720) ? diff : 0;
 }
 
+/* 2026-12-31 지시: 스케쥴(ke_sched_fids)에 등록된 편명·오늘 운항 중인 연결 도착편도
+   🔔 수동 관심편(watch:편명)과 같은 상태 변화 알림(착륙·도착·지연·결항·회항·출발) 대상으로 자동 포함한다. */
+function getSchedAlertFids() {
+  const out = [];
+  const add = function (f) { const nf = normFid(f || ""); if (nf && out.indexOf(nf) < 0) out.push(nf); };
+  let fids = [];
+  try { fids = loadSchedFids(); } catch (e) { fids = []; }
+  for (let i = 0; i < fids.length; i++) add(fids[i]);
+  try {
+    if (fids.length && liveData && liveData.flights) {
+      /* 오늘 운항 중인 연결 도착편 — 출발편의 prev 포인터가 가리키는 도착편 + 스케쥴 연결쌍의 도착편 */
+      for (let i = 0; i < fids.length; i++) {
+        const rec = liveData.flights[fids[i]];
+        if (rec && rec.prev && rec.prev.f) {
+          const pf = normFid(rec.prev.f);
+          const pRec = liveData.flights[pf];
+          if (pf && pRec && pRec.d === "A") add(pf);
+        }
+      }
+      const model = buildSchedModel(fids);
+      for (let i = 0; i < (model.pairs || []).length; i++) {
+        const af = normFid(model.pairs[i].arrFid || "");
+        if (af && liveData.flights[af] && liveData.flights[af].d === "A") add(af);
+      }
+    }
+  } catch (e2) {}
+  return out;
+}
+
 function checkWatchedFlights() {
   cleanupExpiredWatches();
   if (!liveData || !liveData.flights) return;
   const today = todayKST();
+  /* 편명 Set으로 합쳐 1번만 검사 — 🔔 수동 등록 + 🗓️ 스케쥴 등록이 겹쳐도 중복 알림 0 */
+  const schedList = getSchedAlertFids();
+  const schedSet = {};
+  for (let si = 0; si < schedList.length; si++) schedSet[schedList[si]] = 1;
   const watched = getWatchedFids();
+  const fidSet = [];
+  const seen = {};
+  for (let wi = 0; wi < watched.length; wi++) { if (!seen[watched[wi]]) { seen[watched[wi]] = 1; fidSet.push(watched[wi]); } }
+  for (let sj = 0; sj < schedList.length; sj++) { if (!seen[schedList[sj]]) { seen[schedList[sj]] = 1; fidSet.push(schedList[sj]); } }
   const hits = [];
-  for (const fid of watched) {
+  for (const fid of fidSet) {
     const it = liveData.flights[fid];
     if (!it) continue;
+    const inSched = !!schedSet[fid];
     const st = String(it.r || "");
     const adLabel = it.d === "A" ? "도착" : "출발";
     const delayMin = calcDelayMinutes(it);
+    /* 2026-12-31: 초기 등록·첫 관측(그 편 오늘 첫 검사)은 기준값만 저장하고 조용히 지나간다 */
+    const baseKey = `${NOTIFIED_PREFIX}${today}:${fid}:base`;
+    let isFirst = false;
+    try {
+      isFirst = localStorage.getItem(baseKey) !== "1";
+      if (isFirst) localStorage.setItem(baseKey, "1");
+    } catch (e) {}
 
-    // 1) 착륙 / 도착 / 결항 / 회항 알림
+    // 1) 착륙 / 도착 / 결항 / 회항 / 출발 알림
     let stage = "";
     if (/결항/.test(st)) stage = "결항";
     else if (/회항/.test(st)) stage = "회항";
     else if (/도착/.test(st)) stage = "도착";
     else if (/착륙/.test(st)) stage = "착륙";
+    else if (it.d === "D" && /출발/.test(st)) stage = "출발";
     if (stage) {
       const nKey = `${NOTIFIED_PREFIX}${today}:${fid}:${stage}`;
       try {
         if (localStorage.getItem(nKey) !== "1") {
           localStorage.setItem(nKey, "1");
-          hits.push({ it, label: stage, detail: "" });
+          if (!isFirst) hits.push({ it, label: stage, detail: "" });
         }
       } catch (e) {}
     }
@@ -1941,14 +1987,16 @@ function checkWatchedFlights() {
       try {
         if (localStorage.getItem(dKey) !== "1") {
           localStorage.setItem(dKey, "1");
-          const timeInfo = (it.s && it.e && it.s !== it.e)
-            ? `${fmtHhmm(it.s)} → ${fmtHhmm(it.e)}`
-            : fmtHhmm(it.e || it.s);
-          hits.push({
-            it,
-            label: `${adLabel} 지연`,
-            detail: delayMin >= 5 ? `${timeInfo} (+${delayMin}분)` : timeInfo
-          });
+          if (!isFirst) {
+            const timeInfo = (it.s && it.e && it.s !== it.e)
+              ? `${fmtHhmm(it.s)} → ${fmtHhmm(it.e)}`
+              : fmtHhmm(it.e || it.s);
+            hits.push({
+              it,
+              label: `${adLabel} 지연`,
+              detail: delayMin >= 5 ? `${timeInfo} (+${delayMin}분)` : timeInfo
+            });
+          }
         }
       } catch (e) {}
     }
@@ -1961,7 +2009,7 @@ function checkWatchedFlights() {
       try {
         const prevRaw = localStorage.getItem(locKey);
         const curVal = `${curG}|${curSt}`;
-        if (prevRaw && prevRaw !== curVal) {
+        if (prevRaw && prevRaw !== curVal && !isFirst) {
           const [oldG, oldSt] = prevRaw.split("|");
           const chg = [];
           if (oldG && curG && oldG !== curG) chg.push(`탑승구 ${oldG}→${curG}`);
@@ -1974,13 +2022,13 @@ function checkWatchedFlights() {
       } catch (e) {}
     }
 
-    // 4) 기체변경 (AC넘버 변경) 알림
+    // 4) 기체변경 (AC넘버 변경) 알림 — 스케쥴 등록편은 schedProcessLiveChanges가 AC변경 배지·알림을 맡으므로 중복 방지로 건너뛴다
     const curReg = String(it.reg || "").trim().toUpperCase();
     if (curReg) {
       const regKey = `${NOTIFIED_PREFIX}${today}:${fid}:lastreg`;
       try {
         const prevReg = localStorage.getItem(regKey) || "";
-        if (prevReg && prevReg !== curReg) {
+        if (prevReg && prevReg !== curReg && !isFirst && !inSched) {
           hits.push({ it, label: "기체변경", detail: `${prevReg} → ${curReg}` });
         }
         if (prevReg !== curReg) localStorage.setItem(regKey, curReg);
@@ -9151,7 +9199,7 @@ function schedNormDay(raw) {
   const m = String(raw || "").trim().match(/^(\d{1,2})[\/\-](\d{1,2})/);
   return m ? (Number(m[1]) + "/" + Number(m[2])) : "";
 }
-function makeSchedItem(fid, rec, dir, dateMmdd, dayNum) {
+function makeSchedItem(fid, rec, dir, dateMmdd, dayNum, dateKey) {
   if (!fid || !rec) return null;
   const mins = schedPickTimeMins(rec);
   if (mins == null) return null;
@@ -9160,7 +9208,7 @@ function makeSchedItem(fid, rec, dir, dateMmdd, dayNum) {
   const delayMin = (typeof calcDelayMinutes === "function") ? calcDelayMinutes(rec) : 0;
   const delayed = /지연/.test(String(rec.r || "")) || delayMin >= 5;
   return {
-    fid: fid, dir: dir, rec: rec, dateMmdd: dateMmdd, dayNum: dayNum,
+    fid: fid, dir: dir, rec: rec, dateMmdd: dateMmdd, dayNum: dayNum, dateKey: String(dateKey || ""),
     mins: mins, absMin: (dayNum != null ? dayNum : 0) * 1440 + mins,
     changed: (sM != null && eM != null && sM !== eM),
     delayMin: delayMin, delayed: delayed,
@@ -9237,7 +9285,7 @@ function buildSchedModel(fids) {
       rollDeps[fid] = true;
       continue;
     }
-    const it = makeSchedItem(fid, rec, "D", dayMmdd, dayNum);
+    const it = makeSchedItem(fid, rec, "D", dayMmdd, dayNum, dayKey);
     if (it) deps.push(it);
   }
   /* 2) 도착 후보 — 오늘 도착편(live_icn) + 어제 밤 도착편(live_past[어제]) */
@@ -9245,9 +9293,9 @@ function buildSchedModel(fids) {
   for (let i = 0; i < fids.length; i++) {
     const fid = fids[i];
     const aRec = todayMap[fid];
-    if (aRec && aRec.d === "A") { const a = makeSchedItem(fid, aRec, "A", dayMmdd, dayNum); if (a) arrCands.push(a); }
+    if (aRec && aRec.d === "A") { const a = makeSchedItem(fid, aRec, "A", dayMmdd, dayNum, dayKey); if (a) arrCands.push(a); }
     const pRec = yestMap[fid];
-    if (pRec) { const p = makeSchedItem(fid, pRec, "A", prevMmdd, prevDayNum); if (p) arrCands.push(p); }
+    if (pRec) { const p = makeSchedItem(fid, pRec, "A", prevMmdd, prevDayNum, prevKey); if (p) arrCands.push(p); }
   }
   /* 2-1) 내일(live_preview[내일]) 예정 카드 후보 — 오늘(live_icn)·어제(live_past) 어디에도 없는 등록 편명만
      · 2026-12-30 지시: 자정 전에 등록한 오늘 미운항 편명이 내일(live_preview[내일YYYYMMDD])에 운항하면
@@ -9268,7 +9316,7 @@ function buildSchedModel(fids) {
     if (found) continue;
     const pRec = nextMap[fid];
     const pDir = (pRec && String(pRec.d || "").toUpperCase() === "D") ? "D" : "A";
-    const pIt = pRec ? makeSchedItem(fid, pRec, pDir, nextMmdd, nextDayNum) : null;
+    const pIt = pRec ? makeSchedItem(fid, pRec, pDir, nextMmdd, nextDayNum, nextKey) : null;
     if (pIt) {
       pIt.upcoming = true;
       pIt.delayed = false; pIt.delayMin = 0; pIt.changed = false;
@@ -9471,35 +9519,74 @@ function schedCardHtml(it, isArr, dayMmdd) {
   </div>`;
 }
 
-/* ───── AC 넘버(reg)·기종(sub) 자동 따라오기 + 변경 강조 (2026-12-30)
+/* ───── AC 넘버(reg)·기종(sub) 자동 따라오기 + 변경 강조 (2026-12-30 · 2026-12-31 자정 오탐 수정)
    · 저장 기준은 편명(ke_sched_fids) 그대로 — 표시되는 AC·기종은 매 렌더링마다 live_icn 최신 값이다.
-   · 직전에 본 값(localStorage["ke_sched_ac_snap"] · 편명@날짜별)과 달라지면 새 값으로 바뀌고 카드에 AC변경/기종변경 배지를 단다(이전→현재 툴팁). */
+   · 2026-12-31 수정: 스냅샷 v2 — 키는 그 비행기 항목의 운항 날짜 기준 `편명@YYYYMMDD`(dateKey 포함).
+     같은 비행 날짜(dateKey)가 일치하는 이전 스냅샷과 비교할 때만 AC변경/기종변경으로 친다.
+     자정 날짜 전환(dayKey 변경)·live_icn이 아직 전날 데이터인 과도기에는 절대 비교하지 않고
+     기존 chg 플래그를 즉시 초기화한다. 구버전(v1 평면 맵)은 자동 폐기하고 새 baseline부터 시작. */
 const SCHED_AC_SNAP_KEY = "ke_sched_ac_snap";
+const SCHED_AC_SNAP_V = 2;
+/* 비행 날짜(MM/DD)를 오늘 dayKey(YYYYMMDD) 기준 연도 포함 YYYYMMDD로 변환(연말·연초 경계 안전) */
+function schedDateKeyFromMmdd(mmdd, baseDayKey) {
+  const m = String(mmdd || "").trim().match(/^(\d{1,2})\/(\d{1,2})$/);
+  const b = String(baseDayKey || "").match(/^(\d{4})(\d{2})(\d{2})$/);
+  if (!m || !b) return "";
+  const by = Number(b[1]);
+  const baseT = Date.UTC(by, Number(b[2]) - 1, Number(b[3]));
+  const mo = Number(m[1]), dd = Number(m[2]);
+  let y = by;
+  const diff = Math.round((Date.UTC(y, mo - 1, dd) - baseT) / 86400000);
+  if (diff > 180) y -= 1; else if (diff < -180) y += 1;
+  return String(y) + ("0" + mo).slice(-2) + ("0" + dd).slice(-2);
+}
+function schedItemDateKey(it, model) {
+  if (it && it.dateKey) return String(it.dateKey);
+  return schedDateKeyFromMmdd(it && it.dateMmdd, model && model.dayKey);
+}
+function schedEmptyAcSnap() { return { v: SCHED_AC_SNAP_V, day: "", items: {} }; }
 function schedLoadAcSnap() {
   try {
     const raw = localStorage.getItem(SCHED_AC_SNAP_KEY);
-    if (!raw) return {};
+    if (!raw) return schedEmptyAcSnap();
     const o = JSON.parse(raw);
-    return (o && typeof o === "object" && !Array.isArray(o)) ? o : {};
-  } catch (e) { return {}; }
+    /* 구버전(v1: fid@MM/DD 평면 맵 · dateKey 없음 · 자정 오탐 chg 포함)은 자동 폐기 → 새 baseline부터 */
+    if (!o || typeof o !== "object" || o.snap_v !== SCHED_AC_SNAP_V || !o.items || typeof o.items !== "object") return schedEmptyAcSnap();
+    return { v: SCHED_AC_SNAP_V, day: String(o.day || ""), items: o.items };
+  } catch (e) { return schedEmptyAcSnap(); }
 }
-function schedSaveAcSnap(o) {
-  try { localStorage.setItem(SCHED_AC_SNAP_KEY, JSON.stringify(o)); } catch (e) {}
+function schedSaveAcSnap(snap) {
+  try {
+    const items = (snap && snap.items && typeof snap.items === "object") ? snap.items : {};
+    localStorage.setItem(SCHED_AC_SNAP_KEY, JSON.stringify({ snap_v: SCHED_AC_SNAP_V, day: String((snap && snap.day) || ""), items: items }));
+  } catch (e) {}
 }
-/* 순수 비교 함수(저장소 접근 없음 — 모델과 스냅샷 객체만 다룬다): 바뀐 편의 it.regChg / it.subChg 를 채우고 스냅샷을 새 값으로 갱신 */
-function schedApplyAcChanges(model, snap, changes) {
+/* 순수 비교 함수(저장소 접근 없음 — 모델과 스냅샷 v2 컨테이너만 다룬다):
+   바뀐 편의 it.regChg / it.subChg 를 채우고 스냅샷을 새 값으로 갱신.
+   opts.staleLive=true(자정 직후 live_icn이 아직 어제 데이터)일 때 오늘(dateKey===dayKey) 편은 비교·기준저장 모두 건너뛴다. */
+function schedApplyAcChanges(model, snap, changes, opts) {
   const out = { regChanged: [], subChanged: [] };
-  if (!model || !snap) return out;
+  if (!model || !snap || !snap.items) return out;
+  const items = snap.items;
+  const dayKey = String(model.dayKey || "");
+  const staleLive = !!(opts && opts.staleLive);
   const list = (model.arr || []).concat(model.dep || []);
   for (let i = 0; i < list.length; i++) {
     const it = list[i];
-    const key = it.fid + "@" + it.dateMmdd;
-    const prev = snap[key] || null;
+    const dateKey = schedItemDateKey(it, model);
     const curReg = String(it.reg || "").toUpperCase();
     const curSub = String(it.sub || "").toUpperCase();
-    let regChg = prev && prev.regChg ? prev.regChg : null;
-    let subChg = prev && prev.subChg ? prev.subChg : null;
-    if (prev) {
+    it.regChg = null; it.subChg = null;
+    if (!dateKey) continue;
+    /* 자정 과도기: 오늘 날짜인데 live_icn이 아직 전날 데이터 → 배지 0 · 비교/기준저장 안 함 */
+    if (staleLive && dateKey === dayKey) continue;
+    const key = it.fid + "@" + dateKey;
+    const prev = items[key] || null;
+    /* dateKey가 다른 이전 스냅샷(다른 날의 비행기)은 비교 대상이 아니다 — 새 baseline으로만 저장 */
+    const sameFlightDay = !!(prev && prev.dateKey === dateKey);
+    let regChg = (sameFlightDay && prev.regChg) ? prev.regChg : null;
+    let subChg = (sameFlightDay && prev.subChg) ? prev.subChg : null;
+    if (sameFlightDay) {
       if (prev.reg && curReg && prev.reg !== curReg) {
         regChg = { from: prev.reg, to: curReg };
         if (out.regChanged.indexOf(it.fid) < 0) out.regChanged.push(it.fid);
@@ -9512,15 +9599,16 @@ function schedApplyAcChanges(model, snap, changes) {
     it.regChg = regChg;
     it.subChg = subChg;
     if (curReg || curSub) {
-      snap[key] = {
-        reg: curReg || (prev && prev.reg) || "",
-        sub: curSub || (prev && prev.sub) || "",
+      items[key] = {
+        dateKey: dateKey,
+        reg: curReg || (sameFlightDay && prev.reg) || "",
+        sub: curSub || (sameFlightDay && prev.sub) || "",
         regChg: regChg, subChg: subChg
       };
     }
   }
-  /* live_icn.changes[] 에 reg/sub 변경이 찍혀 오면(향후 API 확장 대비) 그 편에도 같은 배지를 단다 */
-  if (Array.isArray(changes)) {
+  /* live_icn.changes[] 에 reg/sub 변경이 찍혀 오면(향후 API 확장 대비) 오늘 실시간 편에만 같은 배지를 단다 */
+  if (!staleLive && Array.isArray(changes)) {
     for (let ci = 0; ci < changes.length; ci++) {
       const c = changes[ci];
       if (!c || typeof c !== "object") continue;
@@ -9533,20 +9621,21 @@ function schedApplyAcChanges(model, snap, changes) {
       for (let j = 0; j < list.length; j++) {
         const it = list[j];
         if (it.fid !== nf) continue;
+        const dateKey = schedItemDateKey(it, model);
+        if (dateKey !== dayKey) continue;
+        const key = it.fid + "@" + dateKey;
+        const prev = items[key] || null;
+        const sameDay = !!(prev && prev.dateKey === dateKey);
         if (k === "reg" && !it.regChg) {
           it.regChg = { from: from, to: to };
           it.reg = to;
           if (out.regChanged.indexOf(it.fid) < 0) out.regChanged.push(it.fid);
-          const key = it.fid + "@" + it.dateMmdd;
-          const prev = snap[key] || {};
-          snap[key] = { reg: to, sub: prev.sub || it.sub || "", regChg: it.regChg, subChg: it.subChg || prev.subChg || null };
+          items[key] = { dateKey: dateKey, reg: to, sub: (sameDay && prev.sub) || it.sub || "", regChg: it.regChg, subChg: it.subChg || (sameDay && prev.subChg) || null };
         } else if (k === "sub" && !it.subChg) {
           it.subChg = { from: from, to: to };
           it.sub = to;
           if (out.subChanged.indexOf(it.fid) < 0) out.subChanged.push(it.fid);
-          const key = it.fid + "@" + it.dateMmdd;
-          const prev = snap[key] || {};
-          snap[key] = { reg: prev.reg || it.reg || "", sub: to, regChg: it.regChg || prev.regChg || null, subChg: it.subChg };
+          items[key] = { dateKey: dateKey, reg: (sameDay && prev.reg) || it.reg || "", sub: to, regChg: it.regChg || (sameDay && prev.regChg) || null, subChg: it.subChg };
         }
       }
     }
@@ -9613,24 +9702,58 @@ function schedFireAlert(hits) {
   playAlertChime();
   return true;
 }
+/* live_icn이 아직 전날 데이터인 자정 직후 과도기인지 — updated_at("MM/DD HH:MM") 날짜가 오늘과 다르면 true.
+   (live_preview/live_past는 날짜 키로 구분되므로 이 판정은 live_icn 오늘 항목에만 적용된다.) */
+function schedLiveDataStale(model) {
+  try {
+    if (!liveData || !model) return false;
+    const ud = schedNormDay(liveData.updated_at || "");
+    return !!(ud && model.dayMmdd && ud !== model.dayMmdd);
+  } catch (e) { return false; }
+}
 /* 모델을 기준으로 AC·기종 스냅샷과 출발별 연결 도착편 스냅샷을 갱신하고, 새 변동만 알림으로 울린다.
    renderSchedTab(자기 model 인자)과 2분 폴링(applyIcn/applyPast)에서 모두 호출된다. */
 function schedProcessLiveChanges(modelArg) {
   const model = modelArg || buildSchedModel(schedFids);
   const snap = schedLoadAcSnap();
-  schedApplyAcChanges(model, snap, (liveData && Array.isArray(liveData.changes)) ? liveData.changes : null);
-  /* 출발 기준 연결 도착편 스냅샷 — 출발편 fid@날짜 → 어느 도착편과 이어졌는지 */
-  const connChanged = [];
-  for (let i = 0; i < model.dep.length; i++) {
-    const dep = model.dep[i];
-    const key = "conn:" + dep.fid + "@" + dep.dateMmdd;
-    const prev = snap[key] || null;
-    const arrFid = dep.pairKey ? (dep.pairKey.split("|")[0] || "") : "";
-    if (prev && prev.arrFid && arrFid && prev.arrFid !== arrFid) {
-      connChanged.push({ fid: dep.fid, from: prev.arrFid, to: arrFid });
+  const dayKey = String(model.dayKey || pvDateKey(0));
+  /* 자정 날짜 전환: 저장 스냅샷의 날짜와 오늘 dayKey가 다르면 이전 날짜의 chg 플래그를 전부 즉시 초기화 */
+  if (snap.day && snap.day !== dayKey) {
+    const ks0 = Object.keys(snap.items);
+    for (let ki0 = 0; ki0 < ks0.length; ki0++) {
+      const e0 = snap.items[ks0[ki0]];
+      if (e0 && typeof e0 === "object") { e0.regChg = null; e0.subChg = null; }
     }
-    if (arrFid) snap[key] = { arrFid: arrFid, depReg: dep.reg || "" };
-    else if (prev && prev.arrFid) snap[key] = { arrFid: prev.arrFid, depReg: dep.reg || "" };
+  }
+  snap.day = dayKey;
+  /* 어제 이전 날짜의 오래된 항목 정리 — 어제 도착편·오늘·내일 예정 항목만 유지 */
+  const keepFromKey = pvDateKey(-1);
+  const ks1 = Object.keys(snap.items);
+  for (let ki1 = 0; ki1 < ks1.length; ki1++) {
+    const k1 = ks1[ki1];
+    const e1 = snap.items[k1];
+    const dk1 = (e1 && e1.dateKey) || (k1.lastIndexOf("@") >= 0 ? k1.slice(k1.lastIndexOf("@") + 1) : "");
+    if (dk1 && dk1 < keepFromKey) delete snap.items[k1];
+  }
+  const staleLive = schedLiveDataStale(model);
+  schedApplyAcChanges(model, snap, (liveData && Array.isArray(liveData.changes)) ? liveData.changes : null, { staleLive: staleLive });
+  /* 출발 기준 연결 도착편 스냅샷 — 출발편 fid@YYYYMMDD → 어느 도착편과 이어졌는지 */
+  const connChanged = [];
+  if (!staleLive) {
+    for (let i = 0; i < model.dep.length; i++) {
+      const dep = model.dep[i];
+      const dateKey = schedItemDateKey(dep, model);
+      if (!dateKey) continue;
+      const key = "conn:" + dep.fid + "@" + dateKey;
+      const prev = snap.items[key] || null;
+      const arrFid = dep.pairKey ? (dep.pairKey.split("|")[0] || "") : "";
+      const sameDay = !!(prev && prev.dateKey === dateKey);
+      if (sameDay && prev.arrFid && arrFid && prev.arrFid !== arrFid) {
+        connChanged.push({ fid: dep.fid, from: prev.arrFid, to: arrFid });
+      }
+      if (arrFid) snap.items[key] = { dateKey: dateKey, arrFid: arrFid, depReg: dep.reg || "" };
+      else if (sameDay && prev.arrFid) snap.items[key] = { dateKey: dateKey, arrFid: prev.arrFid, depReg: dep.reg || "" };
+    }
   }
   schedSaveAcSnap(snap);
   const dayTag = model.dayKey || pvDateKey(0);
@@ -9644,7 +9767,7 @@ function schedProcessLiveChanges(modelArg) {
   }
   if (hits.length || pruned) schedSaveAlerted(alerted);
   if (hits.length) schedFireAlert(hits);
-  return { model: model, hits: hits, connChanged: connChanged };
+  return { model: model, hits: hits, connChanged: connChanged, staleLive: staleLive };
 }
 
 function renderSchedTab() {
@@ -9768,9 +9891,10 @@ function drawSchedLines() {
     const D = anchor(dEl, "D", di < 0 ? 0 : di);
     const dx = Math.max(10, Math.round((D.x - A.x) * 0.52));
     const sel = (p.key === schedSelPair);
-    parts.push(`<path class="sched-line${p.tight ? " is-tight" : ""}${sel ? " is-sel" : ""}" data-sched-line="${esc(p.key)}" d="M ${A.x} ${A.y} C ${A.x + dx} ${A.y}, ${D.x - dx} ${D.y}, ${D.x} ${D.y}" fill="none" stroke="${esc(p.color)}" stroke-linecap="round"/>`);
-    parts.push(`<circle class="sched-dot${sel ? " is-sel" : ""}" cx="${A.x}" cy="${A.y}" r="3" fill="${esc(p.color)}"/>`);
-    parts.push(`<circle class="sched-dot${sel ? " is-sel" : ""}" cx="${D.x}" cy="${D.y}" r="3" fill="${esc(p.color)}"/>`);
+    const blink = (schedBlinkPairKey && p.key === schedBlinkPairKey);
+    parts.push(`<path class="sched-line${p.tight ? " is-tight" : ""}${sel ? " is-sel" : ""}${blink ? " is-blink" : ""}" data-sched-line="${esc(p.key)}" d="M ${A.x} ${A.y} C ${A.x + dx} ${A.y}, ${D.x - dx} ${D.y}, ${D.x} ${D.y}" fill="none" stroke="${esc(p.color)}" stroke-linecap="round"/>`);
+    parts.push(`<circle class="sched-dot${sel ? " is-sel" : ""}${blink ? " is-blink" : ""}" cx="${A.x}" cy="${A.y}" r="3" fill="${esc(p.color)}"/>`);
+    parts.push(`<circle class="sched-dot${sel ? " is-sel" : ""}${blink ? " is-blink" : ""}" cx="${D.x}" cy="${D.y}" r="3" fill="${esc(p.color)}"/>`);
   }
   let H = br.height || 0;
   if (!hasLayout) {
@@ -9798,6 +9922,66 @@ function toggleSchedPairSel(key) {
   if (!k) return;
   schedSelPair = (schedSelPair === k) ? "" : k;
   renderSchedTab();
+}
+/* ───── 2026-12-31 지시: 스케쥴 카드 클릭 영역 분리
+   · × 버튼 = 삭제만 / 카드 안 글씨(텍스트 요소) = 도착·출발 탭 점프 / 카드 빈 여백 = 점프 없이
+     누른 카드 + 연결된 상대 카드 + 가운데 SVG 연결선을 2초간 빤짝빤짝(@keyframes schedPairBlink).
+   · 연결편 없는 단독 카드는 자기 카드만 빤짝. */
+const SCHED_CARD_TEXT_SEL = ".sched-fid,.sched-time,.sched-date-chip,.sched-due,.sched-sched-row,.sched-delay,.sched-upcoming-tag,.sched-city,.sched-gate,.sched-hagi,.sched-dur,.sched-ac-reg,.sched-ac-dot,.sched-ac-sub,.sched-sub,.sched-stay-txt,.sched-tight,.sched-conn-arr,.sched-chg-badge";
+let schedBlinkTimer = 0;
+let schedBlinkPairKey = "";
+let schedBlinkEls = [];
+function schedClearPairBlink() {
+  if (schedBlinkTimer) { try { clearTimeout(schedBlinkTimer); } catch (e0) {} schedBlinkTimer = 0; }
+  const els = schedBlinkEls || [];
+  for (let i = 0; i < els.length; i++) {
+    try { if (els[i] && els[i].classList) els[i].classList.remove("sched-pair-blink"); } catch (e1) {}
+  }
+  schedBlinkEls = [];
+  if (schedBlinkPairKey) {
+    schedBlinkPairKey = "";
+    requestSchedLinesDraw();
+  }
+}
+function schedBlinkPairFromCard(card) {
+  if (!card) return false;
+  schedClearPairBlink();
+  const ds = card.dataset || {};
+  const get = function (k, attr) {
+    const v = ds[k];
+    if (v !== undefined && v !== null) return String(v);
+    return card.getAttribute ? String(card.getAttribute(attr) || "") : "";
+  };
+  const fid = get("schedFid", "data-sched-fid") || get("schedJump", "data-sched-jump");
+  const side = get("schedSide", "data-sched-side").toUpperCase();
+  const pairKey = get("schedPair", "data-sched-pair");
+  let arrFid = "", depFid = "";
+  if (pairKey && pairKey.indexOf("|") > 0) {
+    const pp = pairKey.split("|");
+    arrFid = pp[0] || ""; depFid = pp[1] || "";
+  }
+  const els = [];
+  const pushEl = function (el) { if (el && els.indexOf(el) < 0) els.push(el); };
+  if (arrFid) pushEl(document.getElementById("schedArrCard-" + arrFid));
+  if (depFid) pushEl(document.getElementById("schedDepCard-" + depFid));
+  if (!arrFid && !depFid) pushEl(document.getElementById((side === "D" ? "schedDepCard-" : "schedArrCard-") + fid));
+  pushEl(card);
+  for (let i = 0; i < els.length; i++) {
+    try { if (els[i] && els[i].classList) els[i].classList.add("sched-pair-blink"); } catch (e2) {}
+  }
+  schedBlinkEls = els;
+  schedBlinkPairKey = (arrFid && depFid) ? pairKey : "";
+  requestSchedLinesDraw();
+  schedBlinkTimer = setTimeout(function () {
+    schedBlinkTimer = 0;
+    const es = schedBlinkEls || [];
+    for (let i = 0; i < es.length; i++) {
+      try { if (es[i] && es[i].classList) es[i].classList.remove("sched-pair-blink"); } catch (e3) {}
+    }
+    schedBlinkEls = [];
+    if (schedBlinkPairKey) { schedBlinkPairKey = ""; requestSchedLinesDraw(); }
+  }, 2000);
+  return true;
 }
 /* ───── 스케쥴 카드 편명 클릭 → 도착/출발 탭의 해당 편명 카드로 점프 (2026-12-30 지시)
    · 도착편이면 도착 탭, 출발편이면 출발 탭. 카드 날짜(오늘/어제 밤 live_past/내일 예정 live_preview)에 맞는
@@ -10054,14 +10238,20 @@ function applyAddSchedFromUrl() {
         removeSchedFid((delBtn.dataset && delBtn.dataset.schedDel) || (delBtn.getAttribute ? delBtn.getAttribute("data-sched-del") : ""));
         return;
       }
-      /* 2026-12-30 지시: 편명이 아니라 카드 전체(× 삭제 제외) 클릭 → 해당 도착/출발 탭 카드로 점프 */
+      /* 2026-12-31 지시: 카드 클릭 영역 분리 — 글씨(텍스트) 클릭 → 도착/출발 탭 점프 · 빈 여백 클릭 → 쌍 빤짝빤짝 */
       const card = (t && t.closest) ? t.closest("[data-sched-card]") : null;
       if (card) {
         if (e.stopPropagation) e.stopPropagation();
-        const jfid = (card.dataset && (card.dataset.schedJump || card.dataset.schedFid)) || (card.getAttribute ? (card.getAttribute("data-sched-jump") || card.getAttribute("data-sched-fid")) : "") || "";
-        const jside = (card.dataset && card.dataset.schedSide) || (card.getAttribute ? card.getAttribute("data-sched-side") : "") || "";
-        const jdate = (card.dataset && card.dataset.schedDate) || (card.getAttribute ? card.getAttribute("data-sched-date") : "") || "";
-        schedJumpToFlight(jside, jfid, jdate);
+        const textEl = (t && t.closest) ? t.closest(SCHED_CARD_TEXT_SEL) : null;
+        const inCard = !!(textEl && (!card.contains || card.contains(textEl) || textEl === card));
+        if (textEl && inCard && textEl !== card) {
+          const jfid = (card.dataset && (card.dataset.schedJump || card.dataset.schedFid)) || (card.getAttribute ? (card.getAttribute("data-sched-jump") || card.getAttribute("data-sched-fid")) : "") || "";
+          const jside = (card.dataset && card.dataset.schedSide) || (card.getAttribute ? card.getAttribute("data-sched-side") : "") || "";
+          const jdate = (card.dataset && card.dataset.schedDate) || (card.getAttribute ? card.getAttribute("data-sched-date") : "") || "";
+          schedJumpToFlight(jside, jfid, jdate);
+        } else {
+          schedBlinkPairFromCard(card);
+        }
       }
     });
   }
