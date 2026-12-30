@@ -9436,6 +9436,93 @@ function schedSyncDayUI() {
   if (lbl) lbl.textContent = "오늘 " + schedTodayMmdd();
 }
 
+/* ───── 스케쥴 변동 실시간 알림 (2026-12-30 지시)
+   · 스케쥴에 등록된 편명·연결편의 ① AC 넘버(reg) 변경 ② 기종(sub) 변경 ③ 출발 기준 연결 도착편 변경을
+     live_icn/live_past 갱신 때마다 감지해 기존 🔔 실시간 알림과 같은 알림음(playAlertChime) + 배너(showAlertBanner)로 울린다.
+   · 같은 변경 키(날짜:편명:종류:이전>새 값)는 localStorage["ke_sched_alerted"]에 기록해서 1회만 울린다. */
+const SCHED_ALERTED_KEY = "ke_sched_alerted";
+function schedLoadAlerted() {
+  try {
+    const raw = localStorage.getItem(SCHED_ALERTED_KEY);
+    if (!raw) return {};
+    const o = JSON.parse(raw);
+    return (o && typeof o === "object" && !Array.isArray(o)) ? o : {};
+  } catch (e) { return {}; }
+}
+function schedSaveAlerted(o) {
+  try { localStorage.setItem(SCHED_ALERTED_KEY, JSON.stringify(o)); } catch (e) {}
+}
+/* 순수 함수: 모델의 regChg/subChg + 연결 도착편 변경을 알림 항목으로 뽑고, alerted에 이미 있는 키는 건너뛴다.
+   같은 alerted 객체로 다시 부르면 중복 항목은 0건. */
+function schedCollectAlertHits(model, alerted, dayTag, connChanged) {
+  const hits = [];
+  if (!model || !alerted) return hits;
+  const items = (model.arr || []).concat(model.dep || []);
+  for (let i = 0; i < items.length; i++) {
+    const it = items[i];
+    if (it.regChg) {
+      const k = dayTag + ":" + it.fid + ":reg:" + it.regChg.from + ">" + it.regChg.to;
+      if (!alerted[k]) { alerted[k] = 1; hits.push({ fid: it.fid, label: "AC변경", detail: "AC 넘버 " + it.regChg.from + " → " + it.regChg.to }); }
+    }
+    if (it.subChg) {
+      const k = dayTag + ":" + it.fid + ":sub:" + it.subChg.from + ">" + it.subChg.to;
+      if (!alerted[k]) { alerted[k] = 1; hits.push({ fid: it.fid, label: "기종변경", detail: "기종 " + it.subChg.from + " → " + it.subChg.to }); }
+    }
+  }
+  const cc = Array.isArray(connChanged) ? connChanged : [];
+  for (let ci = 0; ci < cc.length; ci++) {
+    const c = cc[ci];
+    const k = dayTag + ":" + c.fid + ":conn:" + c.from + ">" + c.to;
+    if (!alerted[k]) { alerted[k] = 1; hits.push({ fid: c.fid, label: "연결 도착편 변경", detail: "연결 " + c.from + " → " + c.to }); }
+  }
+  return hits;
+}
+/* 알림음·배너 — 기존 관심편 알림(checkWatchedFlights)의 showAlertBanner + playAlertChime 재사용 */
+function schedFireAlert(hits) {
+  if (!hits || !hits.length) return false;
+  const first = hits[0];
+  const msg = hits.length === 1
+    ? `스케쥴 ${first.fid} ${first.label}!`
+    : `스케쥴 ${hits.length}건 변동 (${hits.map(h => h.fid + " " + h.label).join(", ")})`;
+  const sub = first.detail || "스케쥴 변동을 확인하세요";
+  showAlertBanner(msg, sub);
+  playAlertChime();
+  return true;
+}
+/* 모델을 기준으로 AC·기종 스냅샷과 출발별 연결 도착편 스냅샷을 갱신하고, 새 변동만 알림으로 울린다.
+   renderSchedTab(자기 model 인자)과 2분 폴링(applyIcn/applyPast)에서 모두 호출된다. */
+function schedProcessLiveChanges(modelArg) {
+  const model = modelArg || buildSchedModel(schedFids);
+  const snap = schedLoadAcSnap();
+  schedApplyAcChanges(model, snap, (liveData && Array.isArray(liveData.changes)) ? liveData.changes : null);
+  /* 출발 기준 연결 도착편 스냅샷 — 출발편 fid@날짜 → 어느 도착편과 이어졌는지 */
+  const connChanged = [];
+  for (let i = 0; i < model.dep.length; i++) {
+    const dep = model.dep[i];
+    const key = "conn:" + dep.fid + "@" + dep.dateMmdd;
+    const prev = snap[key] || null;
+    const arrFid = dep.pairKey ? (dep.pairKey.split("|")[0] || "") : "";
+    if (prev && prev.arrFid && arrFid && prev.arrFid !== arrFid) {
+      connChanged.push({ fid: dep.fid, from: prev.arrFid, to: arrFid });
+    }
+    if (arrFid) snap[key] = { arrFid: arrFid, depReg: dep.reg || "" };
+    else if (prev && prev.arrFid) snap[key] = { arrFid: prev.arrFid, depReg: dep.reg || "" };
+  }
+  schedSaveAcSnap(snap);
+  const dayTag = model.dayKey || pvDateKey(0);
+  const alerted = schedLoadAlerted();
+  const hits = schedCollectAlertHits(model, alerted, dayTag, connChanged);
+  /* 오늘 날짜 키가 아닌 예전 알림 기록은 정리(자정을 넘기면 새 날짜부터 다시 울림) */
+  let pruned = false;
+  const keys = Object.keys(alerted);
+  for (let ki = 0; ki < keys.length; ki++) {
+    if (keys[ki].indexOf(dayTag + ":") !== 0) { delete alerted[keys[ki]]; pruned = true; }
+  }
+  if (hits.length || pruned) schedSaveAlerted(alerted);
+  if (hits.length) schedFireAlert(hits);
+  return { model: model, hits: hits, connChanged: connChanged };
+}
+
 function renderSchedTab() {
   const sumEl = document.getElementById("schedSummary");
   const boardEl = document.getElementById("schedBoard");
@@ -9445,12 +9532,8 @@ function renderSchedTab() {
   const model = buildSchedModel(schedFids);
   schedLastModel = model;
   schedShownDayKey = model.dayKey;
-  /* AC 넘버·기종 변경 감지 → 카드 배지 + 스냅샷 갱신(매 렌더링·2분 폴링마다 실행) */
-  try {
-    const acSnap = schedLoadAcSnap();
-    schedApplyAcChanges(model, acSnap, (liveData && Array.isArray(liveData.changes)) ? liveData.changes : null);
-    schedSaveAcSnap(acSnap);
-  } catch (eAc) {}
+  /* AC·기종 변경 감지 + 출발 기준 연결 도착편 변경 감지 → 카드 배지·알림음·배너 (매 렌더링·2분 폴링마다) */
+  try { schedProcessLiveChanges(model); } catch (eAc) {}
   if (!schedFids.length) {
     sumEl.innerHTML = `<span>스케쥴 · ${esc(dayName)} (${esc(model.dayMmdd)}) <strong>0</strong>편</span>`;
     boardEl.classList.remove("has-sel");
@@ -9737,6 +9820,8 @@ function applyAddSchedFromUrl() {
     if (res && res.day && res.added === 0 && res.existed === 0) { try { renderSchedTab(); } catch (e) {} }
   } catch (e) {}
 })();
+/* 시작 시 스케쥴 AC·기종·연결 스냅샷 기준값 기록(초기 관측은 변동 알림 없음) */
+try { schedProcessLiveChanges(); } catch (eSchedInit) {}
 /* ==== SCHED-TAB-BLOCK-END ==== */
 
 /* ==== SAVED-TAB-RESTORE-START ====
@@ -9896,6 +9981,9 @@ function applyAddFavFromUrl() {
     if (!obj || !obj.flights) return false;
     liveData = obj;
     try { localStorage.setItem("live_icn", text); } catch (e) {}
+    /* 실시간 갱신 → 스케쥴 변동(AC·기종·연결) 알림 + 관심편 알림 검사 */
+    try { schedProcessLiveChanges(); } catch (eSched) {}
+    try { checkWatchedFlights(); } catch (eWatch) {}
     rerenderOpenTab();
     return true;
   }
@@ -9913,6 +10001,7 @@ function applyAddFavFromUrl() {
     try { localStorage.setItem("live_past", text); } catch (e) {}
     if ((activeTab === "arr" || activeTab === "dep") && (previewDay === "m1" || previewDay === "m2")) { try { render(); } catch (e) {} }
     if (activeTab === "sched") { try { renderSchedTab(); } catch (e) {} }
+    try { schedProcessLiveChanges(); } catch (eSched2) {}
     return true;
   }
   function applyYjWx(text) {
