@@ -329,12 +329,26 @@ function updateWeatherBar() {
   if (wa && w.attr_url) wa.setAttribute("href", w.attr_url);
 }
 
+// "MM/DD HH:MM"(KST) → epoch ms. 연도 경계(12/31→1/1)도 보정한다. 해석 실패 시 null.
+function parseKstMdhmMs(s) {
+  const m = String(s || "").trim().match(/^(\d{1,2})\/(\d{1,2})\s+(\d{1,2}):(\d{2})$/);
+  if (!m) return null;
+  const mo = Number(m[1]), dd = Number(m[2]), hh = Number(m[3]), mi = Number(m[4]);
+  const nowMs = Date.now();
+  const y = new Date(nowMs + 9 * 3600 * 1000).getUTCFullYear();
+  let t = Date.UTC(y, mo - 1, dd, hh, mi) - 9 * 3600 * 1000;
+  if (t - nowMs > 12 * 3600 * 1000) t = Date.UTC(y - 1, mo - 1, dd, hh, mi) - 9 * 3600 * 1000;
+  return isFinite(t) ? t : null;
+}
+const LIVE_STALE_MIN = 15;
+
 function updateLiveBar() {
   updateWeatherBar();
   const bar = document.getElementById("liveBar");
   const txt = document.getElementById("liveBarText");
   if (!liveData || !liveData.flights) {
     bar.classList.add("offline");
+    bar.classList.remove("stale");
     txt.textContent = "실시간 정보 대기 중 · 갱신 요청으로 불러올 수 있어요";
     updateFilterOptionLabels();
     return;
@@ -343,6 +357,20 @@ function updateLiveBar() {
   const upParts = String(liveData.updated_at || "").split(" ");
   const upText = upParts.length >= 2 ? `${fmtDayKo(upParts[0])} ${upParts.slice(1).join(" ")}` : fmtDayKo(liveData.updated_at);
   txt.textContent = `인천공항 실시간 · ${upText} 기준 (도착 ${liveData.arr_count} · 출발 ${liveData.dep_count})`;
+  // 갱신 지연 경고: KST 현재 시각 대비 updated_at이 15분 이상 오래되면 상단 라이브 바에 눈에 띄게 표시
+  let staleMin = 0;
+  const upMs = parseKstMdhmMs(liveData.updated_at);
+  if (upMs != null) {
+    const ageMin = Math.floor((Date.now() - upMs) / 60000);
+    if (ageMin >= LIVE_STALE_MIN) staleMin = ageMin;
+  }
+  bar.classList.toggle("stale", staleMin > 0);
+  if (staleMin > 0) {
+    const badge = document.createElement("span");
+    badge.className = "live-stale-badge";
+    badge.textContent = ` ⚠️ 갱신 지연 (${staleMin}분 전)`;
+    txt.appendChild(badge);
+  }
   updateFilterOptionLabels();
 }
 
@@ -6923,6 +6951,9 @@ function closeGalleyOrig(fromPopstate) {
   modal.setAttribute("aria-hidden", "true");
   document.body.classList.remove("gv-lock");
   updateScrollNav();
+  // 2026-12-30: 닫은 뒤에도 마지막 도면 이미지가 남아 다음 탭 클릭을 가로채지 않도록 숨긴다
+  const img = document.getElementById("gvImg");
+  if (img) img.style.visibility = "hidden";
   gvCode = "";
   gvPages = [];
   gvIdx = 0;
@@ -8400,6 +8431,8 @@ window.addEventListener("beforeunload", keSaveScrollNow);
     if (document.visibilityState && document.visibilityState !== "visible") return;
     refresh(false);
   }, S_POLL_MS);
+  // 갱신 지연 경고는 데이터 변화 없이도 시간이 지나면 떠야 하므로 60초마다 상단 라이브 바를 다시 계산한다
+  setInterval(function () { try { updateLiveBar(); } catch (e) {} }, 60000);
   document.addEventListener("visibilitychange", function () {
     if (document.visibilityState === "visible") refresh(false);
   });

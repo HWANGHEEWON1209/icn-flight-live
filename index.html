@@ -1633,6 +1633,15 @@
     flex: none;
   }
   .live-bar.offline .live-refresh-link { color: var(--accent-text); }
+  /* 2026-12-30: data/live_icn.json updated_at이 15분 이상 오래됐을 때 갱신 지연 경고 */
+  .live-bar.stale {
+    background: rgba(245, 158, 11, 0.16);
+    border-color: rgba(251, 191, 36, 0.62);
+    color: #FDE68A;
+  }
+  .live-bar.stale .live-dot { background: #FBBF24; }
+  .live-bar.stale .live-refresh-link { color: #FCD34D; }
+  .live-stale-badge { font-weight: 800; color: #FCD34D; white-space: nowrap; }
   .live-bar-right {
     display: inline-flex;
     align-items: center;
@@ -2328,6 +2337,8 @@
     transition: opacity 160ms ease, visibility 160ms ease;
   }
   .gv-modal.open { opacity: 1; visibility: visible; }
+  /* 2026-12-30: 닫힌 도면 모달이 화면 전체 덮개로 남아 탭 클릭을 가로채지 않도록 */
+  .gv-modal:not(.open) { pointer-events: none; }
   .gv-sheet {
     position: relative;
     width: 100%;
@@ -5804,7 +5815,7 @@
   }
   function startApp() {
     var s = document.createElement("script");
-    s.src = "app.js?v=20261230b";
+    s.src = "app.js?v=20261230c";
     s.async = false;
     document.body.appendChild(s);
   }

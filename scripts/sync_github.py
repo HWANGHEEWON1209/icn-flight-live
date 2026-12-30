@@ -80,7 +80,10 @@ COND_KO_NORM = {re.sub(r"[^a-z]", "", k.lower()): v for k, v in COND_KO.items()}
 # 공용 파일 잠금 (로컬 테스트 시 동시 실행 대비 — cache/ 는 커밋하지 않는다)
 LIVE_LOCK_PATH = os.path.join(CACHE_DIR, ".live_icn.lock")
 
-RETRY_DELAYS = (0.6, 1.2)  # 503/타임아웃/연결오류 시 짧은 백오프 재시도(최대 2회)
+RETRY_DELAYS = (1.0, 2.5, 5.0)  # 5xx/타임아웃/연결오류/깨진 JSON 시 지수 백오프 재시도(최대 3회, 2026-12-30 상향)
+# data.go.kr 오늘 도착·출발 호출용 (connect timeout, read timeout) — 느린 응답·일시 타임아웃에 견디게 여유를 둔다
+DATA_GO_KR_TIMEOUT = (10, 30)
+DATA_GO_KR_MAX_RETRIES = 3
 _SECRET_KEY = ""
 _HTTP_STATS = {"calls": 0, "quota": {}}  # 응답 헤더 X-RateLimit-Limit/Remaining 실측용(한도별 최신 잔여량)
 
@@ -154,11 +157,14 @@ def write_text_atomic(path: str, text: str) -> None:
     os.replace(tmp, path)
 
 
-def http_get_json(url: str, params: dict, timeout: int = 20, max_retries: int = 2, what: str = "api"):
-    """GET → JSON. 429는 재시도 없이 즉시 중단, 5xx/타임아웃/연결오류만 짧은 백오프로 1~2회 재시도.
+def http_get_json(url: str, params: dict, timeout=20, max_retries: int = 2, what: str = "api"):
+    """GET → JSON. 429는 재시도 없이 즉시 중단, 5xx/타임아웃/연결오류(ConnectTimeout 등)/깨진 JSON은
+    지수 백오프(RETRY_DELAYS)로 재시도한다. timeout은 숫자 또는 (connect, read) 튜플.
     어떤 실패도 URL·서비스키가 담기지 않은 UpstreamError로만 올린다."""
     last_exc = None
     for attempt in range(max_retries + 1):
+        if attempt > 0:
+            time.sleep(RETRY_DELAYS[min(attempt - 1, len(RETRY_DELAYS) - 1)])
         try:
             r = requests.get(url, params=params, timeout=timeout)
             try:
@@ -178,27 +184,21 @@ def http_get_json(url: str, params: dict, timeout: int = 20, max_retries: int = 
                 raise UpstreamError(f"HTTP 429 ({what})")
             if code >= 500:
                 last_exc = UpstreamError(f"HTTP {code} ({what})")
-                if attempt < max_retries:
-                    if attempt < len(RETRY_DELAYS):
-                        time.sleep(RETRY_DELAYS[attempt])
-                    continue
-                raise last_exc
+                continue
             if code != 200:
                 raise UpstreamError(f"HTTP {code} ({what})")
             try:
                 return r.json()
             except Exception as exc:
-                raise UpstreamError(f"invalid JSON ({what}): {type(exc).__name__}")
+                # 응답이 중간에 끊긴 경우 등 — 일시 오류일 수 있어 재시도한다
+                last_exc = UpstreamError(f"invalid JSON ({what}): {type(exc).__name__}")
+                continue
         except UpstreamError:
             raise
         except requests.exceptions.RequestException as exc:
             # requests 예외 문자열에는 요청 URL(serviceKey 포함)이 들어가므로 원문을 보관하지 않는다.
             last_exc = UpstreamError(f"{type(exc).__name__} ({what})")
-            if attempt < max_retries:
-                if attempt < len(RETRY_DELAYS):
-                    time.sleep(RETRY_DELAYS[attempt])
-                continue
-            raise last_exc
+            continue
     raise last_exc or UpstreamError(f"request failed ({what})")
 
 
@@ -831,23 +831,30 @@ def fetch_all(service_key: str, endpoint: str, is_arr: bool, target_date: str, c
     page = 1
     num_rows = 2000  # 2000건/페이지 허용 확인(12/30): 당일 도착·출발 각 1콜(2콜)로 축소
     while True:
-        d = http_get_json(
-            url,
-            params={
-                "serviceKey": service_key,
-                "pageNo": page,
-                "numOfRows": num_rows,
-                "searchDate": target_date,
-                "searchFrom": "0000",
-                "searchTo": "2400",
-                "type": "json",
-            },
-            timeout=20,
-            max_retries=2,
-            what=endpoint,
-        )
-        hdr = d.get("response", {}).get("header", {})
-        if hdr.get("resultCode") != "00":
+        # HTTP 200이어도 data.go.kr 내부 오류(resultCode 99 등 일시 장애)가 올 수 있어 백오프로 재시도한다
+        for _rc_try in range(3):
+            d = http_get_json(
+                url,
+                params={
+                    "serviceKey": service_key,
+                    "pageNo": page,
+                    "numOfRows": num_rows,
+                    "searchDate": target_date,
+                    "searchFrom": "0000",
+                    "searchTo": "2400",
+                    "type": "json",
+                },
+                timeout=DATA_GO_KR_TIMEOUT,
+                max_retries=DATA_GO_KR_MAX_RETRIES,
+                what=endpoint,
+            )
+            hdr = d.get("response", {}).get("header", {})
+            rc_code = str(hdr.get("resultCode") or "")
+            if rc_code == "00":
+                break
+            if rc_code == "99" and _rc_try < 2:
+                time.sleep(RETRY_DELAYS[min(_rc_try, len(RETRY_DELAYS) - 1)])
+                continue
             raise UpstreamError(
                 f"{endpoint} resultCode={hdr.get('resultCode')} msg={str(hdr.get('resultMsg') or '')[:80]}"
             )
@@ -1030,6 +1037,58 @@ def load_yest_arr_by_reg(service_key: str, yest: str) -> dict:
     return load_cached_by_reg(service_key, yest, True)
 
 
+def _safe_future_result(fut, label: str):
+    """오늘 도착/출발 fetch 결과를 (값, 오류문자열) 로 돌려준다 — 한쪽이 실패해도 예외로 전체를 깨지 않는다."""
+    try:
+        return fut.result(), ""
+    except Exception as exc:
+        msg = safe_err(exc, 160)
+        print(f"WARN today {label} failed: {msg}", file=sys.stderr)
+        return None, msg
+
+
+def _prev_side_fallback(prev_doc: dict, is_arr: bool, today: str):
+    """직전 data/live_icn.json의 flights에서 오늘 도착(arr) 또는 출발(dep) 목록을 fetch_all과 같은 형태로 복원한다.
+    직전 데이터가 오늘 것이 아니거나(날짜 MM/DD 불일치) 없으면 ({}, {}) — 어제 편을 오늘 편으로 둔갑시키지 않는다."""
+    doc = prev_doc if isinstance(prev_doc, dict) else {}
+    prev_md = str(doc.get("updated_at") or "").split(" ")[0]
+    if prev_md != f"{today[4:6]}/{today[6:8]}":
+        return {}, {}
+    want = "A" if is_arr else "D"
+    flights = doc.get("flights") or {}
+    if not isinstance(flights, dict):
+        return {}, {}
+    out = {}
+    by_reg = {}
+    for fid, rec in flights.items():
+        if not isinstance(rec, dict) or rec.get("d") != want:
+            continue
+        r = {k: v for k, v in rec.items() if k not in ("next", "prev", "wx")}
+        hhmm = str(r.get("e") or r.get("s") or "").strip()
+        if len(hhmm) != 4 or not hhmm.isdigit():
+            continue
+        eff = f"{today}{hhmm}"
+        r["_eff"] = eff
+        r.setdefault("f", fid)
+        out[str(r.get("f") or fid)] = [r]
+        if is_arr:
+            reg = str(r.get("reg") or "").strip().upper()
+            if reg:
+                by_reg.setdefault(reg, []).append({
+                    "f": r.get("f", fid),
+                    "dt": eff,
+                    "date": today,
+                    "s": r.get("s", ""),
+                    "e": r.get("e", ""),
+                    "ap": r.get("ap", ""),
+                    "nm": r.get("nm", ""),
+                    "g": r.get("g", ""),
+                    "st": r.get("st", ""),
+                    "t": r.get("t", ""),
+                })
+    return out, by_reg
+
+
 def _write_if_changed(path: str, text: str) -> bool:
     """내용이 달라졌을 때만 원자적으로 저장한다(불필요한 커밋·mtime 변경 방지)."""
     try:
@@ -1075,8 +1134,8 @@ def _dow_fetch_day(service_key: str, day: str, endpoint: str) -> dict:
                 "searchTo": "2400",
                 "type": "json",
             },
-            timeout=25,
-            max_retries=1,
+            timeout=DATA_GO_KR_TIMEOUT,
+            max_retries=2,
             what=endpoint,
         )
         hdr = d.get("response", {}).get("header", {})
@@ -1598,6 +1657,23 @@ def main() -> int:
         ("dep_m2", d_minus_2, False), ("dep_m1", d_minus_1, False),
         ("dep_p1", d_plus_1, False), ("dep_p2", d_plus_2, False), ("dep_p3", d_plus_3, False),
     )
+    # 직전 data/live_icn.json — 한쪽 API 실패 시 같은 방향 데이터 보존·날씨/변경로그 비교에 쓴다
+    prev_flights = {}
+    prev_wx_at = ""
+    prev_weather = None
+    prev_doc = {}
+    if os.path.exists(OUT_PATH):
+        try:
+            with open(OUT_PATH, "r", encoding="utf-8") as f:
+                prev_doc = json.load(f) or {}
+            prev_flights = prev_doc.get("flights") or {}
+            prev_wx_at = str(prev_doc.get("wx_updated_at") or "")
+            if isinstance(prev_doc.get("weather"), dict):
+                prev_weather = prev_doc.get("weather")
+        except Exception:
+            prev_flights = {}
+            prev_doc = {}
+
     cache_res = {}
     with ThreadPoolExecutor(max_workers=10) as pool:
         futs = {pool.submit(load_cached_by_reg_safe, key, d, is_arr, label): label for label, d, is_arr in cache_jobs}
@@ -1605,8 +1681,26 @@ def main() -> int:
         fut_dep = pool.submit(fetch_all, key, "getFltDeparturesDeOdp", False, today)
         for fut in as_completed(futs):
             cache_res[futs[fut]] = fut.result()
-        arr, today_arr_by_reg = fut_arr.result()
-        dep = fut_dep.result()
+        arr_res, arr_err = _safe_future_result(fut_arr, "arrivals")
+        dep_res, dep_err = _safe_future_result(fut_dep, "departures")
+
+    # 2026-12-30 견고화: 양쪽 다 실패하면 기존 data/live_icn.json을 그대로 두고 실패(앱의 '갱신 지연' 표시가 뜨게).
+    # 한쪽만 실패하면 성공한 쪽은 새 데이터, 실패한 쪽은 직전 live_icn.json의 같은 방향 데이터로 보존해 전체 실패를 줄인다.
+    if arr_res is None and dep_res is None:
+        raise UpstreamError(f"today arrivals/departures both failed ({arr_err} / {dep_err})")
+    partial_sides = []
+    if arr_res is not None:
+        arr, today_arr_by_reg = arr_res
+    else:
+        arr, today_arr_by_reg = _prev_side_fallback(prev_doc, True, today)
+        partial_sides.append("arr")
+        print(f"WARN today arrivals fell back to previous data ({len(arr)} flights): {arr_err}", file=sys.stderr)
+    if dep_res is not None:
+        dep = dep_res
+    else:
+        dep, _ = _prev_side_fallback(prev_doc, False, today)
+        partial_sides.append("dep")
+        print(f"WARN today departures fell back to previous data ({len(dep)} flights): {dep_err}", file=sys.stderr)
     arr_m3 = cache_res.get("arr_m3") or {}
     arr_m2 = cache_res.get("arr_m2") or {}
     arr_m1 = cache_res.get("arr_m1") or {}
@@ -1706,22 +1800,6 @@ def main() -> int:
         p = k[:2]
         counts[p] = counts.get(p, 0) + 1
 
-    prev_flights = {}
-    prev_wx_at = ""
-    prev_weather = None
-    prev_doc = {}
-    if os.path.exists(OUT_PATH):
-        try:
-            with open(OUT_PATH, "r", encoding="utf-8") as f:
-                prev_doc = json.load(f) or {}
-            prev_flights = prev_doc.get("flights") or {}
-            prev_wx_at = str(prev_doc.get("wx_updated_at") or "")
-            if isinstance(prev_doc.get("weather"), dict):
-                prev_weather = prev_doc.get("weather")
-        except Exception:
-            prev_flights = {}
-            prev_doc = {}
-
     # 상대 공항 날씨(StatusOfPassengerWorldWeatherInfo) — 실패해도 운항 갱신은 절대 실패하지 않게 감싸고
     # 5분 주기에서도 별도 1,000건/일 한도 보호를 위해 15분마다만 갱신(그 사이엔 직전 wx 유지)
     wx_at = ""
@@ -1808,6 +1886,8 @@ def main() -> int:
         "weather": weather_info,
         "changes": changes,
     }
+    if partial_sides:
+        payload["partial"] = partial_sides
     if wx_at:
         payload["wx_updated_at"] = wx_at
     if dow_map:
@@ -1848,7 +1928,7 @@ def main() -> int:
         for k, v in sorted(_HTTP_STATS["quota"].items(), key=lambda kv: -_quota_num(kv[0]))
     )
     print(
-        f"SYNC_OK updated_at={payload['updated_at']} arr={len(arr)} dep={len(dep)} with_reg={with_reg} prev_linked={prev_count} next_linked={next_count} counts={counts}{wx_summary} dow={len(dow_map)}:{dow_state} chg={len(changes)} pv={preview_state}({sum(len(v) for v in preview_obj.values())}편) past={past_state}({sum(len(v) for v in past_obj.values())}편) yjwx={yj_wx_state} cafe={cafe_state} written={[k for k, v in pub.items() if v]} calls={_HTTP_STATS['calls']} rl={rl_txt} elapsed={time.time() - t_start:.1f}s bytes={len(raw_json.encode('utf-8'))}"
+        f"SYNC_OK updated_at={payload['updated_at']} arr={len(arr)} dep={len(dep)} with_reg={with_reg} prev_linked={prev_count} next_linked={next_count} counts={counts}{wx_summary} dow={len(dow_map)}:{dow_state} chg={len(changes)} pv={preview_state}({sum(len(v) for v in preview_obj.values())}편) past={past_state}({sum(len(v) for v in past_obj.values())}편) yjwx={yj_wx_state} cafe={cafe_state} partial={','.join(partial_sides) or '-'} written={[k for k, v in pub.items() if v]} calls={_HTTP_STATS['calls']} rl={rl_txt} elapsed={time.time() - t_start:.1f}s bytes={len(raw_json.encode('utf-8'))}"
     )
     return 0
 
