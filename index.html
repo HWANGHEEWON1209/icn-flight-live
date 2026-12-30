@@ -5583,7 +5583,36 @@
   .sched-hagi.ggk { background: #16A34A; border: 1px solid #22C55E; color: #FFFFFF; }
   .sched-hagi.ke { background: #2563EB; border: 1px solid #3B82F6; color: #FFFFFF; }
   .sched-hagi.other { background: rgba(129, 140, 248, 0.22); border: 1px solid rgba(165, 180, 252, 0.5); color: #C7D2FE; }
-  .sched-gate { color: var(--quiet); white-space: nowrap; }
+  /* 2026-12-31 지시: 스케쥴 카드 탑승구 — 진한 노란 글씨 + 형광 노란 테두리(도크 빨강 배지와 구분) */
+  .sched-gate {
+    display: inline-flex;
+    align-items: center;
+    white-space: nowrap;
+    padding: 1px 7px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 900;
+    line-height: 1.4;
+    letter-spacing: -0.01em;
+    color: #fde047;
+    background: rgba(20, 20, 10, 0.72);
+    border: 1.5px solid #eaff00;
+    box-shadow: 0 0 6px rgba(234, 255, 0, 0.45);
+    text-shadow: 0 0 4px rgba(234, 255, 0, 0.35);
+  }
+  html[data-theme="light"] .sched-gate {
+    color: #facc15;
+    background: rgba(20, 20, 10, 0.82);
+    border-color: #eaff00;
+    box-shadow: 0 0 6px rgba(234, 255, 0, 0.45);
+    text-shadow: 0 0 4px rgba(234, 255, 0, 0.35);
+  }
+  body.night-dim .sched-gate {
+    color: #fde047;
+    background: #111111;
+    border-color: #eaff00;
+    box-shadow: 0 0 7px rgba(234, 255, 0, 0.5);
+  }
   .sched-city { font-size: 12.5px; font-weight: 800; color: #E2E8F0; line-height: 1.25; word-break: keep-all; }
   .sched-dur { font-size: 10.5px; font-weight: 700; color: var(--faint); line-height: 1.25; }
   /* AC 넘버 · 기종 한 줄 + 변경 배지 (2026-12-30) */
@@ -6553,7 +6582,7 @@
   </button>
 </div>
 
-<script src="checklist_data.js"></script>
+<script src="checklist_data.js?v=20261231e"></script>
 <script>
 /* ==== STANDALONE BOOTSTRAP (GitHub Pages) ====
    data/*.json 4개와 data/cafe.json(구내식당 4곳 오늘·내일 식단)을 먼저 받아 localStorage(기존 미니앱 state 키와 동일: live_icn·live_preview·live_past·live_yj_wx)에
@@ -6576,7 +6605,7 @@
   }
   function startApp() {
     var s = document.createElement("script");
-    s.src = "app.js?v=20261231d";
+    s.src = "app.js?v=20261231e";
     s.async = false;
     document.body.appendChild(s);
   }

@@ -7514,7 +7514,7 @@ function ensureClRaw(onReady, onError) {
   if (clRawLoading) return;
   clRawLoading = true;
   const sc = document.createElement("script");
-  sc.src = "checklist_raw.js";
+  sc.src = "checklist_raw.js?v=20261231e";
   sc.async = true;
   sc.onload = () => {
     clRawLoading = false;
