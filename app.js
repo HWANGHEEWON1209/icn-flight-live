@@ -8578,6 +8578,106 @@ window.addEventListener("pagehide", keSaveScrollNow);
 window.addEventListener("beforeunload", keSaveScrollNow);
 /* ==== SAVED-TAB-RESTORE-END ==== */
 
+/* ==== ADDFAV-URL-BLOCK-START ====
+   ?addfav=KE914,KE913,... 1탭 일괄 즐겨찾기 추가 (2026-12-30 추가 요청 — 폰 localStorage에는 원격으로 못 꽂으니 링크로)
+   · 콤마(·공백)로 나뉜 편명을 getAllRoutes()의 노선(id·flight·flights·nums)과 대조해 그 노선 rt.id에
+     localStorage.setItem(FAV_PREFIX + rt.id, "1") 저장. 이미 있으면 중복 저장 없이 그대로 두고 새로 추가된 것만 센다.
+   · '알림·별' 탭의 즐겨찾기 칸(switchTab("fav"))을 자동으로 열고, history.replaceState로 주소에서 addfav만 지운다(새로고침 재추가 방지). */
+function addFavQueryFids(search) {
+  var s = String(search || "");
+  if (s.charAt(0) === "?") s = s.slice(1);
+  if (!s) return [];
+  var parts = s.split("&");
+  for (var i = 0; i < parts.length; i++) {
+    var kv = parts[i].split("=");
+    var k = kv[0] || "";
+    try { k = decodeURIComponent(k); } catch (e) {}
+    if (k !== "addfav") continue;
+    var v = kv.slice(1).join("=") || "";
+    try { v = decodeURIComponent(v.replace(/\+/g, " ")); } catch (e2) {}
+    return String(v).split(/[,\s]+/).map(function (x) { return x.trim().toUpperCase(); }).filter(Boolean);
+  }
+  return [];
+}
+/* 노선 1개가 가리키는 편명들(정규화) — id("인천-KIX-KE729/730-OZ" · "ICN-RS96")의 편명 토막 + flight(짝편) + flights 배열 */
+function addFavRouteFids(r) {
+  var out = [];
+  function add(f) { var n = normFid(f); if (n && out.indexOf(n) < 0) out.push(n); }
+  if (!r) return out;
+  if (Array.isArray(r.flights)) { for (var i = 0; i < r.flights.length; i++) add(r.flights[i]); }
+  if (r.flight) {
+    var legs = splitFlightPair(r.flight);
+    if (legs.length) { for (var j = 0; j < legs.length; j++) add(legs[j]); }
+    else add(r.flight);
+  }
+  if (r.id) {
+    var toks = String(r.id).split("-");
+    for (var k = 0; k < toks.length; k++) {
+      var ls = splitFlightPair(toks[k]);
+      for (var m = 0; m < ls.length; m++) add(ls[m]);
+    }
+  }
+  return out;
+}
+function stripAddFavFromUrl() {
+  try {
+    var loc = window.location;
+    if (!loc || !loc.search) return;
+    var parts = String(loc.search).replace(/^\?/, "").split("&").filter(function (kv) {
+      if (!kv) return false;
+      var k = kv.split("=")[0] || "";
+      try { k = decodeURIComponent(k); } catch (e) {}
+      return k !== "addfav";
+    });
+    var clean = String(loc.pathname || "") + (parts.length ? "?" + parts.join("&") : "") + String(loc.hash || "");
+    if (window.history && typeof window.history.replaceState === "function") {
+      window.history.replaceState(window.history.state || null, "", clean);
+    }
+  } catch (e) {}
+}
+function applyAddFavFromUrl() {
+  var q = addFavQueryFids((window.location && window.location.search) || "");
+  if (!q.length) return null;
+  var routes = getAllRoutes();
+  var byFid = {};
+  for (var i = 0; i < routes.length; i++) {
+    var r = routes[i];
+    if (!r || !r.id) continue;
+    var keys = addFavRouteFids(r);
+    for (var j = 0; j < keys.length; j++) { (byFid[keys[j]] = byFid[keys[j]] || []).push(r); }
+  }
+  var ids = [];
+  for (var k = 0; k < q.length; k++) {
+    var n = normFid(q[k]);
+    var list = byFid[n] || [];
+    for (var l = 0; l < list.length; l++) {
+      if (list[l] && list[l].id && ids.indexOf(list[l].id) < 0) ids.push(list[l].id);
+    }
+  }
+  var added = 0, existed = 0;
+  for (var m = 0; m < ids.length; m++) {
+    var key = FAV_PREFIX + ids[m];
+    try {
+      if (localStorage.getItem(key) === "1") existed++;
+      else { localStorage.setItem(key, "1"); added++; }
+    } catch (e) {}
+  }
+  stripAddFavFromUrl();
+  favChgCacheKey = "";
+  try { updateCounts(); } catch (e2) {}
+  if (ids.length) { try { switchTab("fav"); } catch (e3) {} }
+  var msg = "";
+  if (added > 0) msg = "즐겨찾기 " + added + "건 추가했어요!";
+  else if (existed > 0) msg = "이미 즐겨찾기에 있는 편이에요 (" + existed + "건)";
+  else msg = "해당 편명을 찾지 못했어요";
+  try { showToast(msg); } catch (e4) {}
+  return { requested: q, ids: ids, added: added, existed: existed, message: msg };
+}
+(function initAddFavFromUrl() {
+  try { applyAddFavFromUrl(); } catch (e) {}
+})();
+/* ==== ADDFAV-URL-BLOCK-END ==== */
+
 
 /* ==== STANDALONE-LIVE-START (GitHub Pages: 2분마다 data/*.json 자동 재적용) ====
    Actions가 5분마다 data/*.json을 갱신·커밋한다. 페이지를 열어 두면 120초마다 조용히 재-fetch해서
