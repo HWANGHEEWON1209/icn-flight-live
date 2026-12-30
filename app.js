@@ -5126,7 +5126,7 @@ function getRegTimeline(regRaw) {
   });
   return out;
 }
-function regRowHtml(e) {
+function regRowHtml(e, idx) {
   const it = e.it;
   const st = String(it.r || "");
   const isArr = e.d === "A";
@@ -5155,7 +5155,7 @@ function regRowHtml(e) {
     if (!isArr) { regUrgent = isDepUrgentLive(it); regUrgentTxt = "임박"; }
     else { regUrgent = isNextDepUrgentLive(it.next); regUrgentTxt = "연결 임박"; }
   }
-  return `<div class="reg-item ${isArr ? "reg-a" : "reg-d"}${regUrgent ? " card-dep-urgent" : ""}">
+  return `<div id="regRow${idx}" class="reg-item ${isArr ? "reg-a" : "reg-d"}${regUrgent ? " card-dep-urgent" : ""}">
     <div class="reg-item-top">
       <span class="reg-day">${esc(dayTxt)}</span>
       <span class="reg-time">${timeHtml}</span>
@@ -5169,6 +5169,229 @@ function regRowHtml(e) {
     <div class="reg-route">${route}</div>
     ${loc.length ? `<div class="reg-loc">${loc.join(" · ")}</div>` : ""}
   </div>`;
+}
+/* ---- ② 기체 하루 동선 타임라인 모델(순수 계산) + 렌더 ----
+   · getRegTimeline 결과를 오늘 00:00 기준 절대 분으로 배치하고, 연속된 도착→출발 체류 구간을
+     기존 촉박 기준(gtSeverityOf: 광동체 <100 주의/<75 촉박, 협동체 <75 주의/<55 촉박)으로 색 구분한다. */
+const REG_TL_DAY_MIN = 1440;
+let regTlDayKey = "";
+function regTlHHMM(min) {
+  if (min == null || !isFinite(min)) return "";
+  let m = Math.round(min) % REG_TL_DAY_MIN;
+  if (m < 0) m += REG_TL_DAY_MIN;
+  const h = Math.floor(m / 60), mi = m % 60;
+  return (h < 10 ? "0" : "") + h + ":" + (mi < 10 ? "0" : "") + mi;
+}
+function regTlPct(min) {
+  if (min == null || !isFinite(min)) return 0;
+  return Math.max(0, Math.min(100, min / REG_TL_DAY_MIN * 100));
+}
+function regTlNowMinKST(ms) {
+  const t = (typeof ms === "number" && isFinite(ms)) ? ms : Date.now();
+  const d = new Date(t + 9 * 3600000);
+  return d.getUTCHours() * 60 + d.getUTCMinutes();
+}
+// 유효 시각(변경 e 우선, 없으면 예정 s) — 분(0~1439), 실패 시 null
+function regTlEffMin(it) {
+  if (!it) return null;
+  const eM = gtParseHHMM(it.e);
+  if (eM != null) return eM;
+  return gtParseHHMM(it.s);
+}
+// 오늘 00:00 기준 절대 분(전날은 음수, 다음날은 1440 초과). 계산 불가면 null
+function regTlItemAbsMin(entry, todayDayNum) {
+  if (!entry || !entry.it) return null;
+  const m = regTlEffMin(entry.it);
+  if (m == null) return null;
+  if (entry.dayNum == null || todayDayNum == null) return (m >= 0 && m <= REG_TL_DAY_MIN) ? m : null;
+  return (entry.dayNum - todayDayNum) * REG_TL_DAY_MIN + m;
+}
+function regTlSeverity(mins, sub) {
+  const s = gtSeverityOf(mins, sub);
+  if (s === "red") return "red";
+  if (s === "yellow") return "warn";
+  return "ok";
+}
+function buildRegTimelineModel(entries, todayDayNum, nowMin) {
+  const list = Array.isArray(entries) ? entries : [];
+  const points = [];
+  for (let i = 0; i < list.length; i++) {
+    const e = list[i];
+    if (!e || !e.it) continue;
+    const eff = regTlEffMin(e.it);
+    const abs = regTlItemAbsMin(e, todayDayNum);
+    const clamped = abs == null ? null : Math.max(0, Math.min(REG_TL_DAY_MIN, abs));
+    const sM = gtParseHHMM(e.it.s);
+    const eM = gtParseHHMM(e.it.e);
+    const hasChg = sM != null && eM != null && eM !== sM;
+    points.push({
+      idx: i, fid: e.fid || e.it.f || "", d: (e.d === "D" ? "D" : "A"),
+      day: e.day || "", linked: !!e.linked,
+      absMin: abs, min: clamped,
+      inDay: abs != null && abs >= 0 && abs <= REG_TL_DAY_MIN,
+      clipped: abs != null && (abs < 0 || abs > REG_TL_DAY_MIN),
+      hm: eff == null ? "" : regTlHHMM(eff),
+      schedHm: sM == null ? "" : regTlHHMM(sM), chg: hasChg,
+      sub: String(e.it.sub || "").trim(), raw: e.it
+    });
+  }
+  const bars = [];
+  for (let i = 0; i < points.length - 1; i++) {
+    const a = points[i], d = points[i + 1];
+    if (a.d !== "A" || d.d !== "D") continue;
+    if (a.absMin == null || d.absMin == null) continue;
+    const mins = d.absMin - a.absMin;
+    if (!(mins > 0) || mins > GT_MAX_MIN) continue;
+    if (d.absMin <= 0 || a.absMin >= REG_TL_DAY_MIN) continue;
+    const startMin = Math.max(0, a.absMin);
+    const endMin = Math.min(REG_TL_DAY_MIN, d.absMin);
+    if (endMin <= startMin) continue;
+    const sub = d.sub || a.sub || "";
+    bars.push({
+      aIdx: a.idx, dIdx: d.idx, startMin: startMin, endMin: endMin, mins: mins,
+      sev: regTlSeverity(mins, sub), sub: sub,
+      clippedStart: a.absMin < 0, clippedEnd: d.absMin > REG_TL_DAY_MIN
+    });
+  }
+  const hasTime = points.some(function (p) { return p.min != null; });
+  const visible = points.filter(function (p) { return p.min != null; });
+  return { points: points, visible: visible, bars: bars, hasTime: hasTime, any: points.length > 0, single: points.length === 1, nowMin: nowMin };
+}
+// 라벨 좌우 겹침 방지 — 갭이 gapPct 미만이면 아래 줄(row 1)로
+function regTlAssignRows(items, gapPct) {
+  const last = [-999, -999];
+  const out = [];
+  for (let i = 0; i < items.length; i++) {
+    const pct = items[i].pct;
+    let row = (pct - last[0] >= gapPct) ? 0 : 1;
+    if (row === 1 && pct - last[1] < gapPct) row = 0;
+    last[row] = pct;
+    out.push(row);
+  }
+  return out;
+}
+function regTlAlignCls(pct) {
+  if (pct < 6) return " al-l";
+  if (pct > 94) return " al-r";
+  return "";
+}
+function regTlLabelHtml(p, row, alignCls, isArr) {
+  const cls = "reg-tl-ev " + (isArr ? "a" : "d") + alignCls;
+  const top = row * 14;
+  const dayPre = (p.absMin != null && p.absMin < 0) ? "전일 " : ((p.absMin != null && p.absMin > REG_TL_DAY_MIN) ? "익일 " : "");
+  const title = (isArr ? "도착 " : "출발 ") + p.fid + " " + dayPre + (p.hm || "-") + (p.chg ? (" (예정 " + p.schedHm + ")") : "") + " · 탭하면 편 카드로 이동";
+  return `<button type="button" class="${cls}" data-reg-tl-idx="${p.idx}" style="left:${regTlPct(p.min).toFixed(2)}%;top:${top}px" title="${esc(title)}" aria-label="${esc(title)}"><span class="ev-fid">${esc(p.fid)}</span><span class="ev-hm">${esc(dayPre + p.hm)}</span></button>`;
+}
+function renderRegTimeline(entries) {
+  const wrap = document.getElementById("regTimeline");
+  if (!wrap) return;
+  const todayMd = gtTodayMmdd();
+  regTlDayKey = todayMd;
+  const todayNum = gtDayNum(todayMd);
+  const nowMin = regTlNowMinKST();
+  const model = buildRegTimelineModel(entries, todayNum, nowMin);
+  if (!model.any) { wrap.hidden = true; wrap.innerHTML = ""; return; }
+  wrap.hidden = false;
+  const regLabel = regDigits4(regModalReg) ? ("HL" + regDigits4(regModalReg)) : String(regModalReg || "").toUpperCase();
+  const legBars = model.bars.length
+    ? `<span class="lg"><i class="b-ok"></i>여유</span><span class="lg"><i class="b-warn"></i>주의</span><span class="lg"><i class="b-red"></i>촉박</span>`
+    : "";
+  const headHtml = `<div class="reg-tl-head"><span class="reg-tl-title">🛫 하루 동선 타임라인 <b>${esc(regLabel)}</b></span><span class="reg-tl-leg"><span class="lg"><i class="d-a"></i>도착</span><span class="lg"><i class="d-d"></i>출발</span>${legBars}</span></div>`;
+  let subTxt = "";
+  if (!model.hasTime) {
+    subTxt = "시각 정보를 읽을 수 없어요 · 아래 편 목록에서 확인하세요";
+  } else if (!model.bars.length) {
+    subTxt = `오늘 ${model.points.length}편 · 단일 시점 표시 · 눌러서 아래 편 카드로 이동`;
+  } else {
+    const bodies = {};
+    model.bars.forEach(function (b) { bodies[gtBodyClass(b.sub)] = true; });
+    let thTxt = "";
+    if (Object.keys(bodies).length === 1) {
+      const th = gtThresholds(model.bars[0].sub);
+      const bl = th.body === "W" ? "광동체" : (th.body === "N" ? "협동체" : "공통");
+      thTxt = ` · ${bl} 주의 <${th.warn}분 / 촉박 <${th.red}분`;
+    }
+    subTxt = `막대 = 도착→출발 체류${thTxt} · 눌러서 편 카드로 이동`;
+  }
+  const subHtml = `<div class="reg-tl-sub">${esc(subTxt)}</div>`;
+  if (!model.hasTime) { wrap.innerHTML = headHtml + subHtml; return; }
+  let ticks = "", hrs = "";
+  for (let h = 0; h <= 24; h++) {
+    const pct = h / 24 * 100;
+    ticks += `<span class="reg-tl-tick${h % 3 === 0 ? " major" : ""}" style="left:${pct.toFixed(3)}%"></span>`;
+    if (h % 3 === 0) {
+      const edge = h === 0 ? " edge-l" : (h === 24 ? " edge-r" : "");
+      hrs += `<span class="reg-tl-hr${edge}" style="left:${pct.toFixed(3)}%">${h === 24 ? "24" : (h < 10 ? "0" : "") + h}</span>`;
+    }
+  }
+  const arrPts = model.visible.filter(function (p) { return p.d === "A"; });
+  const depPts = model.visible.filter(function (p) { return p.d === "D"; });
+  const arrRows = regTlAssignRows(arrPts.map(function (p) { return { pct: regTlPct(p.min) }; }), 9);
+  const depRows = regTlAssignRows(depPts.map(function (p) { return { pct: regTlPct(p.min) }; }), 9);
+  const arrLabels = arrPts.map(function (p, i) { return regTlLabelHtml(p, arrRows[i], regTlAlignCls(regTlPct(p.min)), true); }).join("");
+  const depLabels = depPts.map(function (p, i) { return regTlLabelHtml(p, depRows[i], regTlAlignCls(regTlPct(p.min)), false); }).join("");
+  const dots = model.visible.map(function (p) {
+    const pct = regTlPct(p.min);
+    const lbl = (p.d === "A" ? "도착 " : "출발 ") + p.fid + " " + p.hm + " · 탭하면 편 카드로 이동";
+    return `<button type="button" class="reg-tl-dot ${p.d === "A" ? "a" : "d"}" data-reg-tl-idx="${p.idx}" style="left:${pct.toFixed(2)}%" aria-label="${esc(lbl)}" title="${esc(lbl)}"></button>`;
+  }).join("");
+  const barsHtml = model.bars.map(function (b) {
+    const sp = regTlPct(b.startMin), ep = regTlPct(b.endMin);
+    const w = Math.max(0.8, ep - sp);
+    const mid = (sp + ep) / 2;
+    let lcls = "";
+    if (mid < 10) lcls = " al-l"; else if (mid > 90) lcls = " al-r";
+    const txt = (b.sev === "ok" ? "" : "⚠️ ") + formatGroundTime(b.mins);
+    const tip = "체류 " + formatGroundTime(b.mins) + (b.sev === "red" ? " · 촉박" : (b.sev === "warn" ? " · 주의" : " · 여유")) + (b.clippedStart ? " (전일 도착)" : "") + " · 탭하면 도착 편 카드로 이동";
+    return `<button type="button" class="reg-tl-bar ${b.sev}" data-reg-tl-idx="${b.aIdx}" style="left:${sp.toFixed(2)}%;width:${w.toFixed(2)}%" title="${esc(tip)}" aria-label="${esc(tip)}"><span class="reg-tl-dur${lcls}">${esc(txt)}</span></button>`;
+  }).join("");
+  const nowPct = regTlPct(nowMin);
+  const nowHtml = `<div class="reg-tl-now${regTlAlignCls(nowPct)}" style="left:${nowPct.toFixed(2)}%"><span class="reg-tl-now-tag">지금 ${regTlHHMM(nowMin)}</span></div>`;
+  wrap.innerHTML = headHtml + subHtml +
+    `<div class="reg-tl-scroll" id="regTlScroll"><div class="reg-tl-inner">` +
+      ticks + hrs +
+      `<div class="reg-tl-lane tp">${arrLabels}</div>` +
+      barsHtml + dots +
+      `<div class="reg-tl-lane bt">${depLabels}</div>` +
+      nowHtml +
+    `</div></div>`;
+  try {
+    const sc = document.getElementById("regTlScroll");
+    if (sc) {
+      const nowPx = (sc.scrollWidth - 16) * (nowPct / 100) + 8;
+      sc.scrollLeft = Math.max(0, Math.min(sc.scrollWidth - sc.clientWidth, nowPx - sc.clientWidth * 0.7));
+    }
+  } catch (e) {}
+}
+function refreshRegTlNowMarker() {
+  const wrap = document.getElementById("regTimeline");
+  if (!wrap || wrap.hidden) return;
+  const modal = document.getElementById("regModal");
+  if (!modal || !modal.classList.contains("open")) return;
+  const todayMd = gtTodayMmdd();
+  if (regTlDayKey && regTlDayKey !== todayMd) { renderRegModal(); return; }
+  const line = wrap.querySelector(".reg-tl-now");
+  if (!line) return;
+  const nowMin = regTlNowMinKST();
+  const pct = regTlPct(nowMin);
+  line.style.left = pct.toFixed(2) + "%";
+  line.classList.remove("al-l", "al-r");
+  const al = regTlAlignCls(pct).trim();
+  if (al) line.classList.add(al);
+  const tg = line.querySelector(".reg-tl-now-tag");
+  if (tg) tg.textContent = "지금 " + regTlHHMM(nowMin);
+}
+function focusRegRow(idx) {
+  const n = Number(idx);
+  if (!isFinite(n) || n < 0) return;
+  const row = document.getElementById("regRow" + n);
+  if (!row) return;
+  try { row.scrollIntoView({ behavior: "smooth", block: "center" }); } catch (e) { try { row.scrollIntoView(); } catch (e2) {} }
+  row.classList.remove("reg-item-hit");
+  void row.offsetWidth;
+  row.classList.add("reg-item-hit");
+  if (row._hitTimer) clearTimeout(row._hitTimer);
+  row._hitTimer = setTimeout(function () { try { row.classList.remove("reg-item-hit"); } catch (e) {} }, 1700);
 }
 function renderRegModal() {
   const listEl = document.getElementById("regList");
@@ -5189,10 +5412,12 @@ function renderRegModal() {
   }
   if (!listEl) return;
   if (!timeline.length) {
+    renderRegTimeline(timeline);
     listEl.innerHTML = `<div class="empty"><strong>이 기체의 오늘 운항 정보가 없어요</strong>${esc(String(regModalReg || "").toUpperCase())} 편이 오늘 실시간 운항 정보에 아직 배정되지 않았어요.</div>`;
     return;
   }
-  listEl.innerHTML = timeline.map(regRowHtml).join("");
+  renderRegTimeline(timeline);
+  listEl.innerHTML = timeline.map(function (e, i) { return regRowHtml(e, i); }).join("");
 }
 function openRegModal(regRaw) {
   const modal = document.getElementById("regModal");
@@ -5240,6 +5465,11 @@ function closeRegModal(fromPopstate, opts) {
       const reg = (toAc.dataset && toAc.dataset.regToAc) || toAc.getAttribute("data-reg-to-ac") || regModalReg;
       // jumpToAcBySpec이 #regModal을 감지해 모달을 닫고 그 히스토리 엔트리를 점프 엔트리로 교체한다
       jumpToAcBySpec(reg, "");
+      return;
+    }
+    const tlHit = (t && t.closest) ? t.closest("[data-reg-tl-idx]") : null;
+    if (tlHit) {
+      focusRegRow(tlHit.getAttribute("data-reg-tl-idx"));
     }
   });
   document.addEventListener("keydown", ev => { if (ev && ev.key === "Escape") closeRegModal(false); });
@@ -7489,7 +7719,7 @@ const cafeData = { today: "2026-12-30", tomorrow: "2026-12-31" };
     const h = m.hour === "24" ? "00" : m.hour;
     const w = (m.weekday || "").replace(/[^일월화수목금토]/g, "");
     el.textContent = `${m.year}년 ${m.month}월 ${m.day}일 (${w}) ${h}:${m.minute}:${m.second}`;
-    if (m.second === "00") { try { syncDepUrgentClasses(); } catch (e2) {} }
+    if (m.second === "00") { try { syncDepUrgentClasses(); } catch (e2) {} try { refreshRegTlNowMarker(); } catch (e3) {} }
   }
   tick();
   setInterval(tick, 1000);
@@ -8461,3 +8691,123 @@ window.addEventListener("beforeunload", keSaveScrollNow);
   });
 })();
 /* ==== STANDALONE-LIVE-END ==== */
+
+/* ==== NEWYEAR-DDAY-BLOCK-START ====
+   ⑤ 2027 정미년 D-DAY 카운트 — hero-ny 배너 안(#nyDday)을 KST 현재 시각 기준으로 갱신.
+   · 2026-12-30 → "2027까지 D-2 · 1일 04:05:12" / 2026-12-31 → "2027까지 D-1 · HH:MM:SS"
+   · 2027-01-01 당일 → 🎉 2027 정미년 새해 첫날! 새해 복 많이 받으세요 (금빛 강조)
+   · 2027-01-02 이후 → 깔끔한 "2027 정미년 · 붉은 양의 해 🐏" (D-DAY 알약 숨김)
+   · 1초 타이머로 자정 경계(12/31 23:59:59 → 1/1 00:00:00) 자동 전환. */
+const NY_TARGET_YEAR = 2027;
+function nyKstParts(ms) {
+  const d = new Date(ms + 9 * 3600000);
+  return { y: d.getUTCFullYear(), mo: d.getUTCMonth() + 1, d: d.getUTCDate(), hh: d.getUTCHours(), mi: d.getUTCMinutes(), ss: d.getUTCSeconds() };
+}
+function nyPad2(n) { return (n < 10 ? "0" : "") + n; }
+function newYearDdayModel(nowMs) {
+  const t = (typeof nowMs === "number" && isFinite(nowMs)) ? nowMs : Date.now();
+  const p = nyKstParts(t);
+  const todayUtcDay = Date.UTC(p.y, p.mo - 1, p.d) / 86400000;
+  const targetUtcDay = Date.UTC(NY_TARGET_YEAR, 0, 1) / 86400000;
+  const daysLeft = Math.round(targetUtcDay - todayUtcDay);
+  if (daysLeft > 0) {
+    const targetMs = Date.UTC(NY_TARGET_YEAR - 1, 11, 31, 15, 0, 0); // 2027-01-01 00:00 KST
+    let rem = Math.max(0, Math.floor((targetMs - t) / 1000));
+    const dd = Math.floor(rem / 86400); rem -= dd * 86400;
+    const hh = Math.floor(rem / 3600); rem -= hh * 3600;
+    const mi = Math.floor(rem / 60); const ss = rem - mi * 60;
+    const cd = (dd > 0 ? dd + "일 " : "") + nyPad2(hh) + ":" + nyPad2(mi) + ":" + nyPad2(ss);
+    return {
+      phase: "before", daysLeft: daysLeft, dday: "D-" + daysLeft, countdown: cd, pre: NY_TARGET_YEAR + "까지",
+      yearText: "2027 정미년 · 붉은 양의 해 🐏", msgText: "새해 복 많이 받으세요 · 오늘도 안전운항하세요!",
+      badge: "D-" + daysLeft, aria: "2027까지 D-" + daysLeft + " · " + cd + " 남음"
+    };
+  }
+  if (daysLeft === 0) {
+    return {
+      phase: "newyear", daysLeft: 0, dday: "D-DAY", countdown: "", pre: "",
+      yearText: "🎉 2027 정미년 새해 첫날!", msgText: "새해 복 많이 받으세요 🐏",
+      badge: "D-DAY 🎉", aria: "🎉 2027 정미년 새해 첫날! 새해 복 많이 받으세요"
+    };
+  }
+  return {
+    phase: "after", daysLeft: daysLeft, dday: "", countdown: "", pre: "",
+    yearText: "2027 정미년 · 붉은 양의 해 🐏", msgText: "새해 복 많이 받으세요 · 오늘도 안전운항하세요!",
+    badge: "", aria: "2027 정미년 새해 인사"
+  };
+}
+function newYearDdayHtml(m) {
+  if (!m || m.phase === "after") return "";
+  if (m.phase === "newyear") return `<span class="ny-dd-pre">${NY_TARGET_YEAR}</span><b class="ny-dd-badge">${m.badge}</b>`;
+  return `<span class="ny-dd-pre">${m.pre}</span><b class="ny-dd-badge">${m.dday}</b><span class="ny-dd-cd">${m.countdown}</span>`;
+}
+function renderNewYearDday(nowMs) {
+  const ny = document.getElementById("heroNy");
+  const yearEl = document.getElementById("heroNyYear");
+  const msgEl = document.getElementById("heroNyMsg");
+  const ddEl = document.getElementById("nyDday");
+  if (!ny || !yearEl || !msgEl || !ddEl) return null;
+  const m = newYearDdayModel(nowMs);
+  if (yearEl.textContent !== m.yearText) yearEl.textContent = m.yearText;
+  if (msgEl.textContent !== m.msgText) msgEl.textContent = m.msgText;
+  ny.classList.toggle("is-newyear", m.phase === "newyear");
+  ny.setAttribute("aria-label", m.aria);
+  const html = newYearDdayHtml(m);
+  if (ddEl.getAttribute("data-html") !== html) {
+    ddEl.innerHTML = html;
+    ddEl.setAttribute("data-html", html);
+  }
+  ddEl.hidden = !html;
+  return m;
+}
+(function initNewYearDday() {
+  try { renderNewYearDday(Date.now()); } catch (e) {}
+  setInterval(function () { try { renderNewYearDday(Date.now()); } catch (e) {} }, 1000);
+  document.addEventListener("visibilitychange", function () {
+    if (!document.visibilityState || document.visibilityState === "visible") {
+      try { renderNewYearDday(Date.now()); } catch (e) {}
+    }
+  });
+})();
+/* ==== NEWYEAR-DDAY-BLOCK-END ==== */
+
+/* ==== NIGHT-DIM-BLOCK-START ====
+   ⑤ 야간 근무 초다크(눈부심 방지) 모드 — 헤더 🌙 버튼(#nightDimBtn).
+   · body/html 에 night-dim 클래스 토글 + localStorage["ke_night_dim"]("1"/"0") 유지
+   · 실제 색 변화는 index.html CSS(body.night-dim ...)에서 처리. */
+const NIGHT_DIM_KEY = "ke_night_dim";
+function applyNightDim(on) {
+  const flag = !!on;
+  try { document.body.classList.toggle("night-dim", flag); } catch (e) {}
+  try { document.documentElement.classList.toggle("night-dim", flag); } catch (e) {}
+  const btn = document.getElementById("nightDimBtn");
+  if (btn) {
+    btn.classList.toggle("is-on", flag);
+    btn.setAttribute("aria-pressed", flag ? "true" : "false");
+    btn.setAttribute("aria-label", flag ? "야간 근무 초다크 모드 끄기" : "야간 근무 초다크 모드 켜기");
+  }
+  try {
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", flag ? "#010308" : "#071A38");
+  } catch (e) {}
+  return flag;
+}
+function readNightDim() {
+  try { return localStorage.getItem(NIGHT_DIM_KEY) === "1"; } catch (e) { return false; }
+}
+function writeNightDim(on) {
+  try { localStorage.setItem(NIGHT_DIM_KEY, on ? "1" : "0"); } catch (e) {}
+}
+(function initNightDim() {
+  applyNightDim(readNightDim());
+  const btn = document.getElementById("nightDimBtn");
+  if (btn) {
+    btn.addEventListener("click", function () {
+      const cur = document.body.classList.contains("night-dim");
+      const next = !cur;
+      applyNightDim(next);
+      writeNightDim(next);
+    });
+  }
+})();
+/* ==== NIGHT-DIM-BLOCK-END ==== */

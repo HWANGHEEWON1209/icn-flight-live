@@ -5,8 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#071A38">
 <link rel="manifest" href="manifest.json">
-<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=20261230e">
+<link rel="icon" type="image/png" sizes="512x512" href="icon-512.png?v=20261230e">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-192.png?v=20261230e">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -4950,17 +4951,258 @@
 
   /* ④ 시간대 피크 막대 클릭 점프 — 노란 하이라이트 링 잠깐 */
   article.item.peak-jump-hit { animation: scrollNowPulse 1600ms ease-out 1; }
+
+  /* ================= 2026-12-30 배치3: ② 기체 하루 동선 타임라인 · ⑤ 정미년 D-DAY 카운트 · 야간 근무 초다크 모드 ================= */
+  /* ② 기체(HL) 하루 동선 타임라인 바 — #regModal 상단(편 목록 위) · 00:00~24:00 가로 바 */
+  .reg-tl { flex: none; background: #0B1220; border-bottom: 1px solid rgba(148, 163, 184, 0.28); padding: 8px 10px 7px; }
+  .reg-tl[hidden] { display: none !important; }
+  .reg-tl-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 8px; min-width: 0; }
+  .reg-tl-title { font-size: 11.5px; font-weight: 800; color: #E2E8F0; white-space: nowrap; }
+  .reg-tl-title b { color: #FDE047; font-family: "JetBrains Mono", Pretendard, monospace; }
+  .reg-tl-leg { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 2px 7px; font-size: 9.5px; font-weight: 700; color: #94A3B8; }
+  .reg-tl-leg .lg { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
+  .reg-tl-leg i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; }
+  .reg-tl-leg i.d-a { background: #34D399; }
+  .reg-tl-leg i.d-d { background: #FACC15; }
+  .reg-tl-leg i.b-ok { width: 15px; height: 5px; border-radius: 3px; background: rgba(52, 211, 153, 0.45); border: 1px solid #34D399; }
+  .reg-tl-leg i.b-warn { width: 15px; height: 5px; border-radius: 3px; background: rgba(245, 158, 11, 0.5); border: 1px solid #F59E0B; }
+  .reg-tl-leg i.b-red { width: 15px; height: 5px; border-radius: 3px; background: rgba(239, 68, 68, 0.6); border: 1px solid #F87171; }
+  .reg-tl-sub { margin-top: 2px; font-size: 9.5px; font-weight: 700; color: #7C8BA3; line-height: 1.35; overflow-wrap: anywhere; }
+  .reg-tl-scroll { overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; scrollbar-width: thin; padding: 4px 0 0; min-width: 0; }
+  .reg-tl-scroll::-webkit-scrollbar { height: 4px; }
+  .reg-tl-scroll::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 4px; }
+  .reg-tl-inner { position: relative; min-width: 560px; height: 108px; margin: 0 8px; }
+  .reg-tl-tick { position: absolute; top: 22px; height: 70px; width: 1px; background: rgba(148, 163, 184, 0.14); pointer-events: none; }
+  .reg-tl-tick.major { background: rgba(148, 163, 184, 0.30); }
+  .reg-tl-hr { position: absolute; top: 94px; transform: translateX(-50%); font-size: 9px; font-weight: 700; color: #7C8BA3; font-variant-numeric: tabular-nums; line-height: 1.2; pointer-events: none; }
+  .reg-tl-hr.edge-l { transform: none; }
+  .reg-tl-hr.edge-r { transform: translateX(-100%); }
+  .reg-tl-lane { position: absolute; left: 0; right: 0; height: 32px; pointer-events: none; }
+  .reg-tl-lane.tp { top: 0; }
+  .reg-tl-lane.bt { top: 64px; }
+  .reg-tl-lane .reg-tl-ev { pointer-events: auto; }
+  .reg-tl-ev {
+    position: absolute; transform: translateX(-50%);
+    display: inline-flex; align-items: center; gap: 3px;
+    height: 14px; padding: 0 4px; border-radius: 4px;
+    border: 1px solid transparent; background: transparent;
+    font: inherit; font-size: 9.5px; font-weight: 800; line-height: 1;
+    white-space: nowrap; cursor: pointer; touch-action: manipulation;
+  }
+  .reg-tl-ev::after { content: ""; position: absolute; inset: -4px -2px; }
+  .reg-tl-ev.al-l { transform: none; }
+  .reg-tl-ev.al-r { transform: translateX(-100%); }
+  .reg-tl-ev.a { color: #BBF7D0; background: rgba(16, 185, 129, 0.16); border-color: rgba(52, 211, 153, 0.45); }
+  .reg-tl-ev.d { color: #FEF08A; background: rgba(234, 179, 8, 0.14); border-color: rgba(250, 204, 21, 0.45); }
+  .reg-tl-ev .ev-fid { font-family: "JetBrains Mono", Pretendard, monospace; }
+  .reg-tl-ev .ev-hm { font-variant-numeric: tabular-nums; font-weight: 700; opacity: 0.9; }
+  .reg-tl-ev:active { filter: brightness(1.35); }
+  .reg-tl-dot {
+    position: absolute; top: 45px; width: 14px; height: 14px; padding: 0; margin: 0;
+    transform: translateX(-50%); border-radius: 50%;
+    border: 2px solid #0B1220; cursor: pointer; touch-action: manipulation; z-index: 3;
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.22);
+  }
+  .reg-tl-dot.a { background: #34D399; }
+  .reg-tl-dot.d { background: #FACC15; }
+  .reg-tl-dot::after { content: ""; position: absolute; inset: -7px; }
+  .reg-tl-dot:active { transform: translateX(-50%) scale(1.25); }
+  .reg-tl-bar {
+    position: absolute; top: 44px; height: 16px; min-width: 3px; padding: 0;
+    border-radius: 8px; border: 1px solid; cursor: pointer; touch-action: manipulation; z-index: 2;
+  }
+  .reg-tl-bar.ok { background: rgba(52, 211, 153, 0.30); border-color: rgba(52, 211, 153, 0.85); }
+  .reg-tl-bar.warn { background: rgba(245, 158, 11, 0.40); border-color: #F59E0B; }
+  .reg-tl-bar.red { background: rgba(239, 68, 68, 0.52); border-color: #F87171; }
+  .reg-tl-bar:active { filter: brightness(1.3); }
+  .reg-tl-bar .reg-tl-dur {
+    position: absolute; bottom: calc(100% + 1px); left: 50%; transform: translateX(-50%);
+    font-size: 9.5px; font-weight: 800; line-height: 1.2; white-space: nowrap; letter-spacing: -0.01em;
+    pointer-events: none; color: #86EFAC;
+  }
+  .reg-tl-bar.warn .reg-tl-dur { color: #FCD34D; }
+  .reg-tl-bar.red .reg-tl-dur { color: #FCA5A5; }
+  .reg-tl-bar .reg-tl-dur.al-l { left: 0; transform: none; }
+  .reg-tl-bar .reg-tl-dur.al-r { left: auto; right: 0; transform: none; }
+  .reg-tl-now {
+    position: absolute; top: 0; height: 94px; width: 2px; margin-left: -1px;
+    background: linear-gradient(180deg, #FACC15 0%, #F87171 35%, #F87171 100%);
+    box-shadow: 0 0 7px rgba(248, 113, 113, 0.85); z-index: 4; pointer-events: none;
+  }
+  .reg-tl-now-tag {
+    position: absolute; top: 93px; left: 0; transform: translateX(-50%);
+    padding: 1px 5px; border-radius: 999px; background: #7F1D1D; border: 1px solid #F87171;
+    color: #FEF08A; font-size: 9px; font-weight: 800; line-height: 1.3; white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .reg-tl-now.al-l .reg-tl-now-tag { transform: none; }
+  .reg-tl-now.al-r .reg-tl-now-tag { transform: translateX(-100%); }
+  .reg-tl-note { padding: 9px 2px 3px; font-size: 11px; font-weight: 700; color: #94A3B8; line-height: 1.4; }
+  /* 타임라인에서 편 카드로 점프했을 때 카드 잠깐 노란 링 강조 */
+  @keyframes regItemHit {
+    0% { box-shadow: 0 0 0 0 rgba(250, 204, 21, 0); }
+    18% { box-shadow: 0 0 0 2px #FACC15, 0 0 14px rgba(250, 204, 21, 0.55); background: #1B2538; }
+    100% { box-shadow: 0 0 0 0 rgba(250, 204, 21, 0); }
+  }
+  .reg-item.reg-item-hit { animation: regItemHit 1600ms ease-out 1; }
+  @media (prefers-reduced-motion: reduce) {
+    .reg-item.reg-item-hit { animation: none; box-shadow: 0 0 0 2px #FACC15; }
+  }
+
+  /* ⑤ 2027 정미년 D-DAY 카운트 — hero-ny 배너 안에 붙는 작은 알약 */
+  .hero-ny-dday {
+    display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+    padding: 1px 7px; border-radius: 999px;
+    background: rgba(250, 204, 21, 0.14); border: 1px solid rgba(250, 204, 21, 0.55);
+    color: #FEF3C7; font-size: 11px; font-weight: 800; line-height: 1.4;
+  }
+  .hero-ny-dday[hidden] { display: none !important; }
+  .hero-ny-dday .ny-dd-pre { font-size: 10px; font-weight: 700; color: #FDE68A; }
+  .hero-ny-dday .ny-dd-badge { font-size: 11.5px; font-weight: 900; color: #FFFFFF; letter-spacing: 0.01em; }
+  .hero-ny-dday .ny-dd-cd { font-family: "JetBrains Mono", Pretendard, monospace; font-size: 11px; font-weight: 800; color: #FDE047; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+  @media (max-width: 400px) {
+    .hero-ny-dday { font-size: 10.5px; padding: 1px 6px; gap: 3px; }
+    .hero-ny-dday .ny-dd-pre { font-size: 9.5px; }
+    .hero-ny-dday .ny-dd-badge { font-size: 11px; }
+    .hero-ny-dday .ny-dd-cd { font-size: 10.5px; }
+  }
+  .hero-ny.is-newyear {
+    background: linear-gradient(90deg, rgba(220, 38, 38, 0.42) 0%, rgba(234, 88, 12, 0.34) 50%, rgba(220, 38, 38, 0.42) 100%);
+    border-color: #FDE68A;
+    animation: nyNewYearGlow 2.4s ease-in-out infinite;
+  }
+  .hero-ny.is-newyear .hero-ny-year { color: #FFFBEB; 
+    font-size: 13px; }
+  .hero-ny.is-newyear .hero-ny-msg { color: #FDE68A; }
+  .hero-ny.is-newyear .ny-dd-badge { color: #FEF08A; }
+  @keyframes nyNewYearGlow {
+    0%, 100% { box-shadow: 0 0 8px rgba(251, 191, 36, 0.25); }
+    50% { box-shadow: 0 0 18px rgba(251, 191, 36, 0.55); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .hero-ny.is-newyear { animation: none; box-shadow: 0 0 10px rgba(251, 191, 36, 0.4); }
+  }
+
+  /* 🌙 야간 토글 버튼 (hero-pills 세 번째 알약) */
+  .hero-chg-btn.night-btn { border-color: rgba(165, 180, 252, 0.55); background: rgba(99, 102, 241, 0.18); color: #E0E7FF; }
+  .hero-chg-btn.night-btn.is-on { background: rgba(129, 140, 248, 0.40); border-color: #A5B4FC; color: #FFFFFF; box-shadow: inset 0 0 0 1px rgba(199, 210, 254, 0.35); }
+  .hero-chg-btn.night-btn:active { background: rgba(129, 140, 248, 0.32); }
+  .hero-chg-btn.night-btn.is-on:active { background: rgba(129, 140, 248, 0.5); }
+
+  /* ⑤ 야간 근무 초다크(눈부심 방지) 모드 — body.night-dim
+     · 전체 바탕을 더 깊은 검정/차콜로 낮추고 흰 광택·글로우·큰 밝기 대비만 부드럽게 줄임
+     · 경고 빨간 깜빡이·노란 핵심 강조·상태 배지는 그대로 유지하고, opacity로 글자를 흐리게 하지 않는다. */
+  html.night-dim, body.night-dim { background: #010308; }
+  body.night-dim {
+    --ground: #010308;
+    --header-top: #030A16;
+    --header-bot: #06152B;
+    --card: #0A0F18;
+    --card-press: #0D1420;
+    --fill: #0B111C;
+    --fill-strong: #111A28;
+    --border: rgba(255, 255, 255, 0.065);
+    --text: #D3DBE7;
+    --quiet: #8E9BB0;
+    --faint: #5F6D82;
+    --btn-bg: #0A1D33;
+    --btn-bg-hover: #102744;
+    --btn-text: #DCE6F5;
+    --accent: #2F6FD0;
+    --accent-soft: rgba(59, 130, 246, 0.10);
+    --accent-text: #7CAEEC;
+    --oz-bg: rgba(245, 158, 11, 0.10);
+    --oz-text: #E5BF55;
+    --ke-bg: rgba(56, 189, 248, 0.10);
+    --ke-text: #6EC0E4;
+    --star: #D9A83A;
+    --ok: #2FBF8F;
+    --arr: #1E4FB8;
+    --arr-strong: #173F94;
+    --arr-text: #7FA8E4;
+    --dep: #9E3A12;
+    --dep-strong: #7C2D0E;
+    --dep-text: #E3A46B;
+  }
+  body.night-dim .hero {
+    background:
+      linear-gradient(160deg, var(--header-top), var(--header-bot)) padding-box,
+      linear-gradient(115deg, #6F5C30 0%, #7A6029 22%, #6B2E2E 48%, #6E5C36 74%, #6A5628 100%) border-box;
+    box-shadow: none;
+  }
+  body.night-dim .hero::before { opacity: 0.05; }
+  body.night-dim .hero-spark { color: #C9A94B; text-shadow: none; opacity: 0.6; }
+  body.night-dim .hero-ny {
+    background: linear-gradient(90deg, rgba(120, 18, 28, 0.26) 0%, rgba(112, 56, 10, 0.20) 50%, rgba(120, 18, 28, 0.26) 100%);
+    border-color: rgba(253, 230, 138, 0.26);
+    box-shadow: none;
+  }
+  body.night-dim .hero-ny-year { color: #E3C866; }
+  body.night-dim .hero-ny-msg { color: #E6C9CB; }
+  body.night-dim .hero-ny-dday { background: rgba(250, 204, 21, 0.08); border-color: rgba(250, 204, 21, 0.34); color: #EDE0B0; }
+  body.night-dim .hero-ny-dday .ny-dd-pre { color: #D9BE5C; }
+  body.night-dim .hero-ny-dday .ny-dd-cd { color: #E3C84A; }
+  body.night-dim #liveClockBox { color: #DCE3EE; text-shadow: none; }
+  body.night-dim .yjwx-card { color: #C9D4E2; border-top-color: rgba(203, 213, 225, 0.10); }
+  body.night-dim .yjwx-date, body.night-dim .yjwx-nowtemp { color: #E2E8F2; }
+  body.night-dim .yjwx-datebtn:not(.is-today) .yjwx-date { color: #D9BE5C; }
+  body.night-dim .yjwx-nav { color: #B9CCE6; }
+  body.night-dim .yjwx-halves { background: rgba(148, 163, 184, 0.08); box-shadow: inset 0 0 0 1px rgba(203, 213, 225, 0.08); }
+  body.night-dim .hero-chg-btn { background: rgba(250, 204, 21, 0.09); border-color: rgba(253, 224, 71, 0.36); color: #EFE3A2; }
+  body.night-dim .hero-chg-btn .hero-chg-cnt { color: #E3C84A; }
+  body.night-dim .hero-chg-btn.night-btn { background: rgba(99, 102, 241, 0.14); border-color: rgba(165, 180, 252, 0.42); color: #C7D0F5; }
+  body.night-dim .hero-chg-btn.night-btn.is-on { background: rgba(129, 140, 248, 0.30); border-color: #8F9DEB; color: #E6E9FF; }
+  body.night-dim .hero-issue-btn { background: rgba(220, 38, 38, 0.18); border-color: rgba(248, 113, 113, 0.42); color: #F3C4C4; }
+  body.night-dim .hero-issue-btn .hero-chg-cnt { color: #F0A3A3; }
+  body.night-dim .weather-bar:not(.warn) { background: rgba(30, 58, 95, 0.22); border-color: rgba(96, 165, 250, 0.22); color: #C6D6EB; }
+  body.night-dim .live-bar:not(.stale):not(.partial):not(.offline) { background: rgba(16, 185, 129, 0.07); border-color: rgba(52, 211, 153, 0.20); color: #B9E8D4; }
+  body.night-dim .watch-bar { background: rgba(245, 158, 11, 0.06); border-color: rgba(251, 191, 36, 0.20); color: #E0C77A; }
+  body.night-dim .watch-bar-left strong { color: #EFE2B8; }
+  body.night-dim .watch-test-btn { background: rgba(245, 158, 11, 0.12); color: #F0DDA6; }
+  body.night-dim .tab-btn { color: #94A1B6; }
+  body.night-dim .tab-btn.active { color: #F2F5FA; border-color: rgba(147, 197, 253, 0.24); }
+  body.night-dim .scroll-nav-btn { background: #AEB9C9; border-color: rgba(255, 255, 255, 0.14); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5); }
+  body.night-dim .scroll-nav-btn.now-mode { background: #A98D45; border-color: #8A6D12; }
+  body.night-dim .toast { background: #0E1826; color: #E2E8F2; border-color: rgba(147, 197, 253, 0.22); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5); }
+  body.night-dim .jump-back-bar, body.night-dim .jump-top-bar { box-shadow: none; }
+  body.night-dim .jump-top-bar, body.night-dim .modal-topbar { background: #9A7D17; border-bottom-color: #6B550E; box-shadow: none; }
+  body.night-dim .jump-back-btn, body.night-dim .modal-backbar-btn { background: #12304E; border-color: #2F6FD0; color: #E3ECF8; }
+  body.night-dim .modal-backbar { background: #070D17; border-top-color: rgba(148, 163, 184, 0.18); }
+  /* 모달 시트(변경·이상·기체 동선·도면·체크 원본) 공통 */
+  body.night-dim .chg-sheet, body.night-dim .gv-sheet, body.night-dim .clraw-sheet { background: #060B14; box-shadow: 0 -10px 28px rgba(0, 0, 0, 0.55); }
+  body.night-dim .chg-bar, body.night-dim .gv-bar, body.night-dim .clraw-bar { background: #08101C; border-bottom-color: rgba(148, 163, 184, 0.18); }
+  body.night-dim .chg-close, body.night-dim .gv-close, body.night-dim .clraw-close, body.night-dim .chg-search-clear, body.night-dim .reg-tool-btn { background: #0E1826; color: #D8E1EE; border-color: rgba(147, 197, 253, 0.28); }
+  body.night-dim .chg-search, body.night-dim .track-input, body.night-dim .track-box, body.night-dim .watch-add-input, body.night-dim .live-box, body.night-dim .ac-reg, body.night-dim .route-search-box { background: #05090F; color: #E2E8F2; }
+  body.night-dim .chg-chip, body.night-dim .chg-qchip, body.night-dim .hagi-chip, body.night-dim .route-chip, body.night-dim .recent-chip { background: #0C1626; color: #A9B7CB; }
+  body.night-dim .hagi-chip.active { background: #14304F; color: #EAF1FA; border-color: #5C93DE; }
+  body.night-dim .chg-item, body.night-dim .issue-item, body.night-dim .reg-item { background: #0A101A; }
+  body.night-dim .reg-tool-btn { background: #0E1826; }
+  body.night-dim .reg-day { background: #0E1826; color: #B7C3D4; }
+  body.night-dim .pv-date-row { background: #0A1422; border-color: rgba(148, 163, 184, 0.20); }
+  body.night-dim .pv-date-chip { color: #B4C0D2; }
+  body.night-dim .reg-tl { background: #070C15; border-bottom-color: rgba(148, 163, 184, 0.18); }
+  body.night-dim .reg-tl-title { color: #C7D2E0; }
+  body.night-dim .reg-tl-ev.a { color: #9ED9BC; background: rgba(16, 185, 129, 0.10); border-color: rgba(52, 211, 153, 0.32); }
+  body.night-dim .reg-tl-ev.d { color: #E6D47E; background: rgba(234, 179, 8, 0.09); border-color: rgba(250, 204, 21, 0.32); }
+  body.night-dim .reg-tl-dot { border-color: #070C15; }
+  body.night-dim .reg-tl-bar.ok { background: rgba(52, 211, 153, 0.22); }
+  body.night-dim .reg-tl-bar.warn { background: rgba(245, 158, 11, 0.30); }
+  body.night-dim .reg-tl-bar.red { background: rgba(239, 68, 68, 0.42); }
+  body.night-dim .clraw-table { filter: brightness(0.78) contrast(0.96); }
+  body.night-dim .scroll-nav-btn:active { background: #98A3B3; }
 </style>
 </head>
 <body>
+<script>try{if(localStorage.getItem("ke_night_dim")==="1"){document.documentElement.classList.add("night-dim");document.body.classList.add("night-dim");}}catch(e){}</script>
 <svg aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden"><symbol id="glyph-plane" viewBox="0 0 24 24"><path style="fill:currentColor;stroke:none" transform="rotate(90 12 12)" d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></symbol></svg>
 <div class="wrap">
   <header class="hero">
     <span class="hero-spark hero-spark-tl" aria-hidden="true">✦</span>
     <span class="hero-spark hero-spark-br" aria-hidden="true">✧</span>
-    <div class="hero-ny" role="note" aria-label="2027 정미년 새해 인사">
-      <span class="hero-ny-year">2027 정미년 · 붉은 양의 해 🐏</span>
-      <span class="hero-ny-msg">새해 복 많이 받으세요 · 오늘도 안전운항하세요!</span>
+    <div class="hero-ny" id="heroNy" role="note" aria-label="2027 정미년 새해 인사">
+      <span class="hero-ny-year" id="heroNyYear">2027 정미년 · 붉은 양의 해 🐏</span>
+      <span class="hero-ny-dday" id="nyDday" hidden></span>
+      <span class="hero-ny-msg" id="heroNyMsg">새해 복 많이 받으세요 · 오늘도 안전운항하세요!</span>
     </div>
     <div id="liveClockBox"></div>
     <section class="yjwx-card" id="yjWxCard" aria-label="영종구 날씨" hidden>
@@ -4978,6 +5220,7 @@
     <div class="hero-pills">
       <button class="hero-chg-btn" id="chgOpenBtn" type="button" aria-haspopup="dialog" aria-controls="chgModal" aria-label="오늘 바뀐 내역 보기">🔔 변경 <span id="chgCount" class="hero-chg-cnt">0</span><span class="chg-fav-dot" id="chgFavDot" aria-label="즐겨찾기 편 오늘 변경 있음" hidden style="display:none"></span></button>
       <button class="hero-chg-btn hero-issue-btn" id="issueOpenBtn" type="button" aria-haspopup="dialog" aria-controls="issueModal" aria-label="오늘 지연·결항·회항 편 모아보기">⚠️ 이상 <span id="issueCount" class="hero-chg-cnt hero-issue-cnt">0</span></button>
+      <button class="hero-chg-btn night-btn" id="nightDimBtn" type="button" aria-pressed="false" aria-label="야간 근무 초다크 모드 켜기">🌙 야간</button>
     </div>
     <p style="margin:5px 0 0;font-size:clamp(10.5px,3.25vw,12px);line-height:1.55;color:#CBD5E1;font-weight:600">모든 운항정보(도착·출발·기체·연결편)<br>5분마다 자동 갱신됩니다</p>
   </header>
@@ -5785,6 +6028,7 @@
       </div>
       <div class="reg-tool-row" id="regToolRow"></div>
     </div>
+    <div id="regTimeline" class="reg-tl" hidden></div>
     <div id="regList" class="chg-list reg-list" aria-live="polite"></div>
     <div class="modal-backbar"><button type="button" id="regBottomBack" class="modal-backbar-btn">← 돌아가기</button></div>
   </div>
@@ -5838,7 +6082,7 @@
   }
   function startApp() {
     var s = document.createElement("script");
-    s.src = "app.js?v=20261230d";
+    s.src = "app.js?v=20261230e";
     s.async = false;
     document.body.appendChild(s);
   }
