@@ -91,7 +91,7 @@ class UpstreamError(Exception):
 
 def _register_service_key(key: str) -> None:
     global _SECRET_KEY
-    _SECRET_KEY = (key or "").strip()
+    _SECRET_KEY = urllib.parse.unquote((key or "").strip())
 
 
 def _strip_url_query(m):
@@ -1292,7 +1292,7 @@ def build_past(now) -> dict:
 
 
 def main() -> int:
-    key = os.environ.get("DATA_GO_KR_SERVICE_KEY", "")
+    key = urllib.parse.unquote(os.environ.get("DATA_GO_KR_SERVICE_KEY", "").strip())
     if not key:
         print("ERROR: DATA_GO_KR_SERVICE_KEY is not set in environment", file=sys.stderr)
         return 2
