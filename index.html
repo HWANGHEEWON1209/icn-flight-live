@@ -5512,7 +5512,7 @@
 
     <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;align-items:center">
       <a href="https://icn-cafeteria.web.app/" style="font-size:12px;color:#93C5FD;text-decoration:none;font-weight:700">ICN HUB 원본 식단표 열기 ↗</a>
-      <span class="live-sync-btn" style="opacity:.55;pointer-events:none" title="구내식당 식단표는 별도 일정으로 반영됩니다">식단은 매일 별도 반영</span>
+      <span class="live-sync-btn" id="cafeSyncNote" style="opacity:.55;pointer-events:none" title="구내식당 식단표는 data/cafe.json으로 자동 반영됩니다">식단은 매일 별도 반영</span>
     </div>
   </section>
 
@@ -5784,8 +5784,9 @@
 <script src="checklist_data.js"></script>
 <script>
 /* ==== STANDALONE BOOTSTRAP (GitHub Pages) ====
-   data/*.json 4개를 먼저 받아 localStorage(기존 미니앱 state 키와 동일: live_icn·live_preview·live_past·live_yj_wx)에
-   넣은 뒤 app.js를 실행한다. 받은 원문은 window.__KE_BOOT_TEXTS에 남겨 2분 자동 갱신이 변경 여부를 비교한다. */
+   data/*.json 4개와 data/cafe.json(구내식당 4곳 오늘·내일 식단)을 먼저 받아 localStorage(기존 미니앱 state 키와 동일: live_icn·live_preview·live_past·live_yj_wx)에
+   넣은 뒤 app.js를 실행한다. 받은 원문은 window.__KE_BOOT_TEXTS에 남겨 2분 자동 갱신이 변경 여부를 비교한다.
+   data/cafe.json은 없거나 깨져 있으면 내장 스냅샷(12/30·12/31)을 그대로 쓴다. */
 (function () {
   window.__KE_STANDALONE = true;
   window.__KE_BOOT_TEXTS = {};
@@ -5795,6 +5796,7 @@
     ["live_past", "data/live_past.json"],
     ["live_yj_wx", "data/live_yj_wx.json"]
   ];
+  var CAFE_URL = "data/cafe.json";
   function getText(url) {
     return fetch(url + "?t=" + Date.now(), { cache: "no-store" })
       .then(function (r) { return r.ok ? r.text() : null; })
@@ -5802,17 +5804,24 @@
   }
   function startApp() {
     var s = document.createElement("script");
-    s.src = "app.js?v=20261230a";
+    s.src = "app.js?v=20261230b";
     s.async = false;
     document.body.appendChild(s);
   }
-  Promise.all(FILES.map(function (f) { return getText(f[1]); })).then(function (texts) {
+  Promise.all(FILES.map(function (f) { return getText(f[1]); }).concat([getText(CAFE_URL)])).then(function (texts) {
     for (var i = 0; i < FILES.length; i++) {
       var t = texts[i];
       if (!t) continue;
       try { JSON.parse(t); } catch (e) { continue; }
       window.__KE_BOOT_TEXTS[FILES[i][0]] = t;
       try { localStorage.setItem(FILES[i][0], t); } catch (e) {}
+    }
+    var cafeText = texts[FILES.length];
+    if (cafeText) {
+      try {
+        var cafeObj = JSON.parse(cafeText);
+        if (cafeObj && cafeObj.cafes && cafeObj.today && cafeObj.tomorrow) window.__KE_BOOT_TEXTS.cafe = cafeText;
+      } catch (e) {}
     }
   }).then(startApp, startApp);
 })();

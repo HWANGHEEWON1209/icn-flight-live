@@ -7277,6 +7277,108 @@ const cafeData = { today: "2026-12-30", tomorrow: "2026-12-31" };
     if (tEl) tEl.querySelectorAll(".live-time").forEach(el => { el.textContent = cafeCardDateText(0); });
     if (mEl) mEl.querySelectorAll(".live-time").forEach(el => { el.textContent = cafeCardDateText(1); });
   }
+  /* ==== data/cafe.json 동적 렌더링 (GitHub Pages: 매일 자동 갱신) ====
+     sync_github.py가 icn-cafeteria.web.app 공개 JSON에서 4곳 오늘·내일 식단을 뽑아 data/cafe.json으로 쓴다.
+     여기서는 그 구조를 기존 스냅샷과 같은 카드 모양(빨간 번호 배지 267·247·110·126)으로 그린다.
+     data/cafe.json을 못 받거나 깨져 있으면 index.html의 내장 스냅샷과 cafeData 날짜를 그대로 둔다. */
+  const CAFE_UI = {
+    "cj-02": { name: "T2 AS 동편", num: "267번", provider: "씨제이", border: "rgba(251,191,36,0.35)", bg: "rgba(251,191,36,0.16)", fg: "#FDE68A", bd: "rgba(251,191,36,0.4)" },
+    "dw-02": { name: "T2 AS 서편", num: "247번", provider: "동원", border: "rgba(96,165,250,0.35)", bg: "rgba(96,165,250,0.16)", fg: "#BFDBFE", bd: "rgba(96,165,250,0.4)" },
+    "am-03": { name: "T1 탑승동 동편", num: "110번", provider: "아모제", border: "rgba(167,139,250,0.35)", bg: "rgba(167,139,250,0.16)", fg: "#C4B5FD", bd: "rgba(167,139,250,0.4)" },
+    "cj-03": { name: "탑승동서편점", num: "126번", provider: "씨제이", border: "rgba(52,211,153,0.35)", bg: "rgba(52,211,153,0.16)", fg: "#6EE7B7", bd: "rgba(52,211,153,0.4)" }
+  };
+  const CAFE_ORDER = ["cj-02", "dw-02", "am-03", "cj-03"];
+  const CAFE_MEAL_COLOR = { "조식": "#93C5FD", "중식": "#86EFAC", "석식": "#FDE68A", "야식": "#C4B5FD" };
+  function cafeEsc(s) {
+    return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+  function cafeCardHeadHtml(ui, meta, idx) {
+    const name = cafeEsc(meta.name || ui.name);
+    const num = cafeEsc(meta.num || ui.num);
+    const prov = cafeEsc(meta.provider || ui.provider);
+    return `<div class="live-head" style="margin-bottom:8px">` +
+      `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">` +
+      `<span style="font-size:15px;font-weight:800;color:#F8FAFC">${name}</span>` +
+      `<span class="cafe-num-badge" style="background:#DC2626;color:#FFFFFF;font-size:11.5px;font-weight:800;padding:2px 7px;border-radius:999px;letter-spacing:-0.01em">${num}</span>` +
+      `<span class="badge" style="background:${ui.bg};color:${ui.fg};border-color:${ui.bd}">${prov}</span>` +
+      `</div>` +
+      `<span class="live-time" style="color:var(--quiet);font-size:11px">${cafeEsc(cafeCardDateText(idx))}</span>` +
+      `</div>`;
+  }
+  function cafeMealsHtml(meals) {
+    let html = `<div style="display:grid;gap:8px;font-size:13px;line-height:1.5;color:#E2E8F0">`;
+    (meals || []).forEach(m => {
+      if (!m || typeof m !== "object") return;
+      const corners = (Array.isArray(m.corners) ? m.corners : [])
+        .filter(c => c && Array.isArray(c.items) && c.items.length);
+      if (!corners.length) return;
+      const time = cafeEsc(m.time || "");
+      const hours = m.hours ? " · " + cafeEsc(m.hours) : "";
+      const color = CAFE_MEAL_COLOR[m.time] || "#93C5FD";
+      let body = "";
+      if (corners.length <= 1) {
+        body = `<div>${corners[0].items.map(cafeEsc).join(" · ")}</div>`;
+      } else {
+        body = corners.map(c => `<div><strong>${cafeEsc(c.name || m.time)}</strong> ${c.items.map(cafeEsc).join(" · ")}</div>`).join("");
+      }
+      html += `<div style="padding:8px 10px;border-radius:8px;background:rgba(15,23,42,0.55)">` +
+        `<div style="font-size:11.5px;font-weight:800;color:${color};margin-bottom:2px">${time}${hours}</div>` +
+        body + `</div>`;
+    });
+    html += `</div>`;
+    return html;
+  }
+  function cafeDayHtml(payload, iso, idx) {
+    const cafes = (payload && payload.cafes && typeof payload.cafes === "object") ? payload.cafes : {};
+    const word = idx === 1 ? "내일" : "오늘";
+    let anyFilled = false;
+    let cards = [];
+    CAFE_ORDER.forEach(cid => {
+      const ui = CAFE_UI[cid];
+      const meta = (cafes[cid] && typeof cafes[cid] === "object") ? cafes[cid] : {};
+      const days = (meta.days && typeof meta.days === "object") ? meta.days : {};
+      const meals = Array.isArray(days[iso]) ? days[iso] : [];
+      const mt = cards.length ? 10 : 0;
+      if (meals.length) {
+        anyFilled = true;
+        cards.push(`<div class="live-block" style="margin-top:${mt}px;border-color:${ui.border}">` +
+          cafeCardHeadHtml(ui, meta, idx) + cafeMealsHtml(meals) + `</div>`);
+      } else {
+        cards.push(`<div class="live-block" style="margin-top:${mt}px;border-color:${ui.border}">` +
+          cafeCardHeadHtml(ui, meta, idx) +
+          `<div style="padding:10px;border-radius:8px;background:rgba(15,23,42,0.55);font-size:12.5px;color:#94A3B8">${word} 식단이 아직 올라오지 않았어요.</div></div>`);
+      }
+    });
+    if (!anyFilled) {
+      const isoInfo = cafeDayInfo(iso);
+      return `<div class="live-block" style="margin-top:0;border-color:rgba(148,163,184,0.3)">` +
+        `<div style="padding:14px 12px;text-align:center;font-size:13px;color:#94A3B8">${word} 식단이 아직 올라오지 않았어요.${isoInfo ? ` <span style="opacity:.8">(${cafeEsc(isoInfo.text)})</span>` : ""}</div></div>`;
+    }
+    return cards.join("");
+  }
+  function cafeApplyPayload(payload, force) {
+    try {
+      if (!payload || typeof payload !== "object" || !payload.cafes || typeof payload.cafes !== "object") return false;
+      const isoRe = /^\d{4}-\d{2}-\d{2}$/;
+      if (!isoRe.test(payload.today || "") || !isoRe.test(payload.tomorrow || "")) return false;
+      const tEl = document.getElementById("cafeDayToday");
+      const mEl = document.getElementById("cafeDayTomorrow");
+      if (!tEl || !mEl) return false;
+      cafeData.today = payload.today;
+      cafeData.tomorrow = payload.tomorrow;
+      tEl.innerHTML = cafeDayHtml(payload, payload.today, 0);
+      mEl.innerHTML = cafeDayHtml(payload, payload.tomorrow, 1);
+      const note = document.getElementById("cafeSyncNote");
+      if (note) note.textContent = payload.updated_at ? `식단 자동 반영 · ${payload.updated_at}` : "식단 자동 반영";
+      if (force) cafeDayStamp = "";
+      cafeSyncToToday(!!force);
+      renderCafeDay();
+      return true;
+    } catch (e) { return false; }
+  }
+  window.__cafeApplyPayloadText = function(text, force) {
+    try { return cafeApplyPayload(JSON.parse(text), force); } catch (e) { return false; }
+  };
   function renderCafeDay() {
     const tEl = document.getElementById("cafeDayToday");
     const mEl = document.getElementById("cafeDayTomorrow");
@@ -7313,6 +7415,12 @@ const cafeData = { today: "2026-12-30", tomorrow: "2026-12-31" };
       if (!document.visibilityState || document.visibilityState === "visible") cafeCheckDayRollover();
     });
   }
+  /* data/cafe.json(부트스트랩에서 window.__KE_BOOT_TEXTS.cafe로 전달)이 있으면 스냅샷 대신 동적 렌더링, 없으면 내장 스냅샷 유지 */
+  try {
+    if (window.__KE_BOOT_TEXTS && typeof window.__KE_BOOT_TEXTS.cafe === "string") {
+      window.__cafeApplyPayloadText(window.__KE_BOOT_TEXTS.cafe, true);
+    }
+  } catch (e) {}
   cafeSyncToToday(true); // 새 세션(페이지 로드) → 오늘(KST) 날짜 기본 선택
   renderCafeDay();
 })();
@@ -8189,7 +8297,8 @@ window.addEventListener("beforeunload", keSaveScrollNow);
     live_icn: "data/live_icn.json",
     live_preview: "data/live_preview.json",
     live_past: "data/live_past.json",
-    live_yj_wx: "data/live_yj_wx.json"
+    live_yj_wx: "data/live_yj_wx.json",
+    cafe: "data/cafe.json"
   };
   const S_POLL_MS = 120000;
   const boot = (window.__KE_BOOT_TEXTS && typeof window.__KE_BOOT_TEXTS === "object") ? window.__KE_BOOT_TEXTS : {};
@@ -8197,7 +8306,8 @@ window.addEventListener("beforeunload", keSaveScrollNow);
     live_icn: (typeof boot.live_icn === "string") ? boot.live_icn : null,
     live_preview: (typeof boot.live_preview === "string") ? boot.live_preview : null,
     live_past: (typeof boot.live_past === "string") ? boot.live_past : null,
-    live_yj_wx: (typeof boot.live_yj_wx === "string") ? boot.live_yj_wx : null
+    live_yj_wx: (typeof boot.live_yj_wx === "string") ? boot.live_yj_wx : null,
+    cafe: (typeof boot.cafe === "string") ? boot.cafe : null
   };
   let busy = false;
 
@@ -8254,6 +8364,12 @@ window.addEventListener("beforeunload", keSaveScrollNow);
     try { updateWeatherBar(); } catch (e) {}
     return true;
   }
+  function applyCafe(text) {
+    try {
+      if (typeof window.__cafeApplyPayloadText !== "function") return false;
+      return !!window.__cafeApplyPayloadText(text, false);
+    } catch (e) { return false; }
+  }
 
   async function refresh(manual) {
     if (busy) return 0;
@@ -8266,10 +8382,11 @@ window.addEventListener("beforeunload", keSaveScrollNow);
         if (applyIcn(icnText)) { lastText.live_icn = icnText; icnChanged = true; changed++; }
       }
       if (icnChanged || manual || !icnText) {
-        const rest = await Promise.all([fetchText(S_URLS.live_preview), fetchText(S_URLS.live_past), fetchText(S_URLS.live_yj_wx)]);
+        const rest = await Promise.all([fetchText(S_URLS.live_preview), fetchText(S_URLS.live_past), fetchText(S_URLS.live_yj_wx), fetchText(S_URLS.cafe)]);
         if (rest[0] && rest[0] !== lastText.live_preview) { if (applyPreview(rest[0])) { lastText.live_preview = rest[0]; changed++; } }
         if (rest[1] && rest[1] !== lastText.live_past) { if (applyPast(rest[1])) { lastText.live_past = rest[1]; changed++; } }
         if (rest[2] && rest[2] !== lastText.live_yj_wx) { if (applyYjWx(rest[2])) { lastText.live_yj_wx = rest[2]; changed++; } }
+        if (rest[3] && rest[3] !== lastText.cafe) { if (applyCafe(rest[3])) { lastText.cafe = rest[3]; changed++; } }
       }
     } finally { busy = false; }
     if (manual && typeof showToast === "function") showToast(changed ? "최신 데이터를 불러왔어요" : "이미 최신 데이터예요");

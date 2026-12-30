@@ -16,7 +16,8 @@ data/live_preview.json  1일후·2일후 예정편
 data/live_past.json     1일전·2일전 도착·출발
 data/live_yj_wx.json    영종구 날씨(오늘~9일 뒤) — Open-Meteo
 data/dow_map_cache.json 운항요일·정규시각 스캔 캐시(하루 1회 갱신)
-scripts/sync_github.py  동기화 스크립트(공공데이터포털 + Open-Meteo)
+data/cafe.json         구내식당 4곳(267·247·110·126번) 오늘·내일 식단(조·중·석·야식)
+scripts/sync_github.py  동기화 스크립트(공공데이터포털 + Open-Meteo + 구내식당)
 .github/workflows/sync.yml   5분마다 실행 → data/*.json 변경 시 자동 커밋·푸시
 ```
 
@@ -42,6 +43,10 @@ scripts/sync_github.py  동기화 스크립트(공공데이터포털 + Open-Mete
 - GitHub Actions `schedule: cron '*/5 * * * *'` → `python scripts/sync_github.py`
   - 공공데이터포털 `statusOfAllFltDeOdp`(오늘 도착·출발, D-3~D+3 연결편·기체번호), `StatusOfPassengerWorldWeatherInfo`(상대 공항 날씨, 15분마다)
   - Open-Meteo(무료·무키): 인천공항 현재 날씨 + 영종구 날씨(오늘~D+9) + 대기질(모델 추정)
+  - 구내식당 식단(무키): `icn-cafeteria.web.app`이 쓰는 공개 Cloudflare R2 주간 메뉴 JSON(`/json/menus/{weekId}.json`)에서 4곳(267·247·110·126번) 오늘·내일 식단만 뽑아 `data/cafe.json`에 저장
+    - 오늘·내일 4곳 식단이 이미 다 차 있으면 **2시간에 한 번만** 재확인(그 사이 실행은 HTTP 0회)
+    - 오늘/내일 메뉴가 아직 미게시면 실행(5분)마다 재시도 — 같은 날짜·같은 ETag면 `304`로 가볍게 확인
+    - 식단 갱신이 실패해도 운항 데이터 갱신은 절대 깨지지 않게 `try/except`로 격리(기존 `data/cafe.json` 유지)
   - `data/*.json` 중 내용이 바뀐 파일만 커밋(`git add data/`) 후 `main`·`gh-pages` 두 브랜치에 푸시 → `gh-pages`를 서빙하는 GitHub Pages가 자동 재배포, `concurrency`로 중복 실행 방지
 - **참고**: GitHub Actions의 예약(cron) 실행은 GitHub 스케줄러 특성상 실제로는 수 분(보통 1~10분) 지연될 수 있고, 트래픽이 몰릴 때는 간혹 건너뛰어질 수 있습니다. 이 경우 다음 주기에 자동으로 따라잡습니다.
 - 페이지를 열어 두고 있으면 **120초마다** `data/*.json`을 조용히 다시 읽어 새 내용이면 보던 탭·스크롤 위치를 유지한 채 화면만 갱신합니다. 상단 `지금 새로고침`으로 즉시 확인할 수 있습니다.
@@ -56,12 +61,14 @@ scripts/sync_github.py  동기화 스크립트(공공데이터포털 + Open-Mete
 
 - 1분 도착 상태 API(`api/arr-live`)·adsb.lol 지상 GPS 배지(`api/adsb-ground`)·서버 위치 추적(`api/track`)은 피클 미니앱 백엔드 전용이라 이 독립 웹앱에는 없습니다. 위치 조회는 남은 시간 + **Flightradar24 링크**로 안내합니다.
 - 관심편 채팅 알림은 없고(피클 예약 작업 전용), 브라우저 안에서의 즐겨찾기·알림음 테스트만 동작합니다.
-- 구내식당 4곳 메뉴는 `index.html`에 들어 있는 스냅샷이며 자동 갱신되지 않습니다(원본: https://icn-cafeteria.web.app/).
+- 구내식당 4곳 메뉴는 `data/cafe.json`으로 매일 자동 갱신됩니다(원본: https://icn-cafeteria.web.app/). `data/cafe.json`을 못 받으면 `index.html`에 들어 있는 12/30·12/31 스냅샷을 그대로 보여 줍니다.
 - 날씨 출처는 Apple Weather가 아니라 **Open-Meteo**(대기질은 Open-Meteo Air Quality · CAMS 모델 기반 추정)이며 화면에 그대로 표기됩니다. 대기질 등급은 농도(µg/m³)를 환경부 기준으로 변환한 값입니다.
 
 ## 로컬 테스트
 
 ```bash
 DATA_GO_KR_SERVICE_KEY="<키>" python3 scripts/sync_github.py
+python3 scripts/sync_github.py --cafe-only          # 구내식당만(키 없이) — 2시간 이내·완전하면 스킵
+python3 scripts/sync_github.py --cafe-only --force-cafe
 python3 -m py_compile scripts/sync_github.py
 ```

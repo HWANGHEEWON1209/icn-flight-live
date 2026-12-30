@@ -1291,7 +1291,276 @@ def build_past(now) -> dict:
     return out
 
 
+# ── 구내식당 4곳 오늘·내일 식단 자동 갱신: icn-cafeteria.web.app 공개 R2 JSON → data/cafe.json ──
+# 브라우저 없이 Python HTTP만으로 받는다(키·로그인 불필요, 개인정보 없음).
+# 원본 사이트가 쓰는 Cloudflare R2 공개 버킷의 주간 메뉴 JSON(/json/menus/{weekId}.json)을 읽고,
+# 날짜(요일) → days[dayIdx](월=0 … 일=6)에서 4곳(267·247·110·126번)의 오늘·내일 식단만 뽑는다.
+CAFE_PATH = os.path.join(DATA_DIR, "cafe.json")
+CAFE_LOCK_PATH = os.path.join(CACHE_DIR, ".cafe.lock")
+CAFE_R2_BASE = "https://pub-01aa688774124e25b4c2a5d95ae8224a.r2.dev"
+CAFE_RECHECK_SECONDS = 2 * 3600        # 오늘·내일 4곳이 다 찬 상태에서도 2시간마다 한 번만 재확인
+CAFE_HTTP_TIMEOUT = 25
+CAFE_UA = "icn-flight-live-sync/1.0 (GitHub Pages cafeteria menu sync)"
+CAFE_ORDER = ("cj-02", "dw-02", "am-03", "cj-03")
+CAFE_META = {
+    "cj-02": {"name": "T2 AS 동편", "num": "267번", "provider": "씨제이"},
+    "dw-02": {"name": "T2 AS 서편", "num": "247번", "provider": "동원"},
+    "am-03": {"name": "T1 탑승동 동편", "num": "110번", "provider": "아모제"},
+    "cj-03": {"name": "탑승동서편점", "num": "126번", "provider": "씨제이"},
+}
+# 배식 시간 — icn-cafeteria.web.app 앱의 식당별 시간표(Me)와 동일
+CAFE_MEAL_HOURS = {
+    "cj-02": {"조식": ("07:00", "09:30"), "중식": ("11:00", "14:30"), "석식": ("16:00", "19:30")},
+    "dw-02": {"조식": ("06:45", "09:00"), "중식": ("11:00", "14:30"), "석식": ("16:00", "19:30"), "야식": ("22:30", "01:30")},
+    "am-03": {"조식": ("06:30", "09:00"), "중식": ("10:30", "14:00"), "석식": ("16:30", "19:30")},
+    "cj-03": {"조식": ("07:00", "09:30"), "중식": ("11:00", "14:00"), "석식": ("16:00", "19:30")},
+}
+CAFE_MEAL_ORDER = ("조식", "중식", "석식", "야식")
+
+
+def cafe_week_id(d) -> str:
+    """원본 사이트와 같은 월요일 시작 주간 ID: YYYY-MMDD(월)-MMDD(일) (예: 2026-1228-0103)."""
+    monday = d - timedelta(days=d.weekday())
+    sunday = monday + timedelta(days=6)
+    return f"{monday.year}-{monday.strftime('%m%d')}-{sunday.strftime('%m%d')}"
+
+
+def _cafe_fetch(url: str, etag: str = None) -> dict:
+    """가벼운 GET(조건부 ETag 지원). 실패는 예외 대신 상태값으로 돌려준다."""
+    headers = {"User-Agent": CAFE_UA, "Accept": "application/json"}
+    if etag:
+        headers["If-None-Match"] = etag
+    try:
+        r = requests.get(url, headers=headers, timeout=CAFE_HTTP_TIMEOUT)
+    except requests.exceptions.RequestException as exc:
+        return {"status": "error", "error": type(exc).__name__}
+    code = int(getattr(r, "status_code", 0) or 0)
+    if code == 304:
+        return {"status": "not_modified", "etag": etag or ""}
+    if code == 404:
+        return {"status": "missing", "error": "HTTP 404"}
+    if code != 200:
+        return {"status": "error", "error": f"HTTP {code}"}
+    try:
+        return {"status": "ok", "json": r.json(), "etag": r.headers.get("ETag") or ""}
+    except Exception as exc:
+        return {"status": "error", "error": f"invalid JSON: {type(exc).__name__}"}
+
+
+def _cafe_day_meals(cafe_id: str, cafe_doc, day_idx: int) -> list:
+    """식당 1곳의 하루치 식단: [{time, hours, corners:[{name, items:[...]}]}] (조·중·석·야식 순)."""
+    cats = cafe_doc.get("categories") if isinstance(cafe_doc, dict) else None
+    if not isinstance(cats, list):
+        return []
+
+    def _key(c):
+        t = str(c.get("time") or "").strip() if isinstance(c, dict) else ""
+        return (CAFE_MEAL_ORDER.index(t) if t in CAFE_MEAL_ORDER else len(CAFE_MEAL_ORDER), t)
+
+    meals = []
+    for cat in sorted([c for c in cats if isinstance(c, dict)], key=_key):
+        time_lbl = str(cat.get("time") or "").strip()
+        if not time_lbl:
+            continue
+        corners = []
+        for co in (cat.get("corners") or []):
+            if not isinstance(co, dict):
+                continue
+            days = co.get("days")
+            if not isinstance(days, list) or day_idx >= len(days):
+                continue
+            dd = days[day_idx] if isinstance(days[day_idx], dict) else {}
+            items = []
+            for it in (dd.get("items") or []):
+                s = str(it or "").strip()
+                if s:
+                    items.append(s)
+            if items:
+                corners.append({"name": str(co.get("cornerName") or "").strip() or time_lbl, "items": items})
+        if corners:
+            hrs = (CAFE_MEAL_HOURS.get(cafe_id) or {}).get(time_lbl)
+            meals.append({
+                "time": time_lbl,
+                "hours": f"{hrs[0]}~{hrs[1]}" if hrs else "",
+                "corners": corners,
+            })
+    return meals
+
+
+def _build_cafe_doc(raw_weeks: dict, today_d, tomorrow_d, etags: dict, now, existing=None, reused_weeks=None) -> dict:
+    today_iso = today_d.isoformat()
+    tomorrow_iso = tomorrow_d.isoformat()
+    reused_weeks = reused_weeks or set()
+    old_cafes = (existing.get("cafes") if isinstance(existing, dict) and isinstance(existing.get("cafes"), dict) else {})
+    cafes = {}
+    for cid in CAFE_ORDER:
+        meta = CAFE_META[cid]
+        days = {}
+        for d in (today_d, tomorrow_d):
+            iso = d.isoformat()
+            wk = cafe_week_id(d)
+            if wk in reused_weeks:
+                old_days = (old_cafes.get(cid) or {}).get("days") if isinstance(old_cafes.get(cid), dict) else None
+                old_meals = old_days.get(iso) if isinstance(old_days, dict) else None
+                days[iso] = old_meals if isinstance(old_meals, list) else []
+                continue
+            src = raw_weeks.get(wk) or {}
+            cafeterias = src.get("cafeterias") if isinstance(src, dict) else None
+            src_caf = cafeterias.get(cid) if isinstance(cafeterias, dict) else None
+            days[iso] = _cafe_day_meals(cid, src_caf, d.weekday())
+        cafes[cid] = {"name": meta["name"], "num": meta["num"], "provider": meta["provider"], "days": days}
+    complete = all(
+        bool(cafes[cid]["days"].get(today_iso)) and bool(cafes[cid]["days"].get(tomorrow_iso))
+        for cid in CAFE_ORDER
+    )
+    return {
+        "updated_at": now.strftime("%m/%d %H:%M"),
+        "fetched_at": now.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "today": today_iso,
+        "tomorrow": tomorrow_iso,
+        "source": "icn-cafeteria.web.app",
+        "source_etags": dict(etags),
+        "complete": bool(complete),
+        "cafes": cafes,
+    }
+
+
+def sync_cafeteria(now, force: bool = False) -> dict:
+    """구내식당 4곳 오늘·내일 식단을 data/cafe.json에 갱신한다(실패해도 절대 예외를 올리지 않음).
+    · 이미 오늘·내일 4곳 식단이 다 있고 마지막 확인이 2시간 이내면 HTTP 없이 스킵.
+    · 오늘/내일 메뉴가 덜 찼으면(새벽 02:00 이후 미게시 등) 실행마다 재시도 — 같은 날짜·같은 ETag면 304로 가볍게.
+    · 실패 시 기존 data/cafe.json을 그대로 둔다(운항 데이터 갱신과 완전히 격리)."""
+    try:
+        today_d = now.date()
+        tomorrow_d = today_d + timedelta(days=1)
+        today_iso = today_d.isoformat()
+        tomorrow_iso = tomorrow_d.isoformat()
+
+        existing = None
+        try:
+            if os.path.exists(CAFE_PATH):
+                with open(CAFE_PATH, "r", encoding="utf-8") as f:
+                    existing = json.load(f)
+                if not isinstance(existing, dict):
+                    existing = None
+        except Exception:
+            existing = None
+
+        def _is_complete(doc) -> bool:
+            if not isinstance(doc, dict):
+                return False
+            if doc.get("today") != today_iso or doc.get("tomorrow") != tomorrow_iso:
+                return False
+            cafes = doc.get("cafes") if isinstance(doc.get("cafes"), dict) else {}
+            for cid in CAFE_ORDER:
+                days = (cafes.get(cid) or {}).get("days") if isinstance(cafes.get(cid), dict) else None
+                if not isinstance(days, dict):
+                    return False
+                if not isinstance(days.get(today_iso), list) or not days.get(today_iso):
+                    return False
+                if not isinstance(days.get(tomorrow_iso), list) or not days.get(tomorrow_iso):
+                    return False
+            return True
+
+        if not force and _is_complete(existing):
+            age = None
+            try:
+                fa = str(existing.get("fetched_at") or "")
+                if fa:
+                    fdt = datetime.strptime(fa, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+                    age = (now.astimezone(timezone.utc) - fdt).total_seconds()
+            except Exception:
+                age = None
+            if age is not None and 0 <= age < CAFE_RECHECK_SECONDS:
+                return {"state": f"skip(fresh complete {int(age // 60)}m)", "written": False}
+
+        same_dates = bool(existing and existing.get("today") == today_iso and existing.get("tomorrow") == tomorrow_iso)
+        prev_etags = existing.get("source_etags") if (same_dates and isinstance(existing.get("source_etags"), dict)) else {}
+        needed_weeks = []
+        for d in (today_d, tomorrow_d):
+            wk = cafe_week_id(d)
+            if wk not in needed_weeks:
+                needed_weeks.append(wk)
+
+        raw_weeks = {}
+        etags = {}
+        notes = []
+        reused_weeks = set()
+        if same_dates and prev_etags and not force:
+            # 먼저 ETag 조건부 GET으로 변경 여부만 확인(대부분 304 → 원문 다운로드 없음)
+            for wk in needed_weeks:
+                et = prev_etags.get(wk)
+                if not et:
+                    continue
+                res = _cafe_fetch(f"{CAFE_R2_BASE}/json/menus/{wk}.json", etag=et)
+                if res["status"] == "not_modified":
+                    notes.append(f"{wk}:304")
+                    reused_weeks.add(wk)
+                elif res["status"] == "ok":
+                    raw_weeks[wk] = res["json"]
+                    if res.get("etag"):
+                        etags[wk] = res["etag"]
+                    notes.append(f"{wk}:ok")
+                else:
+                    notes.append(f"{wk}:{res.get('error', 'err')}")
+            if reused_weeks and not raw_weeks and all(cafe_week_id(d) in reused_weeks for d in (today_d, tomorrow_d)):
+                # 바뀐 것 없음: 확인 시각만 갱신해 2시간 게이트를 연장
+                doc2 = dict(existing)
+                doc2["updated_at"] = now.strftime("%m/%d %H:%M")
+                doc2["fetched_at"] = now.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+                try:
+                    with file_lock(CAFE_LOCK_PATH):
+                        _write_if_changed(CAFE_PATH, json.dumps(doc2, ensure_ascii=False, separators=(",", ":")))
+                except Exception:
+                    pass
+                return {"state": f"unchanged({','.join(notes)})", "written": False}
+
+        # 조건부로 확인하지 않았거나 일부만 바뀐 주차는 원문을 받는다(304로 재사용하는 주차는 건너뜀)
+        for wk in needed_weeks:
+            if wk in raw_weeks or wk in reused_weeks:
+                continue
+            res = _cafe_fetch(f"{CAFE_R2_BASE}/json/menus/{wk}.json")
+            if res["status"] == "ok":
+                raw_weeks[wk] = res["json"]
+                if res.get("etag"):
+                    etags[wk] = res["etag"]
+                notes.append(f"{wk}:ok")
+            elif res["status"] == "missing":
+                notes.append(f"{wk}:not_posted")
+            else:
+                notes.append(f"{wk}:{res.get('error', 'err')}")
+
+        # 네트워크 오류로 아무 주차도 못 받았으면 기존 파일 유지
+        if not raw_weeks and not reused_weeks:
+            return {"state": f"error(keep prev; {','.join(notes)})", "written": False}
+
+        good_etags = {wk: et for wk, et in etags.items() if wk in raw_weeks}
+        for wk in reused_weeks:
+            if prev_etags.get(wk):
+                good_etags[wk] = prev_etags[wk]
+        doc = _build_cafe_doc(raw_weeks, today_d, tomorrow_d, good_etags, now, existing=existing, reused_weeks=reused_weeks)
+        text = json.dumps(doc, ensure_ascii=False, separators=(",", ":"))
+        with file_lock(CAFE_LOCK_PATH):
+            changed = _write_if_changed(CAFE_PATH, text)
+        days_ok = sum(
+            1 for cid in CAFE_ORDER for d in (today_iso, tomorrow_iso)
+            if doc["cafes"][cid]["days"].get(d)
+        )
+        return {
+            "state": f"{'updated' if changed else 'same'}({','.join(notes)} days={days_ok}/{len(CAFE_ORDER) * 2} complete={doc['complete']})",
+            "written": changed,
+        }
+    except Exception as exc:
+        return {"state": f"error(keep prev; {safe_err(exc, 140)})", "written": False}
+
+
 def main() -> int:
+    if "--cafe-only" in sys.argv[1:]:
+        # 로컬 단독 테스트·수동 갱신용(운항 API 키 없이 구내식당만)
+        kst = timezone(timedelta(hours=9))
+        res = sync_cafeteria(datetime.now(kst), force=("--force-cafe" in sys.argv[1:]))
+        print(f"CAFE_ONLY {res['state']}")
+        return 0
     key = urllib.parse.unquote(os.environ.get("DATA_GO_KR_SERVICE_KEY", "").strip())
     if not key:
         print("ERROR: DATA_GO_KR_SERVICE_KEY is not set in environment", file=sys.stderr)
@@ -1561,6 +1830,14 @@ def main() -> int:
 
     pub = publish_sync_payload(raw_json, now, preview_json, past_json, yj_wx_json)
 
+    # 구내식당 4곳 오늘·내일 식단(data/cafe.json) — 실패해도 운항 갱신은 절대 깨지지 않게 격리
+    try:
+        cafe_res = sync_cafeteria(now, force=("--force-cafe" in sys.argv[1:]))
+        cafe_state = cafe_res.get("state", "unknown")
+    except Exception as exc:
+        cafe_state = f"error({safe_err(exc, 120)})"
+
+
     def _quota_num(v):
         try:
             return float(v)
@@ -1571,7 +1848,7 @@ def main() -> int:
         for k, v in sorted(_HTTP_STATS["quota"].items(), key=lambda kv: -_quota_num(kv[0]))
     )
     print(
-        f"SYNC_OK updated_at={payload['updated_at']} arr={len(arr)} dep={len(dep)} with_reg={with_reg} prev_linked={prev_count} next_linked={next_count} counts={counts}{wx_summary} dow={len(dow_map)}:{dow_state} chg={len(changes)} pv={preview_state}({sum(len(v) for v in preview_obj.values())}편) past={past_state}({sum(len(v) for v in past_obj.values())}편) yjwx={yj_wx_state} written={[k for k, v in pub.items() if v]} calls={_HTTP_STATS['calls']} rl={rl_txt} elapsed={time.time() - t_start:.1f}s bytes={len(raw_json.encode('utf-8'))}"
+        f"SYNC_OK updated_at={payload['updated_at']} arr={len(arr)} dep={len(dep)} with_reg={with_reg} prev_linked={prev_count} next_linked={next_count} counts={counts}{wx_summary} dow={len(dow_map)}:{dow_state} chg={len(changes)} pv={preview_state}({sum(len(v) for v in preview_obj.values())}편) past={past_state}({sum(len(v) for v in past_obj.values())}편) yjwx={yj_wx_state} cafe={cafe_state} written={[k for k, v in pub.items() if v]} calls={_HTTP_STATS['calls']} rl={rl_txt} elapsed={time.time() - t_start:.1f}s bytes={len(raw_json.encode('utf-8'))}"
     )
     return 0
 
