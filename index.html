@@ -5429,15 +5429,18 @@
   .sched-add-row .track-input { padding: 9px 11px; font-size: 14px; }
   .sched-add-row .track-btn { padding: 0 14px; font-size: 13px; }
 
-  /* 좌우 2열 보드 + 가운데 연결선 여백 */
+  /* 좌우 2열 보드 — 2026-12-31 지시: 행(grid 1fr 30px 1fr) 단위로 아웃바운드 시간순 + 연결 도착편은 같은 행 왼쪽에 나란히 */
   .sched-board { position: relative; min-width: 0; }
-  .sched-cols {
+  .sched-rows { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .sched-row {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    column-gap: 30px;
-    align-items: start;
+    grid-template-columns: minmax(0, 1fr) 30px minmax(0, 1fr);
+    align-items: center;
+    min-width: 0;
   }
-  .sched-col { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+  .sched-row-head { align-items: end; margin-bottom: -2px; }
+  .sched-cell { min-width: 0; display: flex; flex-direction: column; }
+  .sched-cell-gap { min-width: 0; }
   .sched-col-head {
     display: flex;
     align-items: center;
@@ -5603,7 +5606,7 @@
     border-top: 1.5px solid rgba(148, 163, 184, 0.28);
   }
   @media (max-width: 359px) {
-    .sched-cols { column-gap: 22px; }
+    .sched-row { grid-template-columns: minmax(0, 1fr) 22px minmax(0, 1fr); }
     .sched-time { font-size: 16.5px; }
     .sched-fid { font-size: 14px; }
     .sched-card { padding: 6px 6px 7px; }

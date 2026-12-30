@@ -9049,7 +9049,9 @@ function yjWxStep(delta) {
 /* ==== SCHED-TAB-BLOCK-START (2026-12-30 신설 — 🗓️ 스케쥴 탭 · 좌 도착 · 우 출발 · SVG 연결선 · 🔔 실시간 알림 통합)
    · 왼쪽 = 도착편(날짜+시간 빠른 도착순 · 변경 e 우선, 없으면 예정 s) · 오른쪽 = 출발편(빠른 출발순)
    · 연결편(prev/next 포인터 · 같은 기체 reg)은 가운데 여백의 <svg> 베지어 곡선으로 이어 준다.
-   · 체류 120분 미만이면 '타이트' 배지 + 카드·선 강조. 카드 클릭 → 연결쌍 강조 토글.
+   · 체류 120분 미만이면 '타이트' 배지 + 카드·선 강조. 카드 클릭 → 해당 편 카드로 점프(쌍 강조 토글은 제거).
+   · 2026-12-31 행 정렬: 오른쪽 아웃바운드(출발)는 빠른 출발시간순, 왼쪽엔 그 출발편의 연결 도착편을 같은 행(grid 1fr 30px 1fr)에 1:1 배치.
+     단독 도착편은 맨 아래에 빠른 도착순, 연결 도착편 없는 출발편은 왼쪽 빈 슬롯.
    · 입력한 편명은 localStorage["ke_sched_fids"]에만 저장(사용자 폰 전용 · 공유 안 됨).
    · ?addsched=KE602,KE2021,... 1탭 추가(?addfav 패턴) · 오늘/내일 토글 없음(항상 현재 KST 오늘 · 자정 자동 전환).
    · 날짜: 오늘(live_icn) / 내일(live_preview[내일YYYYMMDD]) — 전날 밤 도착편이 내일 출발편과 연결되면
@@ -9316,6 +9318,8 @@ function buildSchedModel(fids) {
     L.dep.pairKey = L.arr.pairKey;
     L.arr.stayMin = L.stay; L.dep.stayMin = L.stay;
     L.arr.tight = L.stay < SCHED_TIGHT_MIN; L.dep.tight = L.arr.tight;
+    /* 2026-12-30 지시: 스케쥴 출발 카드에 '체류' 대신 연결 도착편 도착 시간('도착 HH:MM')을 표시 — 출발편이 연결된 도착편을 참조 */
+    L.dep.pairArr = L.arr;
   }
   /* 4) 표시할 도착 카드 — 오늘/어제 편명당 1장(짝이 생긴 후보 → 선택한 날 도착 → 전날 밤 도착 순) + 내일 예정 카드는 열 끝에 */
   const chosenArr = [];
@@ -9367,11 +9371,22 @@ function schedFlightDurText(it) {
   if (!t) { try { t = routeFlightDurText(it.ap) || ""; } catch (e2) { t = ""; } }
   return String(t).trim();
 }
-/* 내일(예정) 미리보기 카드 — 점선 테두리 · 날짜 칩 · 예정 시간 · 편명 · AC 넘버(reg) · 기종(sub) · × 삭제만 깔끔하게 */
+/* 스케쥴 카드 전용: 연결된 도착편의 도착 시각 텍스트 — 체류 시간 대신 '도착 HH:MM'(날짜가 다르면 '도착 MM/DD HH:MM'), 변경 e 우선 */
+function schedArrTimeLabel(arrIt, dayMmdd) {
+  if (!arrIt) return "";
+  const r = arrIt.rec || {};
+  const raw = (r.e && /^\d{4}$/.test(String(r.e))) ? String(r.e) : String(r.s || "");
+  const t = fmtTime(raw);
+  if (!t) return "";
+  const mmdd = String(arrIt.dateMmdd || "");
+  return "도착 " + (mmdd && mmdd !== dayMmdd ? mmdd + " " : "") + t;
+}
+/* 내일(예정) 미리보기 카드 — 점선 테두리 · 날짜 칩 · 예정 시간 · 편명 · AC 넘버(reg) · 기종(sub) · × 삭제만 깔끔하게
+   (+ 연결된 도착편이 있으면 '도착 12/30 20:12' 한 줄 · 120분 미만이면 타이트 배지) */
 function schedUpcomingCardHtml(it, isArr) {
   const fidDisp = fmtFid4(it.fid);
   const cls = ["sched-card", isArr ? "sched-card-arr" : "sched-card-dep", "sched-card-upcoming"];
-  /* 2026-12-30 추가: 예정 카드도 연결선 매칭 대상 — 같은 reg 도착편과 이어지면 카드 강조·연결쌍 클릭 선택 동일 동작 */
+  /* 2026-12-30 추가: 예정 카드도 연결선 매칭 대상 — 같은 reg 도착편과 이어지면 카드 강조(타이트 배지) */
   if (it.pairKey) cls.push("has-pair");
   if (it.tight) cls.push("is-tight");
   if (it.pairKey && it.pairKey === schedSelPair) cls.push("is-sel");
@@ -9384,11 +9399,17 @@ function schedUpcomingCardHtml(it, isArr) {
   const subDisp = String(it.sub || "").toUpperCase();
   const aria = fidDisp + " " + (isArr ? "도착" : "출발") + " " + it.dateMmdd + " " + timeTxt + " 예정";
   const jumpLabel = (isArr ? "도착" : "출발") + " 탭에서 보기";
+  /* 스케쥴 출발 예정 카드: 연결된 도착편이 있으면 체류 대신 '도착 MM/DD HH:MM' + (타이트면) 타이트 배지 */
+  let pairHtml = "";
+  if (!isArr && it.pairKey && it.pairArr) {
+    const arrTxt = schedArrTimeLabel(it.pairArr, "");
+    if (arrTxt || it.tight) pairHtml = `\n    <div class="sched-stay">${arrTxt ? `<span class="sched-stay-txt">${esc(arrTxt)}</span>` : ""}${it.tight ? ` <span class="sched-tight">타이트</span>` : ""}</div>`;
+  }
   /* 2026-12-30 지시: 편명 버튼 대신 카드 전체(× 제외) 클릭 → 해당 탭 카드로 점프 — data-sched-jump·date를 카드 루트에 */
   return `<div class="${cls.join(" ")}" id="${idAttr}" data-sched-card="1" data-sched-side="${isArr ? "A" : "D"}" data-sched-fid="${esc(it.fid)}" data-sched-jump="${esc(it.fid)}" data-sched-date="${esc(it.dateMmdd)}" data-sched-upcoming="1"${it.pairKey ? ` data-sched-pair="${esc(it.pairKey)}"` : ""}${styleAttr} role="button" tabindex="0" aria-label="${esc(aria + " · " + jumpLabel)}" title="${esc(jumpLabel)}">
     <button type="button" class="sched-del" data-sched-del="${esc(it.fid)}" aria-label="${esc(fidDisp)} 삭제">×</button>
     <div class="sched-top"><span class="sched-date-chip is-upcoming">${esc(it.dateMmdd)}</span><span class="sched-time">${esc(timeTxt)}</span><span class="sched-upcoming-tag">예정</span></div>
-    <div class="sched-fid">${esc(fidDisp)}</div>
+    <div class="sched-fid">${esc(fidDisp)}</div>${pairHtml}
     <div class="sched-ac-line"><span class="sched-ac-reg">${esc(regDisp || "-")}</span><span class="sched-ac-dot">·</span><span class="sched-ac-sub">${esc(subDisp || "-")}</span></div>
   </div>`;
 }
@@ -9408,9 +9429,16 @@ function schedCardHtml(it, isArr, dayMmdd) {
   const delayTitle = "지연" + (it.delayMin > 0 ? " +" + it.delayMin + "분" : "");
   const delayHtml = it.delayed ? `<span class="sched-delay" title="${esc(delayTitle)}">지연</span>` : "";
   const dateHtml = isArr ? `<span class="sched-date-chip${it.dateMmdd !== dayMmdd ? " is-prev" : ""}">${esc(it.dateMmdd)}</span>` : "";
+  /* 2026-12-30 지시: 스케쥴 카드에서만 '체류 X시간 Y분' 제거 —
+     · 출발편: 연결된 도착편 시각 '도착 HH:MM'(날짜 다르면 '도착 MM/DD HH:MM') + 120분 미만이면 '타이트' 배지
+     · 도착편: 상단에 이미 도착 시각이 있으니 중복 없이 '타이트' 배지만 유지 */
   let stayHtml = "";
   if (it.pairKey) {
-    stayHtml = `<div class="sched-stay"><span class="sched-stay-txt">체류 ${esc(formatGroundTime(it.stayMin))}</span>${it.tight ? ` <span class="sched-tight">타이트</span>` : ""}</div>`;
+    const arrTxt = isArr ? "" : schedArrTimeLabel(it.pairArr, dayMmdd);
+    const tightHtml = it.tight ? `<span class="sched-tight">타이트</span>` : "";
+    if (arrTxt || tightHtml) {
+      stayHtml = `<div class="sched-stay">${arrTxt ? `<span class="sched-stay-txt">${esc(arrTxt)}</span>` : ""}${arrTxt && tightHtml ? " " : ""}${tightHtml}</div>`;
+    }
   }
   const hagi = schedHagiHtml(it.fid, it.ap);
   const gate = it.gate || "-";
@@ -9648,18 +9676,45 @@ function renderSchedTab() {
     requestSchedLinesDraw();
     return;
   }
-  const arrHtml = model.arr.length ? model.arr.map(it => schedCardHtml(it, true, model.dayMmdd)).join("") : `<div class="sched-col-empty">도착편 없음</div>`;
-  const depHtml = model.dep.length ? model.dep.map(it => schedCardHtml(it, false, model.dayMmdd)).join("") : `<div class="sched-col-empty">출발편 없음</div>`;
+  /* 2026-12-31 지시: 아웃바운드(출발) 빠른 시간순으로 행 정렬 — 연결 도착편은 같은 행 왼쪽에 나란히.
+     · 연결된 출발편이 없는 단독 도착편은 맨 아래에 빠른 도착순으로 이어 붙인다.
+     · 연결 도착편이 없는 출발편은 왼쪽 칸을 빈 슬롯으로 둔다. */
+  const schedRows = [];
+  const usedArrFids = Object.create(null);
+  for (let i = 0; i < model.dep.length; i++) {
+    const dep = model.dep[i];
+    let arr = null;
+    if (dep.pairKey) {
+      const af = String(dep.pairKey).split("|")[0] || "";
+      for (let j = 0; j < model.arr.length; j++) { if (model.arr[j].fid === af) { arr = model.arr[j]; break; } }
+      if (arr) usedArrFids[af] = true;
+    }
+    schedRows.push({ arr: arr, dep: dep });
+  }
+  for (let i = 0; i < model.arr.length; i++) {
+    const a = model.arr[i];
+    if (usedArrFids[a.fid]) continue;
+    schedRows.push({ arr: a, dep: null });
+  }
+  const rowsHtml = schedRows.map(function (r) {
+    const aHtml = r.arr ? schedCardHtml(r.arr, true, model.dayMmdd) : "";
+    const dHtml = r.dep ? schedCardHtml(r.dep, false, model.dayMmdd) : "";
+    return `<div class="sched-row">
+        <div class="sched-cell sched-cell-arr">${aHtml}</div>
+        <div class="sched-cell-gap" aria-hidden="true"></div>
+        <div class="sched-cell sched-cell-dep">${dHtml}</div>
+      </div>`;
+  }).join("\n      ");
   boardEl.classList.toggle("has-sel", !!schedSelPair);
-  boardEl.innerHTML = `<div class="sched-cols">
-      <div class="sched-col sched-col-arr">
+  boardEl.innerHTML = `<div class="sched-rows">
+      <div class="sched-row sched-row-head">
         <div class="sched-col-head sched-head-arr"><span>🛬 도착</span><span class="sched-cnt">${model.arr.length}</span></div>
-        <div class="sched-stack">${arrHtml}</div>
-      </div>
-      <div class="sched-col sched-col-dep">
+        <div aria-hidden="true"></div>
         <div class="sched-col-head sched-head-dep"><span>🛫 출발</span><span class="sched-cnt">${model.dep.length}</span></div>
-        <div class="sched-stack">${depHtml}</div>
       </div>
+      ${rowsHtml}
+      ${model.dep.length ? "" : `<div class="sched-col-empty">출발편 없음</div>`}
+      ${model.arr.length ? "" : `<div class="sched-col-empty">도착편 없음</div>`}
     </div>
     <svg class="sched-lines" id="schedLines" aria-hidden="true" focusable="false"></svg>`;
   requestSchedLinesDraw();
