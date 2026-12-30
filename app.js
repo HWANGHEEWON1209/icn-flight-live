@@ -173,17 +173,12 @@ function getAllRoutes() {
   return ROUTES.concat(getOtherAirlineRoutes());
 }
 
-/* ================= 체크리스트 상태 (Loading Checklist, VER 1222) =================
-   부트 시 arr 탭 즉시 render() → checkJumpBtnHtml → resolveChecklistJumpTarget 이 CL_INDEX 를 먼저 만질 수 있어
-   선언을 여기(맨 위)로 올려 둔다(TDZ ReferenceError 방지). */
+/* ================= 체크리스트 상태 (Loading Checklist, VER 1222) ================= */
 let clQuery = "";
 let clSheet = "ALL";
 let clShown = 30;
-/* 카드 → 체크 점프 상태: null 또는 { query, idxs:[CL_INDEX 인덱스], label, note, mode } */
-let clJumpHits = null;
 const CL_PAGE = 30;
 let CL_INDEX = null;
-let CL_JUMP_CACHE = null;
 const CL_SHEET_LABEL = {};
 const CL_SHEET_SRC = {};
 const CL_SHEET_COUNT = {};
@@ -1114,11 +1109,10 @@ function renderLiveBlock(items) {
         }
       }
     }
-    /* 2026-12-30: 📐 도면(기종 갤리) · 📋 체크(로딩 체크리스트) 버튼을 카드 안쪽 테두리(실시간 박스) 안 —
-       기종(기체번호·기종·좌석) 줄에 나란히 [기종] [📐 도면] [📋 체크] 로 모아 둔다. 맨 위 편명 줄에서는 제거. */
-    const liveCheckBtn = checkJumpBtnHtml({ fid: it.f, al: (String(it.f || "").toUpperCase().match(/^[A-Z]+/) || [""])[0], sub: it.sub || "", ap: it.ap || "", cls: "live-check-jump" });
+    /* 2026-12-30: 📐 도면(기종 갤리) 버튼을 카드 안쪽 테두리(실시간 박스) 안 —
+       기종(기체번호·기종·좌석) 줄에 [기종] [📐 도면] 으로 모아 둔다. 맨 위 편명 줄에서는 제거. */
     let acRowHtml = "";
-    if (it.reg || it.sub || liveCheckBtn) {
+    if (it.reg || it.sub) {
       const isKE = String(it.f || "").toUpperCase().startsWith("KE");
       const acMatch = (isKE && it.reg) ? findAcByReg(it.reg) : null;
       const gPill = getGalleySpecPill(it) + getBassinetPill(it, acMatch) + getMealLoadPill(it);
@@ -1128,7 +1122,7 @@ function renderLiveBlock(items) {
         : "";
       const subPill = (!acMatch && it.sub) ? `<span class="live-sub-pill">${esc(it.sub)}</span>` : "";
       const galleyBtn = galleyJumpBtnHtml({ fid: it.f, reg: it.reg || "", sub: it.sub || "", cls: "live-galley-jump" });
-      acRowHtml = `<div class="live-ac-row">${regBtn}${subPill}${gPill}${ttlPill}${galleyBtn}${liveCheckBtn}</div>`;
+      acRowHtml = `<div class="live-ac-row">${regBtn}${subPill}${gPill}${ttlPill}${galleyBtn}</div>`;
     }
     let prevHtml = "";
     if (!isArr && it.prev && it.prev.f) {
@@ -2190,9 +2184,7 @@ function renderWatchTab() {
   }), watchSortMode, watchRowSortInfo);
 
   elWL.innerHTML = rows.map(({ fid, live }) => {
-    const wAl = (String(fid || "").toUpperCase().match(/^[A-Z]+/) || [""])[0];
     if (!live) {
-      const wCheck0 = checkJumpBtnHtml({ fid: fid, al: wAl, sub: "", ap: airportForFid(fid), cls: "watch-check-jump" });
       return `<article class="item watch-card-item ${getArrCardCls(fid, true, "", "")}">
         <div class="watch-card-head">
           <div class="watch-card-title">
@@ -2204,7 +2196,6 @@ function renderWatchTab() {
             <button class="watch-del-btn" type="button" data-unwatch-fid="${esc(fid)}">해제</button>
           </div>
         </div>
-        ${wCheck0 ? `<div class="live-box live-box-jump"><div class="live-ac-row">${wCheck0}</div></div>` : ""}
       </article>`;
     }
     const isArrWatch = live.d === "A";
@@ -3069,7 +3060,6 @@ function pvCardHtml(it) {
   // 운항요일 배지는 '출발' 탭(과 '노선' 탭)에만 — 도착 탭 미리보기에는 표시하지 않는다 (미리보기 데이터에 날씨 없음 → 헤더 자리)
   const dow = (activeTab === "dep") ? dowBadgeHtml(fid, it.d || "D") : "";
   const galleyBtn = galleyJumpBtnHtml({ fid: fid, reg: it.reg || "", sub: it.sub || "", cls: "pv-galley-jump" });
-  const pvCheckBtn = checkJumpBtnHtml({ fid: fid, al: (String(fid).match(/^[A-Z]+/) || [""])[0], sub: it.sub || "", ap: it.ap || "", cls: "pv-check-jump" });
   const dirBadge = isArr
     ? '<span class="pv-dir-badge pv-dir-a">🛬 도착</span>'
     : '<span class="pv-dir-badge pv-dir-d">🛫 출발</span>';
@@ -3085,7 +3075,7 @@ function pvCardHtml(it) {
       ${pvTimeHtml(it)}
     </div>
     <div class="route-line pv-route">${routeDirLineHtml("인천", it.nm || it.ap || "", it.ap || "", isArr)}</div>
-    ${pvMetaHtml(it, (galleyBtn || pvCheckBtn) ? `<span class="pv-jump-btns">${galleyBtn}${pvCheckBtn}</span>` : "")}
+    ${pvMetaHtml(it, galleyBtn ? `<span class="pv-jump-btns">${galleyBtn}</span>` : "")}
   </article>`;
 }
 
@@ -3925,11 +3915,6 @@ function renderCard(r) {
   const nextArrFids = depUrgentToday ? liveItems.filter(it => it && it.d === "A" && isNextDepToday(it.next)).map(it => normFid(it.f)).filter(Boolean).filter((v, i, a) => a.indexOf(v) === i) : [];
   const galleyFirst = liveItems[0] || null;
   const galleyBtn = galleyJumpBtnHtml({ fid: (galleyFirst && galleyFirst.f) || dispFlight, reg: (galleyFirst && galleyFirst.reg) || "", sub: (galleyFirst && galleyFirst.sub) || "", cls: "card-galley-jump" });
-  /* 📋 체크 점프 — 이 카드의 편명·기종(sub)으로 체크리스트를 매칭한다(도착·출발·즐겨찾기 카드 공통) */
-  const checkFid = dispFid || normFid(dispLegs[0] || dispFlight);
-  const checkLive = (dispFid ? liveItems.find(it => normFid(it.f) === dispFid) : null) || liveItems.find(it => it && it.sub) || galleyFirst;
-  const checkAl = (String(checkFid || "").match(/^[A-Z]+/) || [""])[0];
-  const checkBtn = checkJumpBtnHtml({ fid: checkFid, al: checkAl, sub: (checkLive && checkLive.sub) || "", ap: (r && r.iata) || "", cls: "card-check-jump" });
   const otherMeta = OTHER_AIRLINES[r.kind];
   const badgeHtml = otherMeta
     ? `<span class="badge ${otherMeta.cls}">${esc(otherMeta.name)}</span>`
@@ -3993,7 +3978,7 @@ function renderCard(r) {
       ${wxHtml}
       ${routeDowHtml}
     </div>
-    ${renderLiveBlock(liveItems) || ((galleyBtn || checkBtn) ? `<div class="live-box live-box-jump"><div class="live-ac-row">${galleyBtn}${checkBtn}</div></div>` : "")}
+    ${renderLiveBlock(liveItems) || (galleyBtn ? `<div class="live-box live-box-jump"><div class="live-ac-row">${galleyBtn}</div></div>` : "")}
     <div class="meta-line">
       <span class="meta-note">${noteDisplay ? esc(noteDisplay) : esc(r.section)}</span>
       <span class="meta-region">${esc(r.region)}</span>
@@ -4784,11 +4769,6 @@ if (elWatchListDiv) {
       copyFlightLine((watchCopy.dataset && watchCopy.dataset.copyLine) || watchCopy.getAttribute("data-copy-line") || "", watchCopy);
       return;
     }
-    const checkJumpW = e.target.closest("[data-jump-check]");
-    if (checkJumpW) {
-      checkJumpFromEl(checkJumpW);
-      return;
-    }
     const acJumpW = e.target.closest("[data-jump-ac]");
     if (acJumpW) {
       jumpToAcBySpec((acJumpW.dataset && acJumpW.dataset.jumpAcReg) || acJumpW.getAttribute("data-jump-ac-reg") || "", (acJumpW.dataset && acJumpW.dataset.jumpAcSub) || acJumpW.getAttribute("data-jump-ac-sub") || "");
@@ -4829,11 +4809,6 @@ function handleResultListClick(e) {
   if (listCopy) {
     e.stopPropagation();
     copyFlightLine((listCopy.dataset && listCopy.dataset.copyLine) || listCopy.getAttribute("data-copy-line") || "", listCopy);
-    return;
-  }
-  const checkJump = e.target.closest("[data-jump-check]");
-  if (checkJump) {
-    checkJumpFromEl(checkJump);
     return;
   }
   const acJump = e.target.closest("[data-jump-ac]");
@@ -6545,9 +6520,6 @@ function buildClIndex() {
       for (const n of (e.flx || [])) parts.push(alLo + n);
     }
     e._blob = clNorm(parts.join(" "));
-    e._flnNums = clFidNumList(e.fln);
-    e._flxNums = clFidNumList(e.flx);
-    CL_JUMP_CACHE = null;
     CL_SHEET_COUNT[e.s] = (CL_SHEET_COUNT[e.s] || 0) + 1;
     out.push(e);
   }
@@ -6597,7 +6569,7 @@ function clSearchScore(e, q, qSquashUp, tokens) {
   return s;
 }
 
-function clCardHtml(e, idx, jumpHit) {
+function clCardHtml(e, idx) {
   const alCls = e.al === "OZ" ? "oz" : "ke";
   const sheetLabel = CL_SHEET_LABEL[e.s] || e.s;
   const actTxt = (e.sub ? e.sub + " · " : "") + (e.act || "");
@@ -6605,7 +6577,7 @@ function clCardHtml(e, idx, jumpHit) {
   const desc = String(e.adesc || "").replace(/\s*·\s*$/, "");
   const isWangtap = /왕탑|왕복/.test(String(e.adesc || ""));
   const isPyeontap = !isWangtap && /편탑|편도/.test(String(e.adesc || ""));
-  let html = '<article class="cl-card' + (jumpHit ? " cl-jump-hit" : "") + '">';
+  let html = '<article class="cl-card">';
   html += `<button type="button" class="cl-head" data-clraw="${idx}" aria-label="${esc(String(e.flt || "").replace(/\s+/g, " ").trim())} 원본 Excel 표 보기"><span class="cl-air ${alCls}">${esc(e.al)}</span><span class="cl-flt">${esc(e.flt)}</span><span class="cl-head-right"><span class="cl-sheet">${esc(sheetLabel)}</span><span class="cl-raw-pill">원본 보기 ↗</span></span></button>`;
   html += `<div class="cl-acline">${isWangtap ? `<span class="badge badge-wangtap">왕탑</span>` : (isPyeontap ? `<span class="badge badge-pyeontap">편탑</span>` : "")}${e.act ? `<span class="cl-act">${esc(actTxt)}</span>` : ""}${e.seat ? `<span class="cl-seat">${esc(e.seat)}</span>` : ""}${city ? `<span class="cl-city">${esc(city)}</span>` : ""}</div>`;
   if (desc) html += `<div class="cl-desc">${esc(desc)}</div>`;
@@ -6655,16 +6627,7 @@ function renderChecklistTab() {
   if (clrEl) clrEl.style.display = raw ? "" : "none";
 
   const rows = [];
-  const jumpOn = !!(clJumpHits && Array.isArray(clJumpHits.idxs) && clJumpHits.idxs.length);
-  if (jumpOn) {
-    /* 카드 → 체크 점프: 매칭된 체크리스트만 강조해 보여 준다(검색어를 건드리면 일반 검색으로 전환) */
-    for (const jIdx of clJumpHits.idxs) {
-      const e = CL_INDEX[jIdx];
-      if (!e) continue;
-      if (clSheet !== "ALL" && e.s !== clSheet) continue;
-      rows.push({ e, idx: jIdx, score: 0, jumpHit: true });
-    }
-  } else if (!tokens.length) {
+  if (!tokens.length) {
     for (let i = 0; i < CL_INDEX.length; i++) {
       const e = CL_INDEX[i];
       if (clSheet !== "ALL" && e.s !== clSheet) continue;
@@ -6691,13 +6654,9 @@ function renderChecklistTab() {
   }
 
   if (sumEl) {
-    if (jumpOn) {
-      sumEl.innerHTML = `<div class="result-count">${esc(clJumpHits.label || "체크리스트 매칭")} <strong>${rows.length}</strong>개</div><span style="font-size:11.5px;color:var(--faint)">${esc(clJumpHits.note || "체크리스트 매칭")}</span>`;
-    } else {
-      sumEl.innerHTML = tokens.length
-        ? `<div class="result-count">검색 결과 <strong>${rows.length}</strong>개</div><span style="font-size:11.5px;color:var(--faint)">편명 일치 우선</span>`
-        : `<div class="result-count">체크리스트 <strong>${rows.length}</strong>개</div><span style="font-size:11.5px;color:var(--faint)">VER 1222 · 2026-12-21</span>`;
-    }
+    sumEl.innerHTML = tokens.length
+      ? `<div class="result-count">검색 결과 <strong>${rows.length}</strong>개</div><span style="font-size:11.5px;color:var(--faint)">편명 일치 우선</span>`
+      : `<div class="result-count">체크리스트 <strong>${rows.length}</strong>개</div><span style="font-size:11.5px;color:var(--faint)">VER 1222 · 2026-12-21</span>`;
   }
 
   if (!CL_INDEX.length) {
@@ -6712,7 +6671,7 @@ function renderChecklistTab() {
   }
 
   const slice = rows.slice(0, clShown);
-  listEl.innerHTML = slice.map(r => clCardHtml(r.e, r.idx, !!r.jumpHit)).join("");
+  listEl.innerHTML = slice.map(r => clCardHtml(r.e, r.idx)).join("");
   if (moreEl) {
     if (rows.length > clShown) {
       moreEl.style.display = "";
@@ -6723,285 +6682,6 @@ function renderChecklistTab() {
   }
 }
 
-/* ==== CHECK-JUMP-BLOCK-START (카드 → 체크 탭 점프, 2026-12-30) ====
-   · 도착·출발·알림·별(관심편·즐겨찾기)·미리보기 카드의 📋 체크 버튼이 부른다.
-   · keBeginTabJump("checklist")로 보던 탭·스크롤을 저장하고 history.pushState — 상단 노란바·하단 뒤로가기 바 그대로.
-   · 매칭 우선순위 (2026-12-30 22시 보강 — "체크리스트 편명에 맞는걸로" 피드백):
-     1) flight : 같은 항공사(KE/OZ) 편명 숫자가 체크리스트 fln(정편)에 정확히 — 같은 시트 우선, 없으면 다른 시트
-                 (OZ 인천 시트에 KE885·KE2021 처럼 KE 편명이 그대로 적힌 항목까지)
-     2) pair   : 왕복 짝편(도착 짝수 ↔ 출발 홀수 = ±1)이 fln에 있을 때 — KE914→KE913, KE832→KE831, KE886→KE885
-     3) flight : 같은 시트 flx(카피본·붙임)에 자기 편명이 있을 때 — KE970→969/970 카피본 등
-     4) oldoz  : 구 OZ 편명(oldFlight)이 체크리스트에 있을 때 — 공항코드(ap)가 있으면 그 공항 항목만(엉뚱한 노선 방지)
-     5) airport: 같은 항공사 + 도착지/출발지 공항 IATA 일치
-     6) ac     : 기종 코드(sub)가 act 와 맞을 때 — 단, 기종 폴백(ac)·매칭 없음(null)은 "체크리스트가 없는 구간"이라
-                 checkJumpBtnHtml 이 📋 체크 버튼 자체를 그리지 않는다(2026-12-30 희원님 확정).
-   · flight/pair/oldoz/airport 는 기종(sub)이 맞는 항목이 일부라도 있으면 그것만 남겨 더 정확하게 보여 준다.
-   · 검색창에는 찾은 편명(짝편이면 짝편 편명)이 찍히고, 첫 .cl-jump-hit 카드가 상단 노란 바 바로 아래로 오도록
-     다음 프레임(rAF×2)에 위치를 다시 재서 스크롤한다.
-   · 강조(cl-jump-hit)는 검색어를 바꾸거나 지우기·시트 칩 클릭을 하면 해제되고 일반 검색으로 돌아간다. */
-function clActTokensOf(e) {
-  return String((e && e.act) || "").toUpperCase().split(/[,\/·\s]+/).map(t => t.replace(/\(.*?\)/g, "").trim()).filter(Boolean);
-}
-function clActMatchesSub(e, subRaw) {
-  const sub = String(subRaw || "").trim().toUpperCase();
-  if (!sub) return false;
-  const aliasMap = { "738": ["73H"], "748": ["74H", "74HI"], "74H": ["74H", "74HI"] };
-  const subs = [sub].concat(aliasMap[sub] || []);
-  for (const t of clActTokensOf(e)) {
-    const tNoA = t.replace(/^A(?=\d)/, "");  /* A321 → 321, A330 → 330 */
-    for (const s of subs) {
-      if (t === s || tNoA === s || t.indexOf(s) === 0 || (tNoA && tNoA.indexOf(s) === 0)) return true;
-    }
-  }
-  return false;
-}
-/* 체크리스트 편명 토큰(fln/flx)을 숫자 문자열로 정규화 — 앞 0 제거·슬래시/쉼표 등 구분자 분리 */
-function clFidNumList(arr) {
-  const out = [];
-  for (const raw of (arr || [])) {
-    const parts = String(raw == null ? "" : raw).toUpperCase().split(/[\/,·\s]+/);
-    for (const part of parts) {
-      const mm = part.match(/^([A-Z]+)?0*(\d+)$/);
-      if (mm && mm[2]) out.push(String(parseInt(mm[2], 10)));
-    }
-  }
-  return out;
-}
-/* 편명 숫자 num 이 항목의 fln(정편) 또는 flx(카피본·붙임)에 있는 인덱스 — alFilter 를 주면 그 항공사 시트만 */
-function clNumHits(num, field, alFilter) {
-  const out = [];
-  if (!num) return out;
-  for (let i = 0; i < CL_INDEX.length; i++) {
-    const e = CL_INDEX[i];
-    if (alFilter && e.al !== alFilter) continue;
-    const lst = e[field === "flx" ? "_flxNums" : "_flnNums"];
-    if (lst && lst.indexOf(num) >= 0) out.push(i);
-  }
-  return out;
-}
-/* 기종(sub)이 맞는 항목이 일부라도 있으면 그것만 남긴다 — 아니면 원래 목록 그대로 */
-function clSubRefine(hits, sub) {
-  if (!sub || !hits || !hits.length) return { idxs: hits || [], subPicked: false };
-  const refined = hits.filter(i => clActMatchesSub(CL_INDEX[i], sub));
-  if (refined.length && refined.length < hits.length) return { idxs: refined, subPicked: true };
-  return { idxs: hits, subPicked: false };
-}
-function resolveChecklistJumpTarget(info) {
-  info = info || {};
-  if (!CL_INDEX) CL_INDEX = buildClIndex();
-  if (!CL_JUMP_CACHE) CL_JUMP_CACHE = Object.create(null);
-  const fid = normFid(info.fid || "");
-  const fm = fid.match(/^([A-Z]+)(\d+)$/);
-  const al = String(info.al || (fm ? fm[1] : "") || "").toUpperCase();
-  const num = fm ? String(parseInt(fm[2], 10)) : "";
-  const sub = String(info.sub || "").trim().toUpperCase();
-  const ap = String(info.ap || "").trim().toUpperCase();
-  const cacheKey = fid + "|" + al + "|" + sub + "|" + ap;
-  if (cacheKey in CL_JUMP_CACHE) return CL_JUMP_CACHE[cacheKey];
-  const alKnown = (al === "KE" || al === "OZ");
-  let res = null;
-
-  if (alKnown && num) {
-    /* 1순위) 자기 편명 — 같은 항공사 시트 우선, 없으면 다른 시트(예: OZ 인천 시트에 적힌 885·2021) */
-    let hits = clNumHits(num, "fln", al);
-    let sheetOther = false;
-    if (!hits.length) {
-      hits = clNumHits(num, "fln", "");
-      sheetOther = hits.length > 0;
-    }
-    if (hits.length) {
-      const rf = clSubRefine(hits, sub);
-      const noteParts = [`편명 ${fmtFid4(fid)} 일치`];
-      if (sheetOther && CL_INDEX[hits[0]]) noteParts.push(`${CL_INDEX[hits[0]].al} 시트`);
-      if (rf.subPicked) noteParts.push(`기종 ${sub} 우선`);
-      res = { mode: "flight", query: fid, idxs: rf.idxs, label: `${fmtFid4(fid)} 체크리스트`, note: noteParts.join(" · ") };
-    }
-    /* 2순위) 왕복 짝편 — 도착(짝수)은 -1, 출발(홀수)은 +1 (KE914↔KE913 · KE832↔KE831 · KE886↔KE885) */
-    if (!res) {
-      const n = parseInt(num, 10);
-      const pnum = (n > 0) ? String(n % 2 === 0 ? n - 1 : n + 1) : "";
-      if (pnum && parseInt(pnum, 10) > 0) {
-        let ph = clNumHits(pnum, "fln", al);
-        if (!ph.length) ph = clNumHits(pnum, "fln", "");
-        if (ph.length) {
-          const rf = clSubRefine(ph, sub);
-          const pfid = al + pnum;
-          const noteParts = [`짝편 ${fmtFid4(pfid)} 일치`];
-          if (rf.subPicked) noteParts.push(`기종 ${sub} 우선`);
-          res = { mode: "pair", query: pfid, pairFid: pfid, idxs: rf.idxs, label: `${fmtFid4(pfid)} (${fmtFid4(fid)} 짝편) 체크리스트`, note: noteParts.join(" · ") };
-        }
-      }
-    }
-    /* 3순위) 같은 시트의 카피본·붙임(flx)에 자기 편명이 적힌 경우 */
-    if (!res) {
-      const fx = clNumHits(num, "flx", al);
-      if (fx.length) {
-        const rf = clSubRefine(fx, sub);
-        const noteParts = [`편명 ${fmtFid4(fid)} 붙임/카피본 일치`];
-        if (rf.subPicked) noteParts.push(`기종 ${sub} 우선`);
-        res = { mode: "flight", query: fid, idxs: rf.idxs, label: `${fmtFid4(fid)} 체크리스트`, note: noteParts.join(" · ") };
-      }
-    }
-  }
-  /* 4순위) 구 OZ 편명(oldFlight)이 체크리스트 OZ 시트에 있을 때 — 공항코드(ap)가 있으면 그 공항 항목만 */
-  if (!res) {
-    const oldFid = oldOzFidFor(fid);
-    if (oldFid) {
-      const ofm = oldFid.match(/^([A-Z]+)(\d+)$/);
-      const oal = ofm ? ofm[1] : "";
-      const onum = ofm ? String(parseInt(ofm[2], 10)) : "";
-      if (oal && onum) {
-        let ozHits = clNumHits(onum, "fln", oal);
-        if (!ozHits.length) ozHits = clNumHits(onum, "flx", oal);
-        if (ozHits.length && ap && ap !== "ICN") {
-          ozHits = ozHits.filter(i => (CL_INDEX[i].codes || []).map(c => String(c).toUpperCase()).indexOf(ap) >= 0);
-        }
-        if (ozHits.length) {
-          const rf = clSubRefine(ozHits, sub);
-          res = { mode: "oldoz", query: oldFid, idxs: rf.idxs, label: `구 ${fmtFid4(oldFid)} 체크리스트`, note: `구 아시아나 편명 ${fmtFid4(oldFid)} 일치` + (rf.subPicked ? ` · 기종 ${sub} 우선` : "") };
-        }
-      }
-    }
-  }
-  /* 5순위) 같은 항공사 + 도착지/출발지 공항 IATA 코드 일치 — 기종(sub)이 있으면 같은 기종 항목을 우선 */
-  if (!res && alKnown && ap && ap !== "ICN") {
-    let apHits = [];
-    for (let i = 0; i < CL_INDEX.length; i++) {
-      const e = CL_INDEX[i];
-      if (e.al !== al) continue;
-      if ((e.codes || []).map(c => String(c).toUpperCase()).indexOf(ap) >= 0) apHits.push(i);
-    }
-    if (apHits.length) {
-      const rf = clSubRefine(apHits, sub);
-      res = { mode: "airport", query: ap, idxs: rf.idxs, label: `${ap} 노선 체크리스트`, note: `${al} · ${ap} 공항 일치` + (rf.subPicked ? ` · 기종 ${sub} 우선` : "") };
-    }
-  }
-  /* 6순위) 기종 코드(sub)로 매칭 — 같은 항공사 시트만(외항사·에어서울은 체크리스트가 없다) */
-  if (!res && alKnown && sub) {
-    const sameAir = [];
-    for (let i = 0; i < CL_INDEX.length; i++) {
-      const e = CL_INDEX[i];
-      if (e.al === al && clActMatchesSub(e, sub)) sameAir.push(i);
-    }
-    if (sameAir.length) {
-      res = { mode: "ac", query: sub, idxs: sameAir, label: `${sub} 기종 체크리스트`, note: `기종 ${sub} · ${al} 시트 매칭` };
-    }
-  }
-  /* 7순위) 매칭 없음 */
-  CL_JUMP_CACHE[cacheKey] = res;
-  return res;
-}
-/* 📋 체크 버튼 — 그 편명/짝편/구 OZ/공항으로 실제 체크리스트가 있는 카드에만 그린다.
-   기종 폴백(ac)·매칭 없음(null)은 버튼 자체를 렌더링하지 않는다(2026-12-30 희원님 확정). */
-function checkJumpBtnHtml(opts) {
-  opts = opts || {};
-  const fid = normFid(opts.fid || "");
-  if (!fid) return "";
-  const al = String(opts.al || ((fid.match(/^[A-Z]+/) || [""])[0]) || "").toUpperCase();
-  const sub = String(opts.sub || "").trim().toUpperCase();
-  const ap = String(opts.ap || "").trim().toUpperCase();
-  const jt = resolveChecklistJumpTarget({ fid: fid, al: al, sub: sub, ap: ap });
-  if (!jt || jt.mode === "ac") return "";
-  let tip = "로딩 체크리스트로 이동" + (sub ? ` (기종 ${sub})` : "");
-  if (jt.mode === "pair" && jt.pairFid) tip = `짝편 ${fmtFid4(jt.pairFid)} 로딩 체크리스트로 이동` + (sub ? ` (기종 ${sub})` : "");
-  return `<button type="button" class="check-jump-btn ${opts.cls || ""}" data-jump-check="1" data-jc-fid="${esc(fid)}" data-jc-al="${esc(al)}" data-jc-sub="${esc(sub)}" data-jc-ap="${esc(ap)}" aria-label="${esc(fmtFid4(fid) + " " + tip)}" title="${esc(tip)}">📋 체크</button>`;
-}
-/* 편명 → 노선 공항코드(IATA) — 실시간 정보가 없는 관심편 카드의 체크 점프 공항 매칭용 */
-function airportForFid(fidRaw) {
-  const nf = normFid(fidRaw);
-  if (!nf) return "";
-  try {
-    for (const r of getAllRoutes()) {
-      for (const leg of splitFlightPair(r.flight || "")) {
-        if (normFid(leg) === nf) return String(r.iata || "").toUpperCase();
-      }
-    }
-  } catch (e) {}
-  return "";
-}
-function checkJumpFromEl(el) {
-  if (!el) return;
-  jumpToChecklistByFlight({
-    fid: (el.dataset && el.dataset.jcFid) || el.getAttribute("data-jc-fid") || "",
-    al: (el.dataset && el.dataset.jcAl) || el.getAttribute("data-jc-al") || "",
-    sub: (el.dataset && el.dataset.jcSub) || el.getAttribute("data-jc-sub") || "",
-    ap: (el.dataset && el.dataset.jcAp) || el.getAttribute("data-jc-ap") || ""
-  });
-}
-function clJumpClear() {
-  clJumpHits = null;
-}
-/* 점프 직후 첫 매칭 카드(.cl-jump-hit)가 상단 노란 '← 보던 화면으로' 바(48px) 바로 아래에 오도록 —
-   switchTab 이 DOM 을 막 갈아 끼운 같은 태스크 직후라 폰트·레이아웃·상단 바 패딩이 자리 잡은 다음 프레임에 위치를 다시 잰다. */
-function clScrollToFirstHit(hasTarget) {
-  const go = () => {
-    try {
-      const hitEl = hasTarget ? (document.querySelector("#clList .cl-jump-hit") || document.querySelector(".cl-jump-hit")) : null;
-      if (!hitEl) {
-        try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch (e0) { try { window.scrollTo(0, 0); } catch (e0b) {} }
-        return;
-      }
-      const topBar = document.getElementById("jumpBackTopBar");
-      let barH = 0;
-      try {
-        if (topBar && topBar.style.display !== "none" && typeof topBar.getBoundingClientRect === "function") {
-          const bh = topBar.getBoundingClientRect().height;
-          if (bh > 0) barH = bh;
-        }
-      } catch (e1) { barH = 0; }
-      if (!barH) barH = 48;
-      const curY = Math.max(0, Number(window.scrollY || window.pageYOffset || 0) || 0);
-      const r = (typeof hitEl.getBoundingClientRect === "function") ? hitEl.getBoundingClientRect() : null;
-      if (r && typeof r.top === "number") {
-        const y = Math.max(0, Math.round(curY + r.top - barH - 8));
-        try { window.scrollTo({ top: y, behavior: "smooth" }); } catch (e2) { try { window.scrollTo(0, y); } catch (e2b) {} }
-      } else if (typeof hitEl.scrollIntoView === "function") {
-        try { hitEl.scrollIntoView({ block: "start", behavior: "smooth" }); } catch (e3) { try { hitEl.scrollIntoView(); } catch (e3b) {} }
-      }
-    } catch (e4) {}
-  };
-  try {
-    if (typeof requestAnimationFrame === "function") requestAnimationFrame(() => { requestAnimationFrame(go); });
-    else go();
-  } catch (e5) { go(); }
-}
-function jumpToChecklistByFlight(opts) {
-  opts = opts || {};
-  const fid = normFid(opts.fid || "");
-  const sub = String(opts.sub || "").trim().toUpperCase();
-  let al = String(opts.al || "").toUpperCase();
-  if (!al) { const m = fid.match(/^[A-Z]+/); al = m ? m[0] : ""; }
-  const ap = String(opts.ap || "").trim().toUpperCase();
-  const target = resolveChecklistJumpTarget({ fid: fid, sub: sub, al: al, ap: ap });
-  keBeginTabJump("checklist");
-  clShown = CL_PAGE;
-  clSheet = "ALL";
-  try {
-    document.querySelectorAll("#clSheetChips .hagi-chip").forEach(b => {
-      b.classList.toggle("active", ((b.dataset && b.dataset.clsheet) || "ALL") === "ALL");
-    });
-  } catch (e0) {}
-  const inp = document.getElementById("clSearchInput");
-  if (target) {
-    clQuery = target.query;
-    if (inp) inp.value = target.query;
-    clJumpHits = { query: target.query, idxs: target.idxs.slice(), label: target.label, note: target.note, mode: target.mode };
-  } else {
-    clQuery = "";
-    if (inp) inp.value = "";
-    clJumpHits = null;
-  }
-  tabJumpBusy = true;
-  try { switchTab("checklist"); } finally { tabJumpBusy = false; }
-  if (target) {
-    showToast(`${target.label} ${target.idxs.length}개로 이동했어요`);
-  } else {
-    showToast("일치하는 체크리스트가 없어 전체 목록으로 이동했어요");
-  }
-  updateJumpBackBar();
-  clScrollToFirstHit(!!target);
-}
-/* ==== CHECK-JUMP-BLOCK-END ==== */
 
 /* ================= 노선 통합 검색 탭 (EFF 2026.10.23) ================= */
 const ROUTE_CHIPS = [
@@ -7535,11 +7215,10 @@ function routeSearchEnter() {
   }
 })();
 
-document.getElementById("tabChecklist")?.addEventListener("click", () => { clJumpClear(); switchTab("checklist"); });
+document.getElementById("tabChecklist")?.addEventListener("click", () => switchTab("checklist"));
 document.getElementById("tabCafe")?.addEventListener("click", () => switchTab("cafe"));
 document.getElementById("clSearchInput")?.addEventListener("input", e => {
   clQuery = e.target.value || "";
-  clJumpClear();
   clShown = CL_PAGE;
   renderChecklistTab();
 });
@@ -7547,7 +7226,6 @@ bindSearchEnter(document.getElementById("clSearchInput"), renderChecklistTab);
 document.getElementById("clSearchClear")?.addEventListener("click", () => {
   const inp = document.getElementById("clSearchInput");
   clQuery = "";
-  clJumpClear();
   if (inp) { inp.value = ""; inp.focus(); }
   clShown = CL_PAGE;
   renderChecklistTab();
@@ -7559,7 +7237,6 @@ document.getElementById("clMoreBtn")?.addEventListener("click", () => {
 document.querySelectorAll("#clSheetChips .hagi-chip").forEach(btn => {
   btn.addEventListener("click", () => {
     clSheet = btn.dataset.clsheet || "ALL";
-    clJumpClear();
     clShown = CL_PAGE;
     document.querySelectorAll("#clSheetChips .hagi-chip").forEach(b => b.classList.toggle("active", b === btn));
     renderChecklistTab();
