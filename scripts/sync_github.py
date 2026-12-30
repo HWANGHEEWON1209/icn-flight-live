@@ -82,7 +82,8 @@ LIVE_LOCK_PATH = os.path.join(CACHE_DIR, ".live_icn.lock")
 
 RETRY_DELAYS = (1.0, 2.5, 5.0)  # 5xx/타임아웃/연결오류/깨진 JSON 시 지수 백오프 재시도(최대 3회, 2026-12-30 상향)
 # data.go.kr 오늘 도착·출발 호출용 (connect timeout, read timeout) — 느린 응답·일시 타임아웃에 견디게 여유를 둔다
-DATA_GO_KR_TIMEOUT = (10, 30)
+# (2026-12-30 실측: connect 10s는 GitHub 러너에서 ConnectTimeout을 오히려 늘림 → 기존 20s 이상으로 유지)
+DATA_GO_KR_TIMEOUT = (20, 40)
 DATA_GO_KR_MAX_RETRIES = 3
 _SECRET_KEY = ""
 _HTTP_STATS = {"calls": 0, "quota": {}}  # 응답 헤더 X-RateLimit-Limit/Remaining 실측용(한도별 최신 잔여량)
@@ -824,7 +825,7 @@ def norm_dt12(dt_str: str) -> str:
     return s[:12] if len(s) >= 12 and s[:12].isdigit() else ""
 
 
-def fetch_all(service_key: str, endpoint: str, is_arr: bool, target_date: str, collect_all_arr: bool = False):
+def fetch_all(service_key: str, endpoint: str, is_arr: bool, target_date: str, collect_all_arr: bool = False, retries: int = DATA_GO_KR_MAX_RETRIES):
     url = f"https://apis.data.go.kr/B551177/statusOfAllFltDeOdp/{endpoint}"
     out = {}
     arr_by_reg = {}
@@ -832,7 +833,8 @@ def fetch_all(service_key: str, endpoint: str, is_arr: bool, target_date: str, c
     num_rows = 2000  # 2000건/페이지 허용 확인(12/30): 당일 도착·출발 각 1콜(2콜)로 축소
     while True:
         # HTTP 200이어도 data.go.kr 내부 오류(resultCode 99 등 일시 장애)가 올 수 있어 백오프로 재시도한다
-        for _rc_try in range(3):
+        _rc_max = min(3, retries + 1)
+        for _rc_try in range(_rc_max):
             d = http_get_json(
                 url,
                 params={
@@ -845,14 +847,14 @@ def fetch_all(service_key: str, endpoint: str, is_arr: bool, target_date: str, c
                     "type": "json",
                 },
                 timeout=DATA_GO_KR_TIMEOUT,
-                max_retries=DATA_GO_KR_MAX_RETRIES,
+                max_retries=retries,
                 what=endpoint,
             )
             hdr = d.get("response", {}).get("header", {})
             rc_code = str(hdr.get("resultCode") or "")
             if rc_code == "00":
                 break
-            if rc_code == "99" and _rc_try < 2:
+            if rc_code == "99" and _rc_try < _rc_max - 1:
                 time.sleep(RETRY_DELAYS[min(_rc_try, len(RETRY_DELAYS) - 1)])
                 continue
             raise UpstreamError(
@@ -973,7 +975,7 @@ def load_cached_by_reg(service_key: str, date_str: str, is_arr: bool) -> dict:
     except Exception:
         pass
     endpoint = "getFltArrivalsDeOdp" if is_arr else "getFltDeparturesDeOdp"
-    out, by_reg = fetch_all(service_key, endpoint, is_arr, date_str, collect_all_arr=True)
+    out, by_reg = fetch_all(service_key, endpoint, is_arr, date_str, collect_all_arr=True, retries=1)
     if not is_arr:
         by_reg = {}
         for _, recs in out.items():
