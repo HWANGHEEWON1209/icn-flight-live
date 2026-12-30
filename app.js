@@ -1,0 +1,8290 @@
+const ROUTES = [{"id":"인천-LAX-KE015/016-OZ","region":"미주","section":"미주","origin":"인천","dest":"로스앤젤레스","iata":"LAX","flight":"KE015/016","kind":"OZ","oldFlight":"OZ202/201","note":"구 OZ202/201","nums":["015","016","15","16","201","202"]},{"id":"인천-LAX-KE019/020-OZ","region":"미주","section":"미주","origin":"인천","dest":"로스앤젤레스","iata":"LAX","flight":"KE019/020","kind":"OZ","oldFlight":"OZ204/203","note":"구 OZ204/203","nums":["019","020","19","20","203","204"]},{"id":"인천-LAX-KE011/012-KE","region":"미주","section":"미주","origin":"인천","dest":"로스앤젤레스","iata":"LAX","flight":"KE011/012","kind":"KE","oldFlight":"","note":"","nums":["011","012","11","12"]},{"id":"인천-LAX-KE017/018-KE","region":"미주","section":"미주","origin":"인천","dest":"로스앤젤레스","iata":"LAX","flight":"KE017/018","kind":"KE","oldFlight":"","note":"","nums":["017","018","17","18"]},{"id":"인천-JFK-KE083/084-OZ","region":"미주","section":"미주","origin":"인천","dest":"뉴욕/존 F. 케네디","iata":"JFK","flight":"KE083/084","kind":"OZ","oldFlight":"OZ222/221","note":"구 OZ222/221","nums":["083","084","221","222","83","84"]},{"id":"인천-JFK-KE087/088-OZ","region":"미주","section":"미주","origin":"인천","dest":"뉴욕/존 F. 케네디","iata":"JFK","flight":"KE087/088","kind":"OZ","oldFlight":"OZ224/223","note":"구 OZ224/223","nums":["087","088","223","224","87","88"]},{"id":"인천-JFK-KE081/082-KE","region":"미주","section":"미주","origin":"인천","dest":"뉴욕/존 F. 케네디","iata":"JFK","flight":"KE081/082","kind":"KE","oldFlight":"","note":"","nums":["081","082","81","82"]},{"id":"인천-JFK-KE085/086-KE","region":"미주","section":"미주","origin":"인천","dest":"뉴욕/존 F. 케네디","iata":"JFK","flight":"KE085/086","kind":"KE","oldFlight":"","note":"","nums":["085","086","85","86"]},{"id":"인천-SFO-KE027/028-OZ","region":"미주","section":"미주","origin":"인천","dest":"샌프란시스코","iata":"SFO","flight":"KE027/028","kind":"OZ","oldFlight":"OZ212/211","note":"구 OZ212/211","nums":["027","028","211","212","27","28"]},{"id":"인천-SFO-KE023/024-KE","region":"미주","section":"미주","origin":"인천","dest":"샌프란시스코","iata":"SFO","flight":"KE023/024","kind":"KE","oldFlight":"","note":"","nums":["023","024","23","24"]},{"id":"인천-SEA-KE041/042-KE","region":"미주","section":"미주","origin":"인천","dest":"시애틀","iata":"SEA","flight":"KE041/042","kind":"KE","oldFlight":"","note":"","nums":["041","042","41","42"]},{"id":"인천-SEA-KE047/048-KE","region":"미주","section":"미주","origin":"인천","dest":"시애틀","iata":"SEA","flight":"KE047/048","kind":"KE","oldFlight":"","note":"","nums":["047","048","47","48"]},{"id":"인천-DFW-KE031/032-KE","region":"미주","section":"미주","origin":"인천","dest":"댈러스/포트워스","iata":"DFW","flight":"KE031/032","kind":"KE","oldFlight":"","note":"","nums":["031","032","31","32"]},{"id":"인천-ORD-KE037/038-KE","region":"미주","section":"미주","origin":"인천","dest":"시카고","iata":"ORD","flight":"KE037/038","kind":"KE","oldFlight":"","note":"","nums":["037","038","37","38"]},{"id":"인천-ATL-KE033/034-KE","region":"미주","section":"미주","origin":"인천","dest":"애틀랜타","iata":"ATL","flight":"KE033/034","kind":"KE","oldFlight":"","note":"","nums":["033","034","33","34"]},{"id":"인천-ATL-KE035/036-KE","region":"미주","section":"미주","origin":"인천","dest":"애틀랜타","iata":"ATL","flight":"KE035/036","kind":"KE","oldFlight":"","note":"","nums":["035","036","35","36"]},{"id":"인천-LAS-KE005/006-KE","region":"미주","section":"미주","origin":"인천","dest":"라스베이거스","iata":"LAS","flight":"KE005/006","kind":"KE","oldFlight":"","note":"","nums":["005","006","5","6"]},{"id":"인천-IAD-KE093/094-KE","region":"미주","section":"미주","origin":"인천","dest":"워싱턴 D.C.","iata":"IAD","flight":"KE093/094","kind":"KE","oldFlight":"","note":"","nums":["093","094","93","94"]},{"id":"인천-IAD-KE095/096-KE","region":"미주","section":"미주","origin":"인천","dest":"워싱턴 D.C.","iata":"IAD","flight":"KE095/096","kind":"KE","oldFlight":"","note":"하계 '27.05.10~ 증편","nums":["095","096","95","96"]},{"id":"인천-BOS-KE091/092-KE","region":"미주","section":"미주","origin":"인천","dest":"보스턴","iata":"BOS","flight":"KE091/092","kind":"KE","oldFlight":"","note":"","nums":["091","092","91","92"]},{"id":"인천-HNL-KE051/052-KE","region":"미주","section":"미주","origin":"인천","dest":"호놀룰루","iata":"HNL","flight":"KE051/052","kind":"KE","oldFlight":"","note":"","nums":["051","052","51","52"]},{"id":"인천-HNL-KE053/054-KE","region":"미주","section":"미주","origin":"인천","dest":"호놀룰루","iata":"HNL","flight":"KE053/054","kind":"KE","oldFlight":"","note":"","nums":["053","054","53","54"]},{"id":"인천-YVR-KE071/072-KE","region":"미주","section":"미주","origin":"인천","dest":"밴쿠버","iata":"YVR","flight":"KE071/072","kind":"KE","oldFlight":"","note":"","nums":["071","072","71","72"]},{"id":"인천-YVR-KE075/076-KE","region":"미주","section":"미주","origin":"인천","dest":"밴쿠버","iata":"YVR","flight":"KE075/076","kind":"KE","oldFlight":"","note":"","nums":["075","076","75","76"]},{"id":"인천-YYZ-KE077/078-KE","region":"미주","section":"미주","origin":"인천","dest":"토론토","iata":"YYZ","flight":"KE077/078","kind":"KE","oldFlight":"","note":"","nums":["077","078","77","78"]},{"id":"인천-CDG-KE903/904-OZ","region":"유럽","section":"유럽","origin":"인천","dest":"파리","iata":"CDG","flight":"KE903/904","kind":"OZ","oldFlight":"OZ501/502","note":"구 OZ501/502 · 월·수·금·토","nums":["501","502","903","904"]},{"id":"인천-CDG-KE901/902-OZ","region":"유럽","section":"유럽","origin":"인천","dest":"파리","iata":"CDG","flight":"KE901/902","kind":"OZ","oldFlight":"OZ501/502","note":"구 OZ501/502 · 매일","nums":["501","502","901","902"]},{"id":"인천-LHR-KE909/910-OZ","region":"유럽","section":"유럽","origin":"인천","dest":"런던/히스로","iata":"LHR","flight":"KE909/910","kind":"OZ","oldFlight":"OZ521/522","note":"구 OZ521/522 · 주 7→14회 증편","nums":["521","522","909","910"]},{"id":"인천-FRA-KE945/946-OZ","region":"유럽","section":"유럽","origin":"인천","dest":"프랑크푸르트","iata":"FRA","flight":"KE945/946","kind":"OZ","oldFlight":"OZ541/542","note":"구 OZ541/542","nums":["541","542","945","946"]},{"id":"인천-FCO-KE931/932-OZ","region":"유럽","section":"유럽","origin":"인천","dest":"로마","iata":"FCO","flight":"KE931/932","kind":"OZ","oldFlight":"OZ561/562","note":"구 OZ561/562","nums":["561","562","931","932"]},{"id":"인천-MXP-KE927/928-OZ","region":"유럽","section":"유럽","origin":"인천","dest":"밀라노","iata":"MXP","flight":"KE927/928","kind":"OZ","oldFlight":"OZ581/582","note":"구 OZ581/582","nums":["581","582","927","928"]},{"id":"인천-BCN-KE915/916-OZ","region":"유럽","section":"유럽","origin":"인천","dest":"바르셀로나","iata":"BCN","flight":"KE915/916","kind":"OZ","oldFlight":"OZ511/512","note":"구 OZ511/512","nums":["511","512","915","916"]},{"id":"인천-IST-KE955/956-OZ","region":"유럽","section":"유럽","origin":"인천","dest":"이스탄불","iata":"IST","flight":"KE955/956","kind":"OZ","oldFlight":"OZ551/552","note":"구 OZ551/552 · 매일","nums":["551","552","955","956"]},{"id":"인천-IST-KE953/954-OZ","region":"유럽","section":"유럽","origin":"인천","dest":"이스탄불","iata":"IST","flight":"KE953/954","kind":"OZ","oldFlight":"OZ551/552","note":"구 OZ551/552 · 하계 '27.03.28~ 수·금·토","nums":["551","552","953","954"]},{"id":"인천-PRG-KE969/970-OZ","region":"유럽","section":"유럽","origin":"인천","dest":"프라하","iata":"PRG","flight":"KE969/970","kind":"OZ","oldFlight":"OZ545/546","note":"구 OZ545/546","nums":["545","546","969","970"]},{"id":"인천-BUD-KE963/964-OZ","region":"유럽","section":"유럽","origin":"인천","dest":"부다페스트","iata":"BUD","flight":"KE963/964","kind":"OZ","oldFlight":"OZ547/548","note":"구 OZ547/548 · 하계 '27.03.28~10.30","nums":["547","548","963","964"]},{"id":"인천-CDG-KE901/902-KE","region":"유럽","section":"유럽","origin":"인천","dest":"파리","iata":"CDG","flight":"KE901/902","kind":"KE","oldFlight":"OZ501/502","note":"자체편 · 매일","nums":["501","502","901","902"]},{"id":"인천-LHR-KE907/908-KE","region":"유럽","section":"유럽","origin":"인천","dest":"런던/히스로","iata":"LHR","flight":"KE907/908","kind":"KE","oldFlight":"","note":"","nums":["907","908"]},{"id":"인천-MAD-KE913/914-KE","region":"유럽","section":"유럽","origin":"인천","dest":"마드리드","iata":"MAD","flight":"KE913/914","kind":"KE","oldFlight":"","note":"","nums":["913","914"]},{"id":"인천-ZRH-KE941/942-KE","region":"유럽","section":"유럽","origin":"인천","dest":"취리히","iata":"ZRH","flight":"KE941/942","kind":"KE","oldFlight":"","note":"하계 운항","nums":["941","942"]},{"id":"인천-LIS-KE921/922-KE","region":"유럽","section":"유럽","origin":"인천","dest":"리스본","iata":"LIS","flight":"KE921/922","kind":"KE","oldFlight":"","note":"","nums":["921","922"]},{"id":"인천-AMS-KE925/926-KE","region":"유럽","section":"유럽","origin":"인천","dest":"암스테르담","iata":"AMS","flight":"KE925/926","kind":"KE","oldFlight":"","note":"","nums":["925","926"]},{"id":"인천-VIE-KE937/938-KE","region":"유럽","section":"유럽","origin":"인천","dest":"비엔나","iata":"VIE","flight":"KE937/938","kind":"KE","oldFlight":"","note":"","nums":["937","938"]},{"id":"인천-BUD-KE963/964-KE","region":"유럽","section":"유럽","origin":"인천","dest":"부다페스트","iata":"BUD","flight":"KE963/964","kind":"KE","oldFlight":"OZ547/548","note":"동계 자체편 (하계는 구 OZ547/548 합산)","nums":["547","548","963","964"]},{"id":"인천-SYD-KE401/402-KE","region":"대양주·괌","section":"대양주 · 괌","origin":"인천","dest":"시드니","iata":"SYD","flight":"KE401/402","kind":"KE","oldFlight":"","note":"동계 자체편 ('27.03.27까지)","nums":["401","402"]},{"id":"인천-SYD-KE403/404-OZ","region":"대양주·괌","section":"대양주 · 괌","origin":"인천","dest":"시드니","iata":"SYD","flight":"KE403/404","kind":"OZ","oldFlight":"OZ601/602","note":"구 OZ601/602 · '26.12.17~'27.03.27","nums":["403","404","601","602"]},{"id":"인천-SYD-KE401/402-OZ","region":"대양주·괌","section":"대양주 · 괌","origin":"인천","dest":"시드니","iata":"SYD","flight":"KE401/402","kind":"OZ","oldFlight":"OZ601/602","note":"구 OZ601/602 · 하계 '27.03.28~'27.10.30","nums":["401","402","601","602"]},{"id":"인천-BNE-KE407/408-KE","region":"대양주·괌","section":"대양주 · 괌","origin":"인천","dest":"브리즈번","iata":"BNE","flight":"KE407/408","kind":"KE","oldFlight":"","note":"","nums":["407","408"]},{"id":"인천-MEL-KE409/410-KE","region":"대양주·괌","section":"대양주 · 괌","origin":"인천","dest":"멜버른","iata":"MEL","flight":"KE409/410","kind":"KE","oldFlight":"","note":"동계 운항 ('26.12.18~'27.03.14)","nums":["409","410"]},{"id":"인천-AKL-KE411/412-KE","region":"대양주·괌","section":"대양주 · 괌","origin":"인천","dest":"오클랜드","iata":"AKL","flight":"KE411/412","kind":"KE","oldFlight":"","note":"","nums":["411","412"]},{"id":"인천-GUM-KE415/416-KE","region":"대양주·괌","section":"대양주 · 괌","origin":"인천","dest":"괌","iata":"GUM","flight":"KE415/416","kind":"KE","oldFlight":"","note":"","nums":["415","416"]},{"id":"인천-GUM-KE417/418-KE","region":"대양주·괌","section":"대양주 · 괌","origin":"인천","dest":"괌","iata":"GUM","flight":"KE417/418","kind":"KE","oldFlight":"","note":"","nums":["417","418"]},{"id":"인천-UBN-KE2045/2046-OZ","region":"몽골·중앙아","section":"몽골 · 중앙아시아","origin":"인천","dest":"울란바타르","iata":"UBN","flight":"KE2045/2046","kind":"OZ","oldFlight":"OZ567/568","note":"구 OZ567/568","nums":["2045","2046","567","568"]},{"id":"인천-UBN-KE2043/2044-KE","region":"몽골·중앙아","section":"몽골 · 중앙아시아","origin":"인천","dest":"울란바타르","iata":"UBN","flight":"KE2043/2044","kind":"KE","oldFlight":"","note":"","nums":["2043","2044"]},{"id":"인천-TAS-KE991/992-OZ","region":"몽골·중앙아","section":"몽골 · 중앙아시아","origin":"인천","dest":"타슈켄트","iata":"TAS","flight":"KE991/992","kind":"OZ","oldFlight":"OZ573/574","note":"구 OZ573/574 · 하계 '27.03.28~10.30","nums":["573","574","991","992"]},{"id":"인천-ALA-KE989/990-OZ","region":"몽골·중앙아","section":"몽골 · 중앙아시아","origin":"인천","dest":"알마티","iata":"ALA","flight":"KE989/990","kind":"OZ","oldFlight":"OZ577/578","note":"구 OZ577/578 · 하계 '27.03.28~10.30","nums":["577","578","989","990"]},{"id":"인천-BKK-KE661/662-OZ","region":"동남아","section":"태국 (인천 출발)","origin":"인천","dest":"방콕","iata":"BKK","flight":"KE661/662","kind":"OZ","oldFlight":"OZ743/744","note":"구 OZ743/744","nums":["661","662","743","744"]},{"id":"인천-BKK-KE667/668-OZ","region":"동남아","section":"태국 (인천 출발)","origin":"인천","dest":"방콕","iata":"BKK","flight":"KE667/668","kind":"OZ","oldFlight":"OZ741/742","note":"구 OZ741/742","nums":["667","668","741","742"]},{"id":"인천-BKK-KE651/652-KE","region":"동남아","section":"태국 (인천 출발)","origin":"인천","dest":"방콕","iata":"BKK","flight":"KE651/652","kind":"KE","oldFlight":"","note":"","nums":["651","652"]},{"id":"인천-BKK-KE653/654-KE","region":"동남아","section":"태국 (인천 출발)","origin":"인천","dest":"방콕","iata":"BKK","flight":"KE653/654","kind":"KE","oldFlight":"","note":"","nums":["653","654"]},{"id":"인천-BKK-KE657/658-KE","region":"동남아","section":"태국 (인천 출발)","origin":"인천","dest":"방콕","iata":"BKK","flight":"KE657/658","kind":"KE","oldFlight":"","note":"","nums":["657","658"]},{"id":"인천-BKK-KE659/660-KE","region":"동남아","section":"태국 (인천 출발)","origin":"인천","dest":"방콕","iata":"BKK","flight":"KE659/660","kind":"KE","oldFlight":"","note":"","nums":["659","660"]},{"id":"인천-CNX-KE683/684-KE","region":"동남아","section":"태국 (인천 출발)","origin":"인천","dest":"치앙마이","iata":"CNX","flight":"KE683/684","kind":"KE","oldFlight":"","note":"동계 운항","nums":["683","684"]},{"id":"인천-HKT-KE675/676-OZ","region":"동남아","section":"태국 (인천 출발)","origin":"인천","dest":"푸껫","iata":"HKT","flight":"KE675/676","kind":"OZ","oldFlight":"OZ747/748","note":"구 OZ747/748","nums":["675","676","747","748"]},{"id":"인천-HKT-KE677/678-KE","region":"동남아","section":"태국 (인천 출발)","origin":"인천","dest":"푸껫","iata":"HKT","flight":"KE677/678","kind":"KE","oldFlight":"","note":"","nums":["677","678"]},{"id":"인천-HAN-KE445/446-OZ","region":"동남아","section":"베트남 (인천 출발)","origin":"인천","dest":"하노이","iata":"HAN","flight":"KE445/446","kind":"OZ","oldFlight":"OZ729/730","note":"구 OZ729/730","nums":["445","446","729","730"]},{"id":"인천-HAN-KE449/450-OZ","region":"동남아","section":"베트남 (인천 출발)","origin":"인천","dest":"하노이","iata":"HAN","flight":"KE449/450","kind":"OZ","oldFlight":"OZ733/734","note":"구 OZ733/734","nums":["449","450","733","734"]},{"id":"인천-HAN-KE441/442-KE","region":"동남아","section":"베트남 (인천 출발)","origin":"인천","dest":"하노이","iata":"HAN","flight":"KE441/442","kind":"KE","oldFlight":"","note":"","nums":["441","442"]},{"id":"인천-HAN-KE447/448-KE","region":"동남아","section":"베트남 (인천 출발)","origin":"인천","dest":"하노이","iata":"HAN","flight":"KE447/448","kind":"KE","oldFlight":"","note":"","nums":["447","448"]},{"id":"인천-SGN-KE469/470-OZ","region":"동남아","section":"베트남 (인천 출발)","origin":"인천","dest":"호찌민","iata":"SGN","flight":"KE469/470","kind":"OZ","oldFlight":"OZ731/732","note":"구 OZ731/732","nums":["469","470","731","732"]},{"id":"인천-SGN-KE477/478-OZ","region":"동남아","section":"베트남 (인천 출발)","origin":"인천","dest":"호찌민","iata":"SGN","flight":"KE477/478","kind":"OZ","oldFlight":"OZ735/736","note":"구 OZ735/736","nums":["477","478","735","736"]},{"id":"인천-SGN-KE471/472-KE","region":"동남아","section":"베트남 (인천 출발)","origin":"인천","dest":"호찌민","iata":"SGN","flight":"KE471/472","kind":"KE","oldFlight":"","note":"","nums":["471","472"]},{"id":"인천-SGN-KE475/476-KE","region":"동남아","section":"베트남 (인천 출발)","origin":"인천","dest":"호찌민","iata":"SGN","flight":"KE475/476","kind":"KE","oldFlight":"","note":"","nums":["475","476"]},{"id":"인천-SGN-KE479/480-KE","region":"동남아","section":"베트남 (인천 출발)","origin":"인천","dest":"호찌민","iata":"SGN","flight":"KE479/480","kind":"KE","oldFlight":"","note":"","nums":["479","480"]},{"id":"인천-DAD-KE457/458-KE","region":"동남아","section":"베트남 (인천 출발)","origin":"인천","dest":"다낭","iata":"DAD","flight":"KE457/458","kind":"KE","oldFlight":"","note":"","nums":["457","458"]},{"id":"인천-DAD-KE459/460-KE","region":"동남아","section":"베트남 (인천 출발)","origin":"인천","dest":"다낭","iata":"DAD","flight":"KE459/460","kind":"KE","oldFlight":"","note":"","nums":["459","460"]},{"id":"인천-CXR-KE467/468-KE","region":"동남아","section":"베트남 (인천 출발)","origin":"인천","dest":"나트랑","iata":"CXR","flight":"KE467/468","kind":"KE","oldFlight":"","note":"","nums":["467","468"]},{"id":"인천-PQC-KE485/486-KE","region":"동남아","section":"베트남 (인천 출발)","origin":"인천","dest":"푸꾸옥","iata":"PQC","flight":"KE485/486","kind":"KE","oldFlight":"","note":"","nums":["485","486"]},{"id":"부산-DAD-KE2093/2094-KE","region":"동남아","section":"부산 출발","origin":"부산","dest":"다낭","iata":"DAD","flight":"KE2093/2094","kind":"KE","oldFlight":"","note":"","nums":["2093","2094"]},{"id":"인천-CEB-KE601/602-KE","region":"동남아","section":"필리핀 · 싱가포르 (인천 출발)","origin":"인천","dest":"세부","iata":"CEB","flight":"KE601/602","kind":"KE","oldFlight":"","note":"","nums":["601","602"]},{"id":"인천-MNL-KE615/616-OZ","region":"동남아","section":"필리핀 · 싱가포르 (인천 출발)","origin":"인천","dest":"마닐라","iata":"MNL","flight":"KE615/616","kind":"OZ","oldFlight":"OZ701/702","note":"구 OZ701/702","nums":["615","616","701","702"]},{"id":"인천-MNL-KE629/630-OZ","region":"동남아","section":"필리핀 · 싱가포르 (인천 출발)","origin":"인천","dest":"마닐라","iata":"MNL","flight":"KE629/630","kind":"OZ","oldFlight":"OZ703/704","note":"구 OZ703/704","nums":["629","630","703","704"]},{"id":"인천-MNL-KE619/620-KE","region":"동남아","section":"필리핀 · 싱가포르 (인천 출발)","origin":"인천","dest":"마닐라","iata":"MNL","flight":"KE619/620","kind":"KE","oldFlight":"","note":"","nums":["619","620"]},{"id":"인천-MNL-KE621/622-KE","region":"동남아","section":"필리핀 · 싱가포르 (인천 출발)","origin":"인천","dest":"마닐라","iata":"MNL","flight":"KE621/622","kind":"KE","oldFlight":"","note":"","nums":["621","622"]},{"id":"인천-MNL-KE623/624-KE","region":"동남아","section":"필리핀 · 싱가포르 (인천 출발)","origin":"인천","dest":"마닐라","iata":"MNL","flight":"KE623/624","kind":"KE","oldFlight":"","note":"","nums":["623","624"]},{"id":"인천-MNL-KE625/626-KE","region":"동남아","section":"필리핀 · 싱가포르 (인천 출발)","origin":"인천","dest":"마닐라","iata":"MNL","flight":"KE625/626","kind":"KE","oldFlight":"","note":"","nums":["625","626"]},{"id":"인천-CRK-KE605/606-OZ","region":"동남아","section":"필리핀 · 싱가포르 (인천 출발)","origin":"인천","dest":"클락","iata":"CRK","flight":"KE605/606","kind":"OZ","oldFlight":"OZ707/708","note":"구 OZ707/708","nums":["605","606","707","708"]},{"id":"인천-SIN-KE641/642-OZ","region":"동남아","section":"필리핀 · 싱가포르 (인천 출발)","origin":"인천","dest":"싱가포르","iata":"SIN","flight":"KE641/642","kind":"OZ","oldFlight":"OZ751/752","note":"구 OZ751/752","nums":["641","642","751","752"]},{"id":"인천-SIN-KE643/644-KE","region":"동남아","section":"필리핀 · 싱가포르 (인천 출발)","origin":"인천","dest":"싱가포르","iata":"SIN","flight":"KE643/644","kind":"KE","oldFlight":"","note":"","nums":["643","644"]},{"id":"인천-SIN-KE645/646-KE","region":"동남아","section":"필리핀 · 싱가포르 (인천 출발)","origin":"인천","dest":"싱가포르","iata":"SIN","flight":"KE645/646","kind":"KE","oldFlight":"","note":"","nums":["645","646"]},{"id":"인천-SIN-KE647/648-KE","region":"동남아","section":"필리핀 · 싱가포르 (인천 출발)","origin":"인천","dest":"싱가포르","iata":"SIN","flight":"KE647/648","kind":"KE","oldFlight":"","note":"","nums":["647","648"]},{"id":"인천-CGK-KE435/436-OZ","region":"동남아","section":"인도네시아 · 말레이시아 · 캄보디아 · 미얀마 (인천 출발)","origin":"인천","dest":"자카르타","iata":"CGK","flight":"KE435/436","kind":"OZ","oldFlight":"OZ761/762","note":"구 OZ761/762","nums":["435","436","761","762"]},{"id":"인천-CGK-KE437/438-KE","region":"동남아","section":"인도네시아 · 말레이시아 · 캄보디아 · 미얀마 (인천 출발)","origin":"인천","dest":"자카르타","iata":"CGK","flight":"KE437/438","kind":"KE","oldFlight":"","note":"","nums":["437","438"]},{"id":"인천-DPS-KE431/432-KE","region":"동남아","section":"인도네시아 · 말레이시아 · 캄보디아 · 미얀마 (인천 출발)","origin":"인천","dest":"발리/덴파사르","iata":"DPS","flight":"KE431/432","kind":"KE","oldFlight":"","note":"","nums":["431","432"]},{"id":"인천-DPS-KE433/434-KE","region":"동남아","section":"인도네시아 · 말레이시아 · 캄보디아 · 미얀마 (인천 출발)","origin":"인천","dest":"발리/덴파사르","iata":"DPS","flight":"KE433/434","kind":"KE","oldFlight":"","note":"","nums":["433","434"]},{"id":"인천-KUL-KE427/428-KE","region":"동남아","section":"인도네시아 · 말레이시아 · 캄보디아 · 미얀마 (인천 출발)","origin":"인천","dest":"쿠알라룸푸르","iata":"KUL","flight":"KE427/428","kind":"KE","oldFlight":"","note":"","nums":["427","428"]},{"id":"인천-KTI-KE691/692-OZ","region":"동남아","section":"인도네시아 · 말레이시아 · 캄보디아 · 미얀마 (인천 출발)","origin":"인천","dest":"프놈펜","iata":"KTI","flight":"KE691/692","kind":"OZ","oldFlight":"OZ739/740","note":"구 OZ739/740","nums":["691","692","739","740"]},{"id":"인천-KTI-KE689/690-KE","region":"동남아","section":"인도네시아 · 말레이시아 · 캄보디아 · 미얀마 (인천 출발)","origin":"인천","dest":"프놈펜","iata":"KTI","flight":"KE689/690","kind":"KE","oldFlight":"","note":"","nums":["689","690"]},{"id":"인천-RGN-KE491/492-KE","region":"동남아","section":"인도네시아 · 말레이시아 · 캄보디아 · 미얀마 (인천 출발)","origin":"인천","dest":"양곤","iata":"RGN","flight":"KE491/492","kind":"KE","oldFlight":"","note":"화요일만 운항 (주 1회)","nums":["491","492"]},{"id":"인천-KTM-KE695/696-KE","region":"동남아","section":"서남아 (인천 출발)","origin":"인천","dest":"카트만두","iata":"KTM","flight":"KE695/696","kind":"KE","oldFlight":"","note":"","nums":["695","696"]},{"id":"인천-DEL-KE497/498-KE","region":"동남아","section":"서남아 (인천 출발)","origin":"인천","dest":"델리","iata":"DEL","flight":"KE497/498","kind":"KE","oldFlight":"","note":"","nums":["497","498"]},{"id":"인천-NRT-KE701/702-OZ","region":"일본","section":"도쿄 / 나리타 (NRT)","origin":"인천","dest":"도쿄/나리타","iata":"NRT","flight":"KE701/702","kind":"OZ","oldFlight":"OZ102/101","note":"구 OZ102/101","nums":["101","102","701","702"]},{"id":"인천-NRT-KE715/716-OZ","region":"일본","section":"도쿄 / 나리타 (NRT)","origin":"인천","dest":"도쿄/나리타","iata":"NRT","flight":"KE715/716","kind":"OZ","oldFlight":"OZ106/105","note":"구 OZ106/105","nums":["105","106","715","716"]},{"id":"인천-NRT-KE717/718-OZ","region":"일본","section":"도쿄 / 나리타 (NRT)","origin":"인천","dest":"도쿄/나리타","iata":"NRT","flight":"KE717/718","kind":"OZ","oldFlight":"OZ108/107","note":"구 OZ108/107","nums":["107","108","717","718"]},{"id":"인천-NRT-KE709/710-OZ","region":"일본","section":"도쿄 / 나리타 (NRT)","origin":"인천","dest":"도쿄/나리타","iata":"NRT","flight":"KE709/710","kind":"OZ","oldFlight":"OZ104/103","note":"구 OZ104/103 · 하계 '27.03.28~10.30","nums":["103","104","709","710"]},{"id":"인천-NRT-KE703/704-KE","region":"일본","section":"도쿄 / 나리타 (NRT)","origin":"인천","dest":"도쿄/나리타","iata":"NRT","flight":"KE703/704","kind":"KE","oldFlight":"","note":"","nums":["703","704"]},{"id":"인천-NRT-KE705/706-KE","region":"일본","section":"도쿄 / 나리타 (NRT)","origin":"인천","dest":"도쿄/나리타","iata":"NRT","flight":"KE705/706","kind":"KE","oldFlight":"","note":"","nums":["705","706"]},{"id":"인천-NRT-KE707/708-KE","region":"일본","section":"도쿄 / 나리타 (NRT)","origin":"인천","dest":"도쿄/나리타","iata":"NRT","flight":"KE707/708","kind":"KE","oldFlight":"","note":"","nums":["707","708"]},{"id":"인천-NRT-KE711/712-KE","region":"일본","section":"도쿄 / 나리타 (NRT)","origin":"인천","dest":"도쿄/나리타","iata":"NRT","flight":"KE711/712","kind":"KE","oldFlight":"","note":"","nums":["711","712"]},{"id":"인천-NRT-KE713/714-KE","region":"일본","section":"도쿄 / 나리타 (NRT)","origin":"인천","dest":"도쿄/나리타","iata":"NRT","flight":"KE713/714","kind":"KE","oldFlight":"","note":"","nums":["713","714"]},{"id":"인천-HND-KE755/756-OZ","region":"일본","section":"도쿄 / 하네다 (HND)","origin":"인천","dest":"도쿄/하네다","iata":"HND","flight":"KE755/756","kind":"OZ","oldFlight":"OZ178/177","note":"구 OZ178/177","nums":["177","178","755","756"]},{"id":"인천-HND-KE751/752-KE","region":"일본","section":"도쿄 / 하네다 (HND)","origin":"인천","dest":"도쿄/하네다","iata":"HND","flight":"KE751/752","kind":"KE","oldFlight":"","note":"","nums":["751","752"]},{"id":"인천-KIX-KE729/730-OZ","region":"일본","section":"오사카 / 간사이 (KIX)","origin":"인천","dest":"오사카","iata":"KIX","flight":"KE729/730","kind":"OZ","oldFlight":"OZ112/111","note":"구 OZ112/111","nums":["111","112","729","730"]},{"id":"인천-KIX-KE733/734-OZ","region":"일본","section":"오사카 / 간사이 (KIX)","origin":"인천","dest":"오사카","iata":"KIX","flight":"KE733/734","kind":"OZ","oldFlight":"OZ114/113","note":"구 OZ114/113","nums":["113","114","733","734"]},{"id":"인천-KIX-KE735/736-OZ","region":"일본","section":"오사카 / 간사이 (KIX)","origin":"인천","dest":"오사카","iata":"KIX","flight":"KE735/736","kind":"OZ","oldFlight":"OZ116/115","note":"구 OZ116/115","nums":["115","116","735","736"]},{"id":"인천-KIX-KE739/740-OZ","region":"일본","section":"오사카 / 간사이 (KIX)","origin":"인천","dest":"오사카","iata":"KIX","flight":"KE739/740","kind":"OZ","oldFlight":"OZ118/117","note":"구 OZ118/117","nums":["117","118","739","740"]},{"id":"인천-KIX-KE721/722-KE","region":"일본","section":"오사카 / 간사이 (KIX)","origin":"인천","dest":"오사카","iata":"KIX","flight":"KE721/722","kind":"KE","oldFlight":"","note":"","nums":["721","722"]},{"id":"인천-KIX-KE723/724-KE","region":"일본","section":"오사카 / 간사이 (KIX)","origin":"인천","dest":"오사카","iata":"KIX","flight":"KE723/724","kind":"KE","oldFlight":"","note":"","nums":["723","724"]},{"id":"인천-KIX-KE725/726-KE","region":"일본","section":"오사카 / 간사이 (KIX)","origin":"인천","dest":"오사카","iata":"KIX","flight":"KE725/726","kind":"KE","oldFlight":"","note":"","nums":["725","726"]},{"id":"인천-KIX-KE727/728-KE","region":"일본","section":"오사카 / 간사이 (KIX)","origin":"인천","dest":"오사카","iata":"KIX","flight":"KE727/728","kind":"KE","oldFlight":"","note":"동계 운항","nums":["727","728"]},{"id":"인천-KIX-KE737/738-KE","region":"일본","section":"오사카 / 간사이 (KIX)","origin":"인천","dest":"오사카","iata":"KIX","flight":"KE737/738","kind":"KE","oldFlight":"","note":"동계 운항","nums":["737","738"]},{"id":"인천-NGO-KE743/744-OZ","region":"일본","section":"나고야 (NGO)","origin":"인천","dest":"나고야","iata":"NGO","flight":"KE743/744","kind":"OZ","oldFlight":"OZ122/121","note":"구 OZ122/121","nums":["121","122","743","744"]},{"id":"인천-NGO-KE747/748-OZ","region":"일본","section":"나고야 (NGO)","origin":"인천","dest":"나고야","iata":"NGO","flight":"KE747/748","kind":"OZ","oldFlight":"OZ124/123","note":"구 OZ124/123","nums":["123","124","747","748"]},{"id":"인천-NGO-KE745/746-KE","region":"일본","section":"나고야 (NGO)","origin":"인천","dest":"나고야","iata":"NGO","flight":"KE745/746","kind":"KE","oldFlight":"","note":"","nums":["745","746"]},{"id":"인천-NGO-KE749/750-KE","region":"일본","section":"나고야 (NGO)","origin":"인천","dest":"나고야","iata":"NGO","flight":"KE749/750","kind":"KE","oldFlight":"","note":"","nums":["749","750"]},{"id":"인천-FUK-KE777/778-OZ","region":"일본","section":"후쿠오카 (FUK)","origin":"인천","dest":"후쿠오카","iata":"FUK","flight":"KE777/778","kind":"OZ","oldFlight":"OZ132/131","note":"구 OZ132/131 · '26.12.17~'27.03.27","nums":["131","132","777","778"]},{"id":"인천-FUK-KE779/780-OZ","region":"일본","section":"후쿠오카 (FUK)","origin":"인천","dest":"후쿠오카","iata":"FUK","flight":"KE779/780","kind":"OZ","oldFlight":"OZ134/133","note":"구 OZ134/133 · '26.12.17~'27.03.27","nums":["133","134","779","780"]},{"id":"인천-FUK-KE781/782-KE","region":"일본","section":"후쿠오카 (FUK)","origin":"인천","dest":"후쿠오카","iata":"FUK","flight":"KE781/782","kind":"KE","oldFlight":"","note":"","nums":["781","782"]},{"id":"인천-FUK-KE787/788-KE","region":"일본","section":"후쿠오카 (FUK)","origin":"인천","dest":"후쿠오카","iata":"FUK","flight":"KE787/788","kind":"KE","oldFlight":"","note":"","nums":["787","788"]},{"id":"인천-FUK-KE791/792-KE","region":"일본","section":"후쿠오카 (FUK)","origin":"인천","dest":"후쿠오카","iata":"FUK","flight":"KE791/792","kind":"KE","oldFlight":"","note":"","nums":["791","792"]},{"id":"인천-CTS-KE761/762-OZ","region":"일본","section":"삿포로 (CTS) · 오키나와 (OKA) · 고베 (UKB)","origin":"인천","dest":"삿포로","iata":"CTS","flight":"KE761/762","kind":"OZ","oldFlight":"OZ174/173","note":"구 OZ174/173","nums":["173","174","761","762"]},{"id":"인천-CTS-KE765/766-KE","region":"일본","section":"삿포로 (CTS) · 오키나와 (OKA) · 고베 (UKB)","origin":"인천","dest":"삿포로","iata":"CTS","flight":"KE765/766","kind":"KE","oldFlight":"","note":"","nums":["765","766"]},{"id":"인천-CTS-KE769/770-KE","region":"일본","section":"삿포로 (CTS) · 오키나와 (OKA) · 고베 (UKB)","origin":"인천","dest":"삿포로","iata":"CTS","flight":"KE769/770","kind":"KE","oldFlight":"","note":"","nums":["769","770"]},{"id":"인천-OKA-KE2149/2150-OZ","region":"일본","section":"삿포로 (CTS) · 오키나와 (OKA) · 고베 (UKB)","origin":"인천","dest":"오키나와","iata":"OKA","flight":"KE2149/2150","kind":"OZ","oldFlight":"OZ172/171","note":"구 OZ172/171","nums":["171","172","2149","2150"]},{"id":"인천-OKA-KE2147/2148-KE","region":"일본","section":"삿포로 (CTS) · 오키나와 (OKA) · 고베 (UKB)","origin":"인천","dest":"오키나와","iata":"OKA","flight":"KE2147/2148","kind":"KE","oldFlight":"","note":"","nums":["2147","2148"]},{"id":"인천-UKB-KE2167/2168-OZ","region":"일본","section":"삿포로 (CTS) · 오키나와 (OKA) · 고베 (UKB)","origin":"인천","dest":"고베","iata":"UKB","flight":"KE2167/2168","kind":"OZ","oldFlight":"OZ1163/1153","note":"구 OZ1163/1153 · '26.12.17~'27.03.27","nums":["1153","1163","2167","2168"]},{"id":"인천-UKB-KE2171/2172-KE","region":"일본","section":"삿포로 (CTS) · 오키나와 (OKA) · 고베 (UKB)","origin":"인천","dest":"고베","iata":"UKB","flight":"KE2171/2172","kind":"KE","oldFlight":"","note":"정기차터","nums":["2171","2172"]},{"id":"인천-UKB-KE2173/2174-KE","region":"일본","section":"삿포로 (CTS) · 오키나와 (OKA) · 고베 (UKB)","origin":"인천","dest":"고베","iata":"UKB","flight":"KE2173/2174","kind":"KE","oldFlight":"","note":"정기차터","nums":["2173","2174"]},{"id":"인천-KOJ-KE2179/2180-KE","region":"일본","section":"인천 출발 (지방 노선)","origin":"인천","dest":"가고시마","iata":"KOJ","flight":"KE2179/2180","kind":"KE","oldFlight":"","note":"","nums":["2179","2180"]},{"id":"인천-KMQ-KE2189/2190-KE","region":"일본","section":"인천 출발 (지방 노선)","origin":"인천","dest":"고마쓰","iata":"KMQ","flight":"KE2189/2190","kind":"KE","oldFlight":"","note":"","nums":["2189","2190"]},{"id":"인천-KMJ-KE2155/2156-KE","region":"일본","section":"인천 출발 (지방 노선)","origin":"인천","dest":"구마모토","iata":"KMJ","flight":"KE2155/2156","kind":"KE","oldFlight":"","note":"","nums":["2155","2156"]},{"id":"인천-KKJ-KE2157/2158-KE","region":"일본","section":"인천 출발 (지방 노선)","origin":"인천","dest":"기타큐슈","iata":"KKJ","flight":"KE2157/2158","kind":"KE","oldFlight":"","note":"정기성 전세기 '27.02.01~03.27","nums":["2157","2158"]},{"id":"인천-NGS-KE2191/2192-KE","region":"일본","section":"인천 출발 (지방 노선)","origin":"인천","dest":"나가사키","iata":"NGS","flight":"KE2191/2192","kind":"KE","oldFlight":"","note":"","nums":["2191","2192"]},{"id":"인천-KIJ-KE2197/2198-KE","region":"일본","section":"인천 출발 (지방 노선)","origin":"인천","dest":"니가타","iata":"KIJ","flight":"KE2197/2198","kind":"KE","oldFlight":"","note":"","nums":["2197","2198"]},{"id":"인천-KMI-KE2163/2164-OZ","region":"일본","section":"인천 출발 (지방 노선)","origin":"인천","dest":"미야자키","iata":"KMI","flight":"KE2163/2164","kind":"OZ","oldFlight":"OZ158/157","note":"구 OZ158/157","nums":["157","158","2163","2164"]},{"id":"인천-SDJ-KE2195/2196-OZ","region":"일본","section":"인천 출발 (지방 노선)","origin":"인천","dest":"센다이","iata":"SDJ","flight":"KE2195/2196","kind":"OZ","oldFlight":"OZ152/151","note":"구 OZ152/151","nums":["151","152","2195","2196"]},{"id":"인천-AOJ-KE2193/2194-KE","region":"일본","section":"인천 출발 (지방 노선)","origin":"인천","dest":"아오모리","iata":"AOJ","flight":"KE2193/2194","kind":"KE","oldFlight":"","note":"","nums":["2193","2194"]},{"id":"인천-OIT-KE2177/2178-KE","region":"일본","section":"인천 출발 (지방 노선)","origin":"인천","dest":"오이타","iata":"OIT","flight":"KE2177/2178","kind":"KE","oldFlight":"","note":"","nums":["2177","2178"]},{"id":"인천-OKJ-KE2185/2186-KE","region":"일본","section":"인천 출발 (지방 노선)","origin":"인천","dest":"오카야마","iata":"OKJ","flight":"KE2185/2186","kind":"KE","oldFlight":"","note":"","nums":["2185","2186"]},{"id":"인천-HIJ-KE2183/2184-KE","region":"일본","section":"인천 출발 (지방 노선)","origin":"인천","dest":"히로시마","iata":"HIJ","flight":"KE2183/2184","kind":"KE","oldFlight":"","note":"","nums":["2183","2184"]},{"id":"김포-HND-KE2107/2108-OZ","region":"일본","section":"김포 출발 (서울/김포 GMP)","origin":"김포","dest":"도쿄/하네다","iata":"HND","flight":"KE2107/2108","kind":"OZ","oldFlight":"OZ1085/1075","note":"구 OZ1085/1075","nums":["1075","1085","2107","2108"]},{"id":"김포-HND-KE2109/2110-OZ","region":"일본","section":"김포 출발 (서울/김포 GMP)","origin":"김포","dest":"도쿄/하네다","iata":"HND","flight":"KE2109/2110","kind":"OZ","oldFlight":"OZ1045/1035","note":"구 OZ1045/1035","nums":["1035","1045","2109","2110"]},{"id":"김포-HND-KE2111/2112-OZ","region":"일본","section":"김포 출발 (서울/김포 GMP)","origin":"김포","dest":"도쿄/하네다","iata":"HND","flight":"KE2111/2112","kind":"OZ","oldFlight":"OZ1065/1055","note":"구 OZ1065/1055","nums":["1055","1065","2111","2112"]},{"id":"김포-HND-KE2101/2102-KE","region":"일본","section":"김포 출발 (서울/김포 GMP)","origin":"김포","dest":"도쿄/하네다","iata":"HND","flight":"KE2101/2102","kind":"KE","oldFlight":"","note":"","nums":["2101","2102"]},{"id":"김포-HND-KE2103/2104-KE","region":"일본","section":"김포 출발 (서울/김포 GMP)","origin":"김포","dest":"도쿄/하네다","iata":"HND","flight":"KE2103/2104","kind":"KE","oldFlight":"","note":"","nums":["2103","2104"]},{"id":"김포-HND-KE2105/2106-KE","region":"일본","section":"김포 출발 (서울/김포 GMP)","origin":"김포","dest":"도쿄/하네다","iata":"HND","flight":"KE2105/2106","kind":"KE","oldFlight":"","note":"","nums":["2105","2106"]},{"id":"김포-KIX-KE2115/2116-OZ","region":"일본","section":"김포 출발 (서울/김포 GMP)","origin":"김포","dest":"오사카","iata":"KIX","flight":"KE2115/2116","kind":"OZ","oldFlight":"OZ1145/1135","note":"구 OZ1145/1135","nums":["1135","1145","2115","2116"]},{"id":"김포-KIX-KE2121/2122-OZ","region":"일본","section":"김포 출발 (서울/김포 GMP)","origin":"김포","dest":"오사카","iata":"KIX","flight":"KE2121/2122","kind":"OZ","oldFlight":"OZ1165/1155","note":"구 OZ1165/1155","nums":["1155","1165","2121","2122"]},{"id":"김포-KIX-KE2117/2118-KE","region":"일본","section":"김포 출발 (서울/김포 GMP)","origin":"김포","dest":"오사카","iata":"KIX","flight":"KE2117/2118","kind":"KE","oldFlight":"","note":"","nums":["2117","2118"]},{"id":"김포-KIX-KE2119/2120-KE","region":"일본","section":"김포 출발 (서울/김포 GMP)","origin":"김포","dest":"오사카","iata":"KIX","flight":"KE2119/2120","kind":"KE","oldFlight":"","note":"","nums":["2119","2120"]},{"id":"부산-NRT-KE2129/2130-KE","region":"일본","section":"부산 출발 (김해 PUS) · 제주 출발 (CJU)","origin":"부산","dest":"도쿄/나리타","iata":"NRT","flight":"KE2129/2130","kind":"KE","oldFlight":"","note":"","nums":["2129","2130"]},{"id":"부산-NRT-KE2131/2132-KE","region":"일본","section":"부산 출발 (김해 PUS) · 제주 출발 (CJU)","origin":"부산","dest":"도쿄/나리타","iata":"NRT","flight":"KE2131/2132","kind":"KE","oldFlight":"","note":"","nums":["2131","2132"]},{"id":"부산-NGO-KE2133/2134-KE","region":"일본","section":"부산 출발 (김해 PUS) · 제주 출발 (CJU)","origin":"부산","dest":"나고야","iata":"NGO","flight":"KE2133/2134","kind":"KE","oldFlight":"","note":"","nums":["2133","2134"]},{"id":"제주-NRT-KE2125/2126-KE","region":"일본","section":"부산 출발 (김해 PUS) · 제주 출발 (CJU)","origin":"제주","dest":"도쿄/나리타","iata":"NRT","flight":"KE2125/2126","kind":"KE","oldFlight":"","note":"주 5회 (월·수·목·금·일)","nums":["2125","2126"]},{"id":"인천-PEK-KE853/854-OZ","region":"중국·중화권","section":"베이징 (PEK)","origin":"인천","dest":"베이징","iata":"PEK","flight":"KE853/854","kind":"OZ","oldFlight":"OZ331/332","note":"구 OZ331/332","nums":["331","332","853","854"]},{"id":"인천-PEK-KE859/860-OZ","region":"중국·중화권","section":"베이징 (PEK)","origin":"인천","dest":"베이징","iata":"PEK","flight":"KE859/860","kind":"OZ","oldFlight":"OZ333/334","note":"구 OZ333/334","nums":["333","334","859","860"]},{"id":"인천-PEK-KE861/862-OZ","region":"중국·중화권","section":"베이징 (PEK)","origin":"인천","dest":"베이징","iata":"PEK","flight":"KE861/862","kind":"OZ","oldFlight":"OZ335/336","note":"구 OZ335/336","nums":["335","336","861","862"]},{"id":"인천-PEK-KE851/852-KE","region":"중국·중화권","section":"베이징 (PEK)","origin":"인천","dest":"베이징","iata":"PEK","flight":"KE851/852","kind":"KE","oldFlight":"","note":"","nums":["851","852"]},{"id":"인천-PEK-KE855/856-KE","region":"중국·중화권","section":"베이징 (PEK)","origin":"인천","dest":"베이징","iata":"PEK","flight":"KE855/856","kind":"KE","oldFlight":"","note":"","nums":["855","856"]},{"id":"인천-PEK-KE863/864-KE","region":"중국·중화권","section":"베이징 (PEK)","origin":"인천","dest":"베이징","iata":"PEK","flight":"KE863/864","kind":"KE","oldFlight":"","note":"","nums":["863","864"]},{"id":"김포-PEK-KE2049/2050-OZ","region":"중국·중화권","section":"베이징 (PEK)","origin":"김포","dest":"베이징","iata":"PEK","flight":"KE2049/2050","kind":"OZ","oldFlight":"OZ3355/3365","note":"구 OZ3355/3365","nums":["2049","2050","3355","3365"]},{"id":"김포-PEK-KE2051/2052-KE","region":"중국·중화권","section":"베이징 (PEK)","origin":"김포","dest":"베이징","iata":"PEK","flight":"KE2051/2052","kind":"KE","oldFlight":"","note":"","nums":["2051","2052"]},{"id":"부산-PEK-KE2223/2224-KE","region":"중국·중화권","section":"베이징 (PEK)","origin":"부산","dest":"베이징","iata":"PEK","flight":"KE2223/2224","kind":"KE","oldFlight":"","note":"화·목·토","nums":["2223","2224"]},{"id":"제주-PEK-KE2065/2066-KE","region":"중국·중화권","section":"베이징 (PEK)","origin":"제주","dest":"베이징","iata":"PEK","flight":"KE2065/2066","kind":"KE","oldFlight":"","note":"월·수·금·일","nums":["2065","2066"]},{"id":"제주-PEK-KE2067/2068-KE","region":"중국·중화권","section":"베이징 (PEK)","origin":"제주","dest":"베이징","iata":"PEK","flight":"KE2067/2068","kind":"KE","oldFlight":"","note":"화·목·토 (야간)","nums":["2067","2068"]},{"id":"인천-PVG-KE883/884-OZ","region":"중국·중화권","section":"상하이 (PVG 푸둥 / SHA 훙차오)","origin":"인천","dest":"상하이/푸둥","iata":"PVG","flight":"KE883/884","kind":"OZ","oldFlight":"OZ361/362","note":"구 OZ361/362","nums":["361","362","883","884"]},{"id":"인천-PVG-KE885/886-OZ","region":"중국·중화권","section":"상하이 (PVG 푸둥 / SHA 훙차오)","origin":"인천","dest":"상하이/푸둥","iata":"PVG","flight":"KE885/886","kind":"OZ","oldFlight":"OZ363/364","note":"구 OZ363/364","nums":["363","364","885","886"]},{"id":"인천-PVG-KE889/890-OZ","region":"중국·중화권","section":"상하이 (PVG 푸둥 / SHA 훙차오)","origin":"인천","dest":"상하이/푸둥","iata":"PVG","flight":"KE889/890","kind":"OZ","oldFlight":"OZ365/366","note":"구 OZ365/366","nums":["365","366","889","890"]},{"id":"인천-PVG-KE893/894-OZ","region":"중국·중화권","section":"상하이 (PVG 푸둥 / SHA 훙차오)","origin":"인천","dest":"상하이/푸둥","iata":"PVG","flight":"KE893/894","kind":"OZ","oldFlight":"OZ367/368","note":"구 OZ367/368","nums":["367","368","893","894"]},{"id":"인천-PVG-KE881/882-KE","region":"중국·중화권","section":"상하이 (PVG 푸둥 / SHA 훙차오)","origin":"인천","dest":"상하이/푸둥","iata":"PVG","flight":"KE881/882","kind":"KE","oldFlight":"","note":"","nums":["881","882"]},{"id":"인천-PVG-KE887/888-KE","region":"중국·중화권","section":"상하이 (PVG 푸둥 / SHA 훙차오)","origin":"인천","dest":"상하이/푸둥","iata":"PVG","flight":"KE887/888","kind":"KE","oldFlight":"","note":"","nums":["887","888"]},{"id":"인천-PVG-KE891/892-KE","region":"중국·중화권","section":"상하이 (PVG 푸둥 / SHA 훙차오)","origin":"인천","dest":"상하이/푸둥","iata":"PVG","flight":"KE891/892","kind":"KE","oldFlight":"","note":"","nums":["891","892"]},{"id":"김포-SHA-KE2059/2060-OZ","region":"중국·중화권","section":"상하이 (PVG 푸둥 / SHA 훙차오)","origin":"김포","dest":"상하이/훙차오","iata":"SHA","flight":"KE2059/2060","kind":"OZ","oldFlight":"OZ3615/3625","note":"구 OZ3615/3625","nums":["2059","2060","3615","3625"]},{"id":"김포-SHA-KE2057/2058-KE","region":"중국·중화권","section":"상하이 (PVG 푸둥 / SHA 훙차오)","origin":"김포","dest":"상하이/훙차오","iata":"SHA","flight":"KE2057/2058","kind":"KE","oldFlight":"","note":"","nums":["2057","2058"]},{"id":"부산-PVG-KE2071/2072-KE","region":"중국·중화권","section":"상하이 (PVG 푸둥 / SHA 훙차오)","origin":"부산","dest":"상하이/푸둥","iata":"PVG","flight":"KE2071/2072","kind":"KE","oldFlight":"","note":"","nums":["2071","2072"]},{"id":"부산-PVG-KE2073/2074-KE","region":"중국·중화권","section":"상하이 (PVG 푸둥 / SHA 훙차오)","origin":"부산","dest":"상하이/푸둥","iata":"PVG","flight":"KE2073/2074","kind":"KE","oldFlight":"","note":"하계 증편","nums":["2073","2074"]},{"id":"인천-TAO-KE841/842-KE","region":"중국·중화권","section":"칭다오 · 선양 · 톈진","origin":"인천","dest":"칭다오","iata":"TAO","flight":"KE841/842","kind":"KE","oldFlight":"","note":"","nums":["841","842"]},{"id":"인천-TAO-KE843/844-KE","region":"중국·중화권","section":"칭다오 · 선양 · 톈진","origin":"인천","dest":"칭다오","iata":"TAO","flight":"KE843/844","kind":"KE","oldFlight":"","note":"","nums":["843","844"]},{"id":"부산-TAO-KE2081/2082-KE","region":"중국·중화권","section":"칭다오 · 선양 · 톈진","origin":"부산","dest":"칭다오","iata":"TAO","flight":"KE2081/2082","kind":"KE","oldFlight":"","note":"","nums":["2081","2082"]},{"id":"인천-SHE-KE831/832-KE","region":"중국·중화권","section":"칭다오 · 선양 · 톈진","origin":"인천","dest":"선양","iata":"SHE","flight":"KE831/832","kind":"KE","oldFlight":"","note":"","nums":["831","832"]},{"id":"인천-SHE-KE833/834-KE","region":"중국·중화권","section":"칭다오 · 선양 · 톈진","origin":"인천","dest":"선양","iata":"SHE","flight":"KE833/834","kind":"KE","oldFlight":"","note":"","nums":["833","834"]},{"id":"인천-TSN-KE809/810-OZ","region":"중국·중화권","section":"칭다오 · 선양 · 톈진","origin":"인천","dest":"톈진","iata":"TSN","flight":"KE809/810","kind":"OZ","oldFlight":"OZ327/328","note":"구 OZ327/328","nums":["327","328","809","810"]},{"id":"인천-TSN-KE805/806-KE","region":"중국·중화권","section":"칭다오 · 선양 · 톈진","origin":"인천","dest":"톈진","iata":"TSN","flight":"KE805/806","kind":"KE","oldFlight":"","note":"","nums":["805","806"]},{"id":"인천-CAN-KE865/866-OZ","region":"중국·중화권","section":"광저우 · 선전 · 다롄","origin":"인천","dest":"광저우","iata":"CAN","flight":"KE865/866","kind":"OZ","oldFlight":"OZ369/370","note":"구 OZ369/370","nums":["369","370","865","866"]},{"id":"인천-CAN-KE869/870-OZ","region":"중국·중화권","section":"광저우 · 선전 · 다롄","origin":"인천","dest":"광저우","iata":"CAN","flight":"KE869/870","kind":"OZ","oldFlight":"OZ357/358","note":"구 OZ357/358 · 매일","nums":["357","358","869","870"]},{"id":"인천-CAN-KE877/878-OZ","region":"중국·중화권","section":"광저우 · 선전 · 다롄","origin":"인천","dest":"광저우","iata":"CAN","flight":"KE877/878","kind":"OZ","oldFlight":"OZ355/356","note":"구 OZ355/356 · 하계 '27.03.28~ 월·목·토","nums":["355","356","877","878"]},{"id":"인천-CAN-KE867/868-KE","region":"중국·중화권","section":"광저우 · 선전 · 다롄","origin":"인천","dest":"광저우","iata":"CAN","flight":"KE867/868","kind":"KE","oldFlight":"","note":"","nums":["867","868"]},{"id":"인천-SZX-KE837/838-OZ","region":"중국·중화권","section":"광저우 · 선전 · 다롄","origin":"인천","dest":"선전","iata":"SZX","flight":"KE837/838","kind":"OZ","oldFlight":"OZ371/372","note":"구 OZ371/372","nums":["371","372","837","838"]},{"id":"인천-SZX-KE835/836-KE","region":"중국·중화권","section":"광저우 · 선전 · 다롄","origin":"인천","dest":"선전","iata":"SZX","flight":"KE835/836","kind":"KE","oldFlight":"","note":"","nums":["835","836"]},{"id":"인천-DLC-KE871/872-OZ","region":"중국·중화권","section":"광저우 · 선전 · 다롄","origin":"인천","dest":"다롄","iata":"DLC","flight":"KE871/872","kind":"OZ","oldFlight":"OZ301/302","note":"구 OZ301/302","nums":["301","302","871","872"]},{"id":"인천-DLC-KE875/876-OZ","region":"중국·중화권","section":"광저우 · 선전 · 다롄","origin":"인천","dest":"다롄","iata":"DLC","flight":"KE875/876","kind":"OZ","oldFlight":"OZ377/378","note":"구 OZ377/378 · 하계 '27.03.28~10.30","nums":["377","378","875","876"]},{"id":"인천-DLC-KE873/874-KE","region":"중국·중화권","section":"광저우 · 선전 · 다롄","origin":"인천","dest":"다롄","iata":"DLC","flight":"KE873/874","kind":"KE","oldFlight":"","note":"","nums":["873","874"]},{"id":"인천-NKG-KE103/104-OZ","region":"중국·중화권","section":"중국 본토 — 기타 도시 (인천 출발)","origin":"인천","dest":"난징","iata":"NKG","flight":"KE103/104","kind":"OZ","oldFlight":"OZ349/350","note":"구 OZ349/350","nums":["103","104","349","350"]},{"id":"인천-NKG-KE101/102-KE","region":"중국·중화권","section":"중국 본토 — 기타 도시 (인천 출발)","origin":"인천","dest":"난징","iata":"NKG","flight":"KE101/102","kind":"KE","oldFlight":"","note":"","nums":["101","102"]},{"id":"인천-HGH-KE109/110-OZ","region":"중국·중화권","section":"중국 본토 — 기타 도시 (인천 출발)","origin":"인천","dest":"항저우","iata":"HGH","flight":"KE109/110","kind":"OZ","oldFlight":"OZ359/360","note":"구 OZ359/360","nums":["109","110","359","360"]},{"id":"인천-HGH-KE107/108-KE","region":"중국·중화권","section":"중국 본토 — 기타 도시 (인천 출발)","origin":"인천","dest":"항저우","iata":"HGH","flight":"KE107/108","kind":"KE","oldFlight":"","note":"","nums":["107","108"]},{"id":"인천-XIY-KE139/140-OZ","region":"중국·중화권","section":"중국 본토 — 기타 도시 (인천 출발)","origin":"인천","dest":"시안","iata":"XIY","flight":"KE139/140","kind":"OZ","oldFlight":"OZ347/348","note":"구 OZ347/348","nums":["139","140","347","348"]},{"id":"인천-XIY-KE137/138-KE","region":"중국·중화권","section":"중국 본토 — 기타 도시 (인천 출발)","origin":"인천","dest":"시안","iata":"XIY","flight":"KE137/138","kind":"KE","oldFlight":"","note":"","nums":["137","138"]},{"id":"인천-XMN-KE125/126-KE","region":"중국·중화권","section":"중국 본토 — 기타 도시 (인천 출발)","origin":"인천","dest":"샤먼","iata":"XMN","flight":"KE125/126","kind":"KE","oldFlight":"","note":"","nums":["125","126"]},{"id":"인천-WUH-KE159/160-KE","region":"중국·중화권","section":"중국 본토 — 기타 도시 (인천 출발)","origin":"인천","dest":"우한","iata":"WUH","flight":"KE159/160","kind":"KE","oldFlight":"","note":"월·수·금·일","nums":["159","160"]},{"id":"인천-DYG-KE163/164-KE","region":"중국·중화권","section":"중국 본토 — 기타 도시 (인천 출발)","origin":"인천","dest":"장자제","iata":"DYG","flight":"KE163/164","kind":"KE","oldFlight":"","note":"","nums":["163","164"]},{"id":"인천-CGO-KE133/134-KE","region":"중국·중화권","section":"중국 본토 — 기타 도시 (인천 출발)","origin":"인천","dest":"정저우","iata":"CGO","flight":"KE133/134","kind":"KE","oldFlight":"","note":"","nums":["133","134"]},{"id":"인천-CSX-KE145/146-OZ","region":"중국·중화권","section":"중국 본토 — 기타 도시 (인천 출발)","origin":"인천","dest":"창사","iata":"CSX","flight":"KE145/146","kind":"OZ","oldFlight":"OZ321/322","note":"구 OZ321/322 · '26.12.17~'27.03.27","nums":["145","146","321","322"]},{"id":"인천-CSX-KE149/150-OZ","region":"중국·중화권","section":"중국 본토 — 기타 도시 (인천 출발)","origin":"인천","dest":"창사","iata":"CSX","flight":"KE149/150","kind":"OZ","oldFlight":"OZ321/322","note":"구 OZ321/322 · 하계 '27.03.28~10.30","nums":["149","150","321","322"]},{"id":"인천-CGQ-KE189/190-OZ","region":"중국·중화권","section":"중국 본토 — 기타 도시 (인천 출발)","origin":"인천","dest":"창춘","iata":"CGQ","flight":"KE189/190","kind":"OZ","oldFlight":"OZ303/304","note":"구 OZ303/304","nums":["189","190","303","304"]},{"id":"인천-CGQ-KE193/194-OZ","region":"중국·중화권","section":"중국 본토 — 기타 도시 (인천 출발)","origin":"인천","dest":"창춘","iata":"CGQ","flight":"KE193/194","kind":"OZ","oldFlight":"OZ379/380","note":"구 OZ379/380 · 하계 '27.03.28~10.30","nums":["193","194","379","380"]},{"id":"인천-TFU-KE173/174-OZ","region":"중국·중화권","section":"중국 본토 — 기타 도시 (인천 출발)","origin":"인천","dest":"청두","iata":"TFU","flight":"KE173/174","kind":"OZ","oldFlight":"OZ323/324","note":"구 OZ323/324","nums":["173","174","323","324"]},{"id":"인천-CKG-KE169/170-OZ","region":"중국·중화권","section":"중국 본토 — 기타 도시 (인천 출발)","origin":"인천","dest":"충칭","iata":"CKG","flight":"KE169/170","kind":"OZ","oldFlight":"OZ353/354","note":"구 OZ353/354 · 하계 '27.03.28~10.30","nums":["169","170","353","354"]},{"id":"인천-KMG-KE161/162-KE","region":"중국·중화권","section":"중국 본토 — 기타 도시 (인천 출발)","origin":"인천","dest":"쿤밍","iata":"KMG","flight":"KE161/162","kind":"KE","oldFlight":"","note":"","nums":["161","162"]},{"id":"인천-FOC-KE127/128-KE","region":"중국·중화권","section":"중국 본토 — 기타 도시 (인천 출발)","origin":"인천","dest":"푸저우","iata":"FOC","flight":"KE127/128","kind":"KE","oldFlight":"","note":"","nums":["127","128"]},{"id":"인천-HRB-KE197/198-OZ","region":"중국·중화권","section":"중국 본토 — 기타 도시 (인천 출발)","origin":"인천","dest":"하얼빈","iata":"HRB","flight":"KE197/198","kind":"OZ","oldFlight":"OZ339/340","note":"구 OZ339/340","nums":["197","198","339","340"]},{"id":"인천-HFE-KE155/156-KE","region":"중국·중화권","section":"중국 본토 — 기타 도시 (인천 출발)","origin":"인천","dest":"허페이","iata":"HFE","flight":"KE155/156","kind":"KE","oldFlight":"","note":"","nums":["155","156"]},{"id":"인천-YNJ-KE117/118-OZ","region":"중국·중화권","section":"중국 본토 — 기타 도시 (인천 출발)","origin":"인천","dest":"옌지","iata":"YNJ","flight":"KE117/118","kind":"OZ","oldFlight":"OZ351/352","note":"구 OZ351/352","nums":["117","118","351","352"]},{"id":"인천-YNJ-KE113/114-OZ","region":"중국·중화권","section":"중국 본토 — 기타 도시 (인천 출발)","origin":"인천","dest":"옌지","iata":"YNJ","flight":"KE113/114","kind":"OZ","oldFlight":"OZ3513/3523","note":"구 OZ3513/3523 · 하계 '27.03.28~10.30","nums":["113","114","3513","3523"]},{"id":"인천-YNJ-KE115/116-KE","region":"중국·중화권","section":"중국 본토 — 기타 도시 (인천 출발)","origin":"인천","dest":"옌지","iata":"YNJ","flight":"KE115/116","kind":"KE","oldFlight":"","note":"","nums":["115","116"]},{"id":"인천-YNZ-KE121/122-OZ","region":"중국·중화권","section":"중국 본토 — 기타 도시 (인천 출발)","origin":"인천","dest":"옌청","iata":"YNZ","flight":"KE121/122","kind":"OZ","oldFlight":"OZ337/338","note":"구 OZ337/338","nums":["121","122","337","338"]},{"id":"인천-HKG-KE2003/2004-OZ","region":"중국·중화권","section":"홍콩 · 마카오 (인천 출발)","origin":"인천","dest":"홍콩","iata":"HKG","flight":"KE2003/2004","kind":"OZ","oldFlight":"OZ721/722","note":"구 OZ721/722","nums":["2003","2004","721","722"]},{"id":"인천-HKG-KE2007/2008-OZ","region":"중국·중화권","section":"홍콩 · 마카오 (인천 출발)","origin":"인천","dest":"홍콩","iata":"HKG","flight":"KE2007/2008","kind":"OZ","oldFlight":"OZ745/746","note":"구 OZ745/746","nums":["2007","2008","745","746"]},{"id":"인천-HKG-KE2001/2002-KE","region":"중국·중화권","section":"홍콩 · 마카오 (인천 출발)","origin":"인천","dest":"홍콩","iata":"HKG","flight":"KE2001/2002","kind":"KE","oldFlight":"","note":"","nums":["2001","2002"]},{"id":"인천-HKG-KE2005/2006-KE","region":"중국·중화권","section":"홍콩 · 마카오 (인천 출발)","origin":"인천","dest":"홍콩","iata":"HKG","flight":"KE2005/2006","kind":"KE","oldFlight":"","note":"","nums":["2005","2006"]},{"id":"인천-HKG-KE2011/2012-KE","region":"중국·중화권","section":"홍콩 · 마카오 (인천 출발)","origin":"인천","dest":"홍콩","iata":"HKG","flight":"KE2011/2012","kind":"KE","oldFlight":"","note":"","nums":["2011","2012"]},{"id":"인천-MFM-KE2015/2016-KE","region":"중국·중화권","section":"홍콩 · 마카오 (인천 출발)","origin":"인천","dest":"마카오","iata":"MFM","flight":"KE2015/2016","kind":"KE","oldFlight":"","note":"","nums":["2015","2016"]},{"id":"인천-TPE-KE2021/2022-OZ","region":"중국·중화권","section":"대만 (타이베이 TPE · 타이중 RMQ)","origin":"인천","dest":"타이베이","iata":"TPE","flight":"KE2021/2022","kind":"OZ","oldFlight":"OZ711/712","note":"구 OZ711/712","nums":["2021","2022","711","712"]},{"id":"인천-TPE-KE2027/2028-OZ","region":"중국·중화권","section":"대만 (타이베이 TPE · 타이중 RMQ)","origin":"인천","dest":"타이베이","iata":"TPE","flight":"KE2027/2028","kind":"OZ","oldFlight":"OZ713/714","note":"구 OZ713/714","nums":["2027","2028","713","714"]},{"id":"인천-TPE-KE2025/2026-KE","region":"중국·중화권","section":"대만 (타이베이 TPE · 타이중 RMQ)","origin":"인천","dest":"타이베이","iata":"TPE","flight":"KE2025/2026","kind":"KE","oldFlight":"","note":"","nums":["2025","2026"]},{"id":"인천-TPE-KE2029/2030-KE","region":"중국·중화권","section":"대만 (타이베이 TPE · 타이중 RMQ)","origin":"인천","dest":"타이베이","iata":"TPE","flight":"KE2029/2030","kind":"KE","oldFlight":"","note":"","nums":["2029","2030"]},{"id":"인천-RMQ-KE2031/2032-KE","region":"중국·중화권","section":"대만 (타이베이 TPE · 타이중 RMQ)","origin":"인천","dest":"타이중","iata":"RMQ","flight":"KE2031/2032","kind":"KE","oldFlight":"","note":"","nums":["2031","2032"]},{"id":"부산-TPE-KE2085/2086-KE","region":"중국·중화권","section":"대만 (타이베이 TPE · 타이중 RMQ)","origin":"부산","dest":"타이베이","iata":"TPE","flight":"KE2085/2086","kind":"KE","oldFlight":"","note":"","nums":["2085","2086"]}];
+const ROUTE_EFF = "2026.10.23";
+/* 노선표(EFF 2026.10.23) 외항사 33줄 + 대한항공 주간 98공항 196줄(출발 D 98 · 도착 A 98) — 2026-12-30 월~일 195쌍 반영 */
+const ROUTE_MASTER = [{"id":"BX-CXR","grp":"BX","chip":"BX","groupLabel":"에어부산","prefix":"BX","airline":"에어부산","airAlias":["Air Busan"],"region":"동남아·일본","iata":"CXR","city":"나트랑","branch":"깜라인","country":"베트남","alias":["냐짱","Nha Trang","Cam Ranh","깜라인"],"aptName":"깜라인 국제공항","flights":["BX103"]},{"id":"BX-NRT","grp":"BX","chip":"BX","groupLabel":"에어부산","prefix":"BX","airline":"에어부산","airAlias":["Air Busan"],"region":"동남아·일본","iata":"NRT","city":"도쿄","branch":"나리타","country":"일본","alias":["나리타","Narita","Tokyo"],"aptName":"나리타 국제공항","flights":["BX223","BX265"]},{"id":"BX-KIX","grp":"BX","chip":"BX","groupLabel":"에어부산","prefix":"BX","airline":"에어부산","airAlias":["Air Busan"],"region":"동남아·일본","iata":"KIX","city":"오사카","branch":"간사이","country":"일본","alias":["간사이","Kansai","Osaka"],"aptName":"간사이 국제공항","flights":["BX327","BX331","BX373"]},{"id":"BX-FUK","grp":"BX","chip":"BX","groupLabel":"에어부산","prefix":"BX","airline":"에어부산","airAlias":["Air Busan"],"region":"동남아·일본","iata":"FUK","city":"후쿠오카","branch":"","country":"일본","alias":["Fukuoka"],"aptName":"후쿠오카 공항","flights":["BX445","BX453"]},{"id":"BX-CNX","grp":"BX","chip":"BX","groupLabel":"에어부산","prefix":"BX","airline":"에어부산","airAlias":["Air Busan"],"region":"동남아·일본","iata":"CNX","city":"치앙마이","branch":"","country":"태국","alias":["Chiang Mai"],"aptName":"치앙마이 국제공항","flights":["BX9029"]},{"id":"BX-HKG","grp":"BX","chip":"BX","groupLabel":"에어부산","prefix":"BX","airline":"에어부산","airAlias":["Air Busan"],"region":"동남아·일본","iata":"HKG","city":"홍콩","branch":"","country":"홍콩","alias":["Hong Kong","홍콩국제공항"],"aptName":"홍콩 국제공항","flights":["BX9835"]},{"id":"CZ-CAN","grp":"CZ","chip":"CZ","groupLabel":"중국남방항공","prefix":"CZ","airline":"중국남방항공","airAlias":["China Southern","남방항공"],"region":"중국","iata":"CAN","city":"광저우","branch":"","country":"중국","alias":["Guangzhou"],"aptName":"광저우 바이윈 공항","flights":["CZ3062","CZ338","CZ340"]},{"id":"CZ-CSX","grp":"CZ","chip":"CZ","groupLabel":"중국남방항공","prefix":"CZ","airline":"중국남방항공","airAlias":["China Southern","남방항공"],"region":"중국","iata":"CSX","city":"창사","branch":"","country":"중국","alias":["Changsha"],"aptName":"창사 황화 공항","flights":["CZ3066"]},{"id":"CZ-SZX","grp":"CZ","chip":"CZ","groupLabel":"중국남방항공","prefix":"CZ","airline":"중국남방항공","airAlias":["China Southern","남방항공"],"region":"중국","iata":"SZX","city":"선전","branch":"","country":"중국","alias":["Shenzhen"],"aptName":"선전 바오안 공항","flights":["CZ3090"]},{"id":"CZ-PVG","grp":"CZ","chip":"CZ","groupLabel":"중국남방항공","prefix":"CZ","airline":"중국남방항공","airAlias":["China Southern","남방항공"],"region":"중국","iata":"PVG","city":"상하이","branch":"푸동","country":"중국","alias":["푸동","Pudong","Shanghai","푸둥"],"aptName":"푸동 국제공항","flights":["CZ314","CZ370"]},{"id":"CZ-PKX","grp":"CZ","chip":"CZ","groupLabel":"중국남방항공","prefix":"CZ","airline":"중국남방항공","airAlias":["China Southern","남방항공"],"region":"중국","iata":"PKX","city":"베이징","branch":"다싱","country":"중국","alias":["다싱","Daxing","북경"],"aptName":"베이징 다싱 공항","flights":["CZ316"]},{"id":"CZ-CGO","grp":"CZ","chip":"CZ","groupLabel":"중국남방항공","prefix":"CZ","airline":"중국남방항공","airAlias":["China Southern","남방항공"],"region":"중국","iata":"CGO","city":"정저우","branch":"","country":"중국","alias":["Zhengzhou"],"aptName":"정저우 신정 공항","flights":["CZ6010"]},{"id":"CZ-YNJ","grp":"CZ","chip":"CZ","groupLabel":"중국남방항공","prefix":"CZ","airline":"중국남방항공","airAlias":["China Southern","남방항공"],"region":"중국","iata":"YNJ","city":"엔지","branch":"","country":"중국","alias":["옌지","연길","Yanji"],"aptName":"옌지 국제공항","flights":["CZ6074"]},{"id":"CZ-WUH","grp":"CZ","chip":"CZ","groupLabel":"중국남방항공","prefix":"CZ","airline":"중국남방항공","airAlias":["China Southern","남방항공"],"region":"중국","iata":"WUH","city":"우한","branch":"","country":"중국","alias":["Wuhan"],"aptName":"우한 톈허 공항","flights":["CZ6080"]},{"id":"CZ-YNT","grp":"CZ","chip":"CZ","groupLabel":"중국남방항공","prefix":"CZ","airline":"중국남방항공","airAlias":["China Southern","남방항공"],"region":"중국","iata":"YNT","city":"엔타이","branch":"","country":"중국","alias":["옌타이","Yantai"],"aptName":"옌타이 펑라이 공항","flights":[]},{"id":"CZ-URC","grp":"CZ","chip":"CZ","groupLabel":"중국남방항공","prefix":"CZ","airline":"중국남방항공","airAlias":["China Southern","남방항공"],"region":"중국","iata":"URC","city":"우루무치","branch":"","country":"중국","alias":["위구르","Ürümqi","Urumqi","우루무치 디워푸","옌타이","Yantai"],"aptName":"우루무치 디워푸 국제공항","flights":["CZ6100"]},{"id":"CZ-CGQ","grp":"CZ","chip":"CZ","groupLabel":"중국남방항공","prefix":"CZ","airline":"중국남방항공","airAlias":["China Southern","남방항공"],"region":"중국","iata":"CGQ","city":"창춘","branch":"","country":"중국","alias":["Changchun"],"aptName":"창춘 룽자 공항","flights":["CZ638"]},{"id":"CZ-HRB","grp":"CZ","chip":"CZ","groupLabel":"중국남방항공","prefix":"CZ","airline":"중국남방항공","airAlias":["China Southern","남방항공"],"region":"중국","iata":"HRB","city":"하얼빈","branch":"","country":"중국","alias":["Harbin"],"aptName":"하얼빈 타이핑 공항","flights":["CZ684","CZ592"]},{"id":"RS-DAD","grp":"RS","chip":"RS","groupLabel":"에어서울","prefix":"RS","airline":"에어서울","airAlias":["Air Seoul"],"region":"일본·동남아·괌","iata":"DAD","city":"다낭","branch":"","country":"베트남","alias":["Da Nang","Danang"],"aptName":"다낭 국제공항","flights":["RS096"]},{"id":"RS-CXR","grp":"RS","chip":"RS","groupLabel":"에어서울","prefix":"RS","airline":"에어서울","airAlias":["Air Seoul"],"region":"일본·동남아·괌","iata":"CXR","city":"나트랑","branch":"깜라인","country":"베트남","alias":["냐짱","Nha Trang","Cam Ranh","깜라인"],"aptName":"깜라인 국제공항","flights":["RS115"]},{"id":"RS-NRT","grp":"RS","chip":"RS","groupLabel":"에어서울","prefix":"RS","airline":"에어서울","airAlias":["Air Seoul"],"region":"일본·동남아·괌","iata":"NRT","city":"도쿄","branch":"나리타","country":"일본","alias":["나리타","Narita","Tokyo"],"aptName":"나리타 국제공항","flights":["RS247","RS259","RS267","RS275"]},{"id":"RS-KIX","grp":"RS","chip":"RS","groupLabel":"에어서울","prefix":"RS","airline":"에어서울","airAlias":["Air Seoul"],"region":"일본·동남아·괌","iata":"KIX","city":"오사카","branch":"간사이","country":"일본","alias":["간사이","Kansai","Osaka"],"aptName":"간사이 국제공항","flights":["RS301","RS353","RS379","RS381"]},{"id":"RS-FUK","grp":"RS","chip":"RS","groupLabel":"에어서울","prefix":"RS","airline":"에어서울","airAlias":["Air Seoul"],"region":"일본·동남아·괌","iata":"FUK","city":"후쿠오카","branch":"","country":"일본","alias":["Fukuoka"],"aptName":"후쿠오카 공항","flights":["RS433","RS457"]},{"id":"RS-YGJ","grp":"RS","chip":"RS","groupLabel":"에어서울","prefix":"RS","airline":"에어서울","airAlias":["Air Seoul"],"region":"일본·동남아·괌","iata":"YGJ","city":"요나고","branch":"","country":"일본","alias":["Yonago"],"aptName":"요나고 공항","flights":["RS471"]},{"id":"RS-DYG","grp":"RS","chip":"RS","groupLabel":"에어서울","prefix":"RS","airline":"에어서울","airAlias":["Air Seoul"],"region":"일본·동남아·괌","iata":"DYG","city":"상자저","branch":"","country":"중국","alias":["장자제","Zhangjiajie"],"aptName":"장자제 허화 공항","flights":["RS861"]},{"id":"RS-GUM","grp":"RS","chip":"RS","groupLabel":"에어서울","prefix":"RS","airline":"에어서울","airAlias":["Air Seoul"],"region":"일본·동남아·괌","iata":"GUM","city":"괌","branch":"","country":"괌","alias":["Guam","미국"],"aptName":"괌 국제공항","flights":["RS905","RS913"]},{"id":"AI-DEL","grp":"OTHER","chip":"OTHER","groupLabel":"외항사","prefix":"AI","airline":"에어인디아","airAlias":["Air India"],"region":"외항사","iata":"DEL","city":"델리","branch":"","country":"인도","alias":["Delhi","뉴델리"],"aptName":"델리 인디라 간디 공항","flights":["AI313"]},{"id":"AM-MEX","grp":"OTHER","chip":"OTHER","groupLabel":"외항사","prefix":"AM","airline":"아에로멕시코","airAlias":["Aeromexico","Aeroméxico"],"region":"외항사","iata":"MEX","city":"멕시코시티","branch":"","country":"멕시코","alias":["Mexico City","멕시코"],"aptName":"멕시코시티 국제공항","flights":["AM90"]},{"id":"EY-AUH","grp":"OTHER","chip":"OTHER","groupLabel":"외항사","prefix":"EY","airline":"에티하드항공","airAlias":["Etihad","에티하드"],"region":"외항사","iata":"AUH","city":"아부다비","branch":"","country":"아랍에미리트","alias":["UAE","에미레이트","Abu Dhabi"],"aptName":"아부다비 국제공항","flights":["EY823","EY827"]},{"id":"HU-HAK","grp":"OTHER","chip":"OTHER","groupLabel":"외항사","prefix":"HU","airline":"하이난항공","airAlias":["Hainan"],"region":"외항사","iata":"HAK","city":"하이커우","branch":"","country":"중국","alias":["하이난","Haikou"],"aptName":"하이커우 메이란 공항","flights":["HU450"]},{"id":"UL-CMB","grp":"OTHER","chip":"OTHER","groupLabel":"외항사","prefix":"UL","airline":"스리랑카항공","airAlias":["SriLankan","스리랑카"],"region":"외항사","iata":"CMB","city":"콜롬보","branch":"","country":"스리랑카","alias":["Colombo","Sri Lanka"],"aptName":"콜롬보 반다라나이케 공항","flights":["UL471"]},{"id":"VS-LHR","grp":"OTHER","chip":"OTHER","groupLabel":"외항사","prefix":"VS","airline":"버진 애틀랜틱","airAlias":["버진 애틀랜틱","버진애틀랜틱","Virgin Atlantic","버진","비진"],"region":"외항사","iata":"LHR","city":"런던","branch":"히스로","country":"영국","alias":["히스로","히드로","Heathrow","London","런던 히드로","런던 히스로"],"aptName":"히스로 공항","flights":["VS209"]},{"id":"ZA-KTI","grp":"OTHER","chip":"OTHER","groupLabel":"외항사","prefix":"ZA","airline":"스카이 앙코르항공","airAlias":["Sky Angkor","앙코르항공","스카이 앙코르"],"region":"외항사","iata":"KTI","city":"프놈펜","branch":"테초","country":"캄보디아","alias":["테초","떼조","Phnom Penh","KTI"],"aptName":"테초 국제공항","flights":["ZA216"]},{"id":"KE-NKG-D","dir":"D","grp":"KE-CN-1","chip":"KE-CN","groupLabel":"대한항공 (중국)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"중국","iata":"NKG","city":"난징","branch":"","country":"중국","alias":["Nanjing"],"aptName":"난징 루커우 공항","flights":["KE101","KE103"]},{"id":"KE-NKG-A","dir":"A","grp":"KE-CN-1","chip":"KE-CN","groupLabel":"대한항공 (중국)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"중국","iata":"NKG","city":"난징","branch":"","country":"중국","alias":["Nanjing"],"aptName":"난징 루커우 공항","flights":["KE102","KE104"]},{"id":"KE-HGH-D","dir":"D","grp":"KE-CN-1","chip":"KE-CN","groupLabel":"대한항공 (중국)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"중국","iata":"HGH","city":"항저우","branch":"","country":"중국","alias":["Hangzhou"],"aptName":"항저우 샤오산 공항","flights":["KE107","KE109"]},{"id":"KE-HGH-A","dir":"A","grp":"KE-CN-1","chip":"KE-CN","groupLabel":"대한항공 (중국)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"중국","iata":"HGH","city":"항저우","branch":"","country":"중국","alias":["Hangzhou"],"aptName":"항저우 샤오산 공항","flights":["KE108","KE110"]},{"id":"KE-YNJ-D","dir":"D","grp":"KE-CN-1","chip":"KE-CN","groupLabel":"대한항공 (중국)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"중국","iata":"YNJ","city":"엔지","branch":"","country":"중국","alias":["옌지","연길","Yanji"],"aptName":"옌지 국제공항","flights":["KE115","KE117"]},{"id":"KE-YNJ-A","dir":"A","grp":"KE-CN-1","chip":"KE-CN","groupLabel":"대한항공 (중국)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"중국","iata":"YNJ","city":"엔지","branch":"","country":"중국","alias":["옌지","연길","Yanji"],"aptName":"옌지 국제공항","flights":["KE116","KE118"]},{"id":"KE-YNZ-D","dir":"D","grp":"KE-CN-1","chip":"KE-CN","groupLabel":"대한항공 (중국)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"중국","iata":"YNZ","city":"옌청","branch":"","country":"중국","alias":["Yancheng"],"aptName":"옌청 난양 공항","flights":["KE121"]},{"id":"KE-YNZ-A","dir":"A","grp":"KE-CN-1","chip":"KE-CN","groupLabel":"대한항공 (중국)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"중국","iata":"YNZ","city":"옌청","branch":"","country":"중국","alias":["Yancheng"],"aptName":"옌청 난양 공항","flights":["KE122"]},{"id":"KE-XMN-D","dir":"D","grp":"KE-CN-1","chip":"KE-CN","groupLabel":"대한항공 (중국)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"중국","iata":"XMN","city":"샤먼","branch":"","country":"중국","alias":["Xiamen"],"aptName":"샤먼 가오치 공항","flights":["KE125"]},{"id":"KE-XMN-A","dir":"A","grp":"KE-CN-1","chip":"KE-CN","groupLabel":"대한항공 (중국)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"중국","iata":"XMN","city":"샤먼","branch":"","country":"중국","alias":["Xiamen"],"aptName":"샤먼 가오치 공항","flights":["KE126"]},{"id":"KE-FOC-D","dir":"D","grp":"KE-CN-1","chip":"KE-CN","groupLabel":"대한항공 (중국)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"중국","iata":"FOC","city":"푸저우","branch":"","country":"중국","alias":["Fuzhou"],"aptName":"푸저우 창러 공항","flights":["KE127"]},{"id":"KE-FOC-A","dir":"A","grp":"KE-CN-1","chip":"KE-CN","groupLabel":"대한항공 (중국)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"중국","iata":"FOC","city":"푸저우","branch":"","country":"중국","alias":["Fuzhou"],"aptName":"푸저우 창러 공항","flights":["KE128"]},{"id":"KE-CGO-D","dir":"D","grp":"KE-CN-1","chip":"KE-CN","groupLabel":"대한항공 (중국)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"중국","iata":"CGO","city":"정저우","branch":"","country":"중국","alias":["Zhengzhou"],"aptName":"정저우 신정 공항","flights":["KE133"]},{"id":"KE-CGO-A","dir":"A","grp":"KE-CN-1","chip":"KE-CN","groupLabel":"대한항공 (중국)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"중국","iata":"CGO","city":"정저우","branch":"","country":"중국","alias":["Zhengzhou"],"aptName":"정저우 신정 공항","flights":["KE134"]},{"id":"KE-XIY-D","dir":"D","grp":"KE-CN-1","chip":"KE-CN","groupLabel":"대한항공 (중국)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"중국","iata":"XIY","city":"시안","branch":"","country":"중국","alias":["Xi'an","Xian"],"aptName":"시안 셴양 공항","flights":["KE137","KE139"]},{"id":"KE-XIY-A","dir":"A","grp":"KE-CN-1","chip":"KE-CN","groupLabel":"대한항공 (중국)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"중국","iata":"XIY","city":"시안","branch":"","country":"중국","alias":["Xi'an","Xian"],"aptName":"시안 셴양 공항","flights":["KE138","KE140"]},{"id":"KE-CSX-D","dir":"D","grp":"KE-CN-1","chip":"KE-CN","groupLabel":"대한항공 (중국)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"중국","iata":"CSX","city":"창사","branch":"","country":"중국","alias":["Changsha"],"aptName":"창사 황화 공항","flights":["KE145"]},{"id":"KE-CSX-A","dir":"A","grp":"KE-CN-1","chip":"KE-CN","groupLabel":"대한항공 (중국)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"중국","iata":"CSX","city":"창사","branch":"","country":"중국","alias":["Changsha"],"aptName":"창사 황화 공항","flights":["KE146"]},{"id":"KE-HFE-D","dir":"D","grp":"KE-CN-1","chip":"KE-CN","groupLabel":"대한항공 (중국)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"중국","iata":"HFE","city":"허페이","branch":"","country":"중국","alias":["Hefei"],"aptName":"허페이 신차오 공항","flights":["KE155"]},{"id":"KE-HFE-A","dir":"A","grp":"KE-CN-1","chip":"KE-CN","groupLabel":"대한항공 (중국)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"중국","iata":"HFE","city":"허페이","branch":"","country":"중국","alias":["Hefei"],"aptName":"허페이 신차오 공항","flights":["KE156"]},{"id":"KE-WUH-D","dir":"D","grp":"KE-CN-1","chip":"KE-CN","groupLabel":"대한항공 (중국)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"중국","iata":"WUH","city":"우한","branch":"","country":"중국","alias":["Wuhan"],"aptName":"우한 톈허 공항","flights":["KE159"]},{"id":"KE-WUH-A","dir":"A","grp":"KE-CN-1","chip":"KE-CN","groupLabel":"대한항공 (중국)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"중국","iata":"WUH","city":"우한","branch":"","country":"중국","alias":["Wuhan"],"aptName":"우한 톈허 공항","flights":["KE160"]},{"id":"KE-KMG-D","dir":"D","grp":"KE-CN-1","chip":"KE-CN","groupLabel":"대한항공 (중국)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"중국","iata":"KMG","city":"쿤밍","branch":"","country":"중국","alias":["Kunming"],"aptName":"쿤밍 창수이 공항","flights":["KE161"]},{"id":"KE-KMG-A","dir":"A","grp":"KE-CN-1","chip":"KE-CN","groupLabel":"대한항공 (중국)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"중국","iata":"KMG","city":"쿤밍","branch":"","country":"중국","alias":["Kunming"],"aptName":"쿤밍 창수이 공항","flights":["KE162"]},{"id":"KE-DYG-D","dir":"D","grp":"KE-CN-1","chip":"KE-CN","groupLabel":"대한항공 (중국)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"중국","iata":"DYG","city":"상자저","branch":"","country":"중국","alias":["장자제","Zhangjiajie"],"aptName":"장자제 허화 공항","flights":["KE163"]},{"id":"KE-DYG-A","dir":"A","grp":"KE-CN-1","chip":"KE-CN","groupLabel":"대한항공 (중국)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"중국","iata":"DYG","city":"상자저","branch":"","country":"중국","alias":["장자제","Zhangjiajie"],"aptName":"장자제 허화 공항","flights":["KE164"]},{"id":"KE-TFU-D","dir":"D","grp":"KE-CN-1","chip":"KE-CN","groupLabel":"대한항공 (중국)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"중국","iata":"TFU","city":"청두","branch":"톈푸","country":"중국","alias":["톈푸","Chengdu"],"aptName":"청두 톈푸 공항","flights":["KE173"]},{"id":"KE-TFU-A","dir":"A","grp":"KE-CN-1","chip":"KE-CN","groupLabel":"대한항공 (중국)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"중국","iata":"TFU","city":"청두","branch":"톈푸","country":"중국","alias":["톈푸","Chengdu"],"aptName":"청두 톈푸 공항","flights":["KE174"]},{"id":"KE-CGQ-D","dir":"D","grp":"KE-CN-1","chip":"KE-CN","groupLabel":"대한항공 (중국)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"중국","iata":"CGQ","city":"창춘","branch":"","country":"중국","alias":["Changchun"],"aptName":"창춘 룽자 공항","flights":["KE189"]},{"id":"KE-CGQ-A","dir":"A","grp":"KE-CN-1","chip":"KE-CN","groupLabel":"대한항공 (중국)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"중국","iata":"CGQ","city":"창춘","branch":"","country":"중국","alias":["Changchun"],"aptName":"창춘 룽자 공항","flights":["KE190"]},{"id":"KE-HRB-D","dir":"D","grp":"KE-CN-1","chip":"KE-CN","groupLabel":"대한항공 (중국)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"중국","iata":"HRB","city":"하얼빈","branch":"","country":"중국","alias":["Harbin"],"aptName":"하얼빈 타이핑 공항","flights":["KE197"]},{"id":"KE-HRB-A","dir":"A","grp":"KE-CN-1","chip":"KE-CN","groupLabel":"대한항공 (중국)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"중국","iata":"HRB","city":"하얼빈","branch":"","country":"중국","alias":["Harbin"],"aptName":"하얼빈 타이핑 공항","flights":["KE198"]},{"id":"KE-HKG-D","dir":"D","grp":"KE-MN","chip":"KE-MN","groupLabel":"대한항공 (중국, 몽골)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"중국·몽골","iata":"HKG","city":"홍콩","branch":"","country":"홍콩","alias":["Hong Kong","홍콩국제공항"],"aptName":"홍콩 국제공항","flights":["KE2001","KE2003","KE2005","KE2007","KE2011"]},{"id":"KE-HKG-A","dir":"A","grp":"KE-MN","chip":"KE-MN","groupLabel":"대한항공 (중국, 몽골)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"중국·몽골","iata":"HKG","city":"홍콩","branch":"","country":"홍콩","alias":["Hong Kong","홍콩국제공항"],"aptName":"홍콩 국제공항","flights":["KE2002","KE2004","KE2006","KE2008","KE2012"]},{"id":"KE-MFM-D","dir":"D","grp":"KE-MN","chip":"KE-MN","groupLabel":"대한항공 (중국, 몽골)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"중국·몽골","iata":"MFM","city":"마카오","branch":"","country":"마카오","alias":["Macau","Macao"],"aptName":"마카오 국제공항","flights":["KE2015"]},{"id":"KE-MFM-A","dir":"A","grp":"KE-MN","chip":"KE-MN","groupLabel":"대한항공 (중국, 몽골)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"중국·몽골","iata":"MFM","city":"마카오","branch":"","country":"마카오","alias":["Macau","Macao"],"aptName":"마카오 국제공항","flights":["KE2016"]},{"id":"KE-TPE-D","dir":"D","grp":"KE-MN","chip":"KE-MN","groupLabel":"대한항공 (중국, 몽골)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"중국·몽골","iata":"TPE","city":"타이베이","branch":"타오위안","country":"대만","alias":["타오위안","Taoyuan","Taipei","타이완"],"aptName":"타오위안 국제공항","flights":["KE2021","KE2025","KE2027","KE2029"]},{"id":"KE-TPE-A","dir":"A","grp":"KE-MN","chip":"KE-MN","groupLabel":"대한항공 (중국, 몽골)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"중국·몽골","iata":"TPE","city":"타이베이","branch":"타오위안","country":"대만","alias":["타오위안","Taoyuan","Taipei","타이완"],"aptName":"타오위안 국제공항","flights":["KE2022","KE2026","KE2028","KE2030"]},{"id":"KE-RMQ-D","dir":"D","grp":"KE-MN","chip":"KE-MN","groupLabel":"대한항공 (중국, 몽골)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"중국·몽골","iata":"RMQ","city":"타이중","branch":"","country":"대만","alias":["Taichung"],"aptName":"타이중 칭취안강 공항","flights":["KE2031"]},{"id":"KE-RMQ-A","dir":"A","grp":"KE-MN","chip":"KE-MN","groupLabel":"대한항공 (중국, 몽골)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"중국·몽골","iata":"RMQ","city":"타이중","branch":"","country":"대만","alias":["Taichung"],"aptName":"타이중 칭취안강 공항","flights":["KE2032"]},{"id":"KE-UBN-D","dir":"D","grp":"KE-MN","chip":"KE-MN","groupLabel":"대한항공 (중국, 몽골)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"중국·몽골","iata":"UBN","city":"울란바토르","branch":"","country":"몽골","alias":["Ulaanbaatar","울란바타르"],"aptName":"칭기즈칸 국제공항","flights":["KE2043","KE2045"]},{"id":"KE-UBN-A","dir":"A","grp":"KE-MN","chip":"KE-MN","groupLabel":"대한항공 (중국, 몽골)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"중국·몽골","iata":"UBN","city":"울란바토르","branch":"","country":"몽골","alias":["Ulaanbaatar","울란바타르"],"aptName":"칭기즈칸 국제공항","flights":["KE2044","KE2046"]},{"id":"KE-TSN-D","dir":"D","grp":"KE-CN-2","chip":"KE-CN","groupLabel":"대한항공 (중국)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"중국","iata":"TSN","city":"톈진","branch":"","country":"중국","alias":["Tianjin"],"aptName":"톈진 빈하이 공항","flights":["KE805","KE809"]},{"id":"KE-TSN-A","dir":"A","grp":"KE-CN-2","chip":"KE-CN","groupLabel":"대한항공 (중국)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"중국","iata":"TSN","city":"톈진","branch":"","country":"중국","alias":["Tianjin"],"aptName":"톈진 빈하이 공항","flights":["KE806","KE810"]},{"id":"KE-SHE-D","dir":"D","grp":"KE-CN-2","chip":"KE-CN","groupLabel":"대한항공 (중국)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"중국","iata":"SHE","city":"선양","branch":"","country":"중국","alias":["Shenyang"],"aptName":"선양 타오시안 공항","flights":["KE831","KE833"]},{"id":"KE-SHE-A","dir":"A","grp":"KE-CN-2","chip":"KE-CN","groupLabel":"대한항공 (중국)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"중국","iata":"SHE","city":"선양","branch":"","country":"중국","alias":["Shenyang"],"aptName":"선양 타오시안 공항","flights":["KE832","KE834"]},{"id":"KE-SZX-D","dir":"D","grp":"KE-CN-2","chip":"KE-CN","groupLabel":"대한항공 (중국)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"중국","iata":"SZX","city":"선전","branch":"","country":"중국","alias":["Shenzhen"],"aptName":"선전 바오안 공항","flights":["KE835","KE837"]},{"id":"KE-SZX-A","dir":"A","grp":"KE-CN-2","chip":"KE-CN","groupLabel":"대한항공 (중국)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"중국","iata":"SZX","city":"선전","branch":"","country":"중국","alias":["Shenzhen"],"aptName":"선전 바오안 공항","flights":["KE836","KE838"]},{"id":"KE-TAO-D","dir":"D","grp":"KE-CN-2","chip":"KE-CN","groupLabel":"대한항공 (중국)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"중국","iata":"TAO","city":"칭다오","branch":"","country":"중국","alias":["Qingdao"],"aptName":"칭다오 자오둥 공항","flights":["KE841","KE843"]},{"id":"KE-TAO-A","dir":"A","grp":"KE-CN-2","chip":"KE-CN","groupLabel":"대한항공 (중국)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"중국","iata":"TAO","city":"칭다오","branch":"","country":"중국","alias":["Qingdao"],"aptName":"칭다오 자오둥 공항","flights":["KE842","KE844"]},{"id":"KE-PEK-D","dir":"D","grp":"KE-CN-2","chip":"KE-CN","groupLabel":"대한항공 (중국)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"중국","iata":"PEK","city":"베이징","branch":"서우두","country":"중국","alias":["서우두","Shoudu","Beijing","북경"],"aptName":"베이징 서우두 공항","flights":["KE851","KE853","KE855","KE859","KE861","KE863"]},{"id":"KE-PEK-A","dir":"A","grp":"KE-CN-2","chip":"KE-CN","groupLabel":"대한항공 (중국)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"중국","iata":"PEK","city":"베이징","branch":"서우두","country":"중국","alias":["서우두","Shoudu","Beijing","북경"],"aptName":"베이징 서우두 공항","flights":["KE852","KE854","KE856","KE860","KE862","KE864"]},{"id":"KE-CAN-D","dir":"D","grp":"KE-CN-2","chip":"KE-CN","groupLabel":"대한항공 (중국)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"중국","iata":"CAN","city":"광저우","branch":"","country":"중국","alias":["Guangzhou"],"aptName":"광저우 바이윈 공항","flights":["KE865","KE867","KE869"]},{"id":"KE-CAN-A","dir":"A","grp":"KE-CN-2","chip":"KE-CN","groupLabel":"대한항공 (중국)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"중국","iata":"CAN","city":"광저우","branch":"","country":"중국","alias":["Guangzhou"],"aptName":"광저우 바이윈 공항","flights":["KE866","KE868","KE870"]},{"id":"KE-DLC-D","dir":"D","grp":"KE-CN-2","chip":"KE-CN","groupLabel":"대한항공 (중국)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"중국","iata":"DLC","city":"다롄","branch":"","country":"중국","alias":["Dalian"],"aptName":"다롄 저우수이쯔 공항","flights":["KE871","KE873"]},{"id":"KE-DLC-A","dir":"A","grp":"KE-CN-2","chip":"KE-CN","groupLabel":"대한항공 (중국)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"중국","iata":"DLC","city":"다롄","branch":"","country":"중국","alias":["Dalian"],"aptName":"다롄 저우수이쯔 공항","flights":["KE872","KE874"]},{"id":"KE-PVG-D","dir":"D","grp":"KE-CN-2","chip":"KE-CN","groupLabel":"대한항공 (중국)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"중국","iata":"PVG","city":"상하이","branch":"푸동","country":"중국","alias":["푸동","Pudong","Shanghai","푸둥"],"aptName":"푸동 국제공항","flights":["KE881","KE883","KE885","KE887","KE889","KE891","KE893"]},{"id":"KE-PVG-A","dir":"A","grp":"KE-CN-2","chip":"KE-CN","groupLabel":"대한항공 (중국)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"중국","iata":"PVG","city":"상하이","branch":"푸동","country":"중국","alias":["푸동","Pudong","Shanghai","푸둥"],"aptName":"푸동 국제공항","flights":["KE882","KE884","KE886","KE888","KE890","KE892","KE894"]},{"id":"KE-CDG-D","dir":"D","grp":"KE-EU","chip":"KE-EU","groupLabel":"대한항공 (유럽)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"유럽","iata":"CDG","city":"파리","branch":"","country":"프랑스","alias":["샤를드골","Charles de Gaulle","Paris"],"aptName":"파리 샤를드골 공항","flights":["KE901","KE903"]},{"id":"KE-CDG-A","dir":"A","grp":"KE-EU","chip":"KE-EU","groupLabel":"대한항공 (유럽)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"유럽","iata":"CDG","city":"파리","branch":"","country":"프랑스","alias":["샤를드골","Charles de Gaulle","Paris"],"aptName":"파리 샤를드골 공항","flights":["KE902","KE904"]},{"id":"KE-LHR-D","dir":"D","grp":"KE-EU","chip":"KE-EU","groupLabel":"대한항공 (유럽)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"유럽","iata":"LHR","city":"런던","branch":"히스로","country":"영국","alias":["히스로","Heathrow","London"],"aptName":"히스로 공항","flights":["KE907","KE909"]},{"id":"KE-LHR-A","dir":"A","grp":"KE-EU","chip":"KE-EU","groupLabel":"대한항공 (유럽)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"유럽","iata":"LHR","city":"런던","branch":"히스로","country":"영국","alias":["히스로","Heathrow","London"],"aptName":"히스로 공항","flights":["KE908","KE910"]},{"id":"KE-MAD-D","dir":"D","grp":"KE-EU","chip":"KE-EU","groupLabel":"대한항공 (유럽)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"유럽","iata":"MAD","city":"마드리드","branch":"","country":"스페인","alias":["Madrid"],"aptName":"마드리드 바라하스 공항","flights":["KE913"]},{"id":"KE-MAD-A","dir":"A","grp":"KE-EU","chip":"KE-EU","groupLabel":"대한항공 (유럽)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"유럽","iata":"MAD","city":"마드리드","branch":"","country":"스페인","alias":["Madrid"],"aptName":"마드리드 바라하스 공항","flights":["KE914"]},{"id":"KE-BCN-D","dir":"D","grp":"KE-EU","chip":"KE-EU","groupLabel":"대한항공 (유럽)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"유럽","iata":"BCN","city":"바르셀로나","branch":"","country":"스페인","alias":["Barcelona"],"aptName":"바르셀로나 엘프라트 공항","flights":["KE915"]},{"id":"KE-BCN-A","dir":"A","grp":"KE-EU","chip":"KE-EU","groupLabel":"대한항공 (유럽)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"유럽","iata":"BCN","city":"바르셀로나","branch":"","country":"스페인","alias":["Barcelona"],"aptName":"바르셀로나 엘프라트 공항","flights":["KE916"]},{"id":"KE-LIS-D","dir":"D","grp":"KE-EU","chip":"KE-EU","groupLabel":"대한항공 (유럽)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"유럽","iata":"LIS","city":"리스본","branch":"","country":"포르투갈","alias":["Lisbon"],"aptName":"리스본 공항","flights":["KE921"]},{"id":"KE-LIS-A","dir":"A","grp":"KE-EU","chip":"KE-EU","groupLabel":"대한항공 (유럽)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"유럽","iata":"LIS","city":"리스본","branch":"","country":"포르투갈","alias":["Lisbon"],"aptName":"리스본 공항","flights":["KE922"]},{"id":"KE-AMS-D","dir":"D","grp":"KE-EU","chip":"KE-EU","groupLabel":"대한항공 (유럽)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"유럽","iata":"AMS","city":"암스테르담","branch":"","country":"네덜란드","alias":["Amsterdam"],"aptName":"스키폴 공항","flights":["KE925"]},{"id":"KE-AMS-A","dir":"A","grp":"KE-EU","chip":"KE-EU","groupLabel":"대한항공 (유럽)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"유럽","iata":"AMS","city":"암스테르담","branch":"","country":"네덜란드","alias":["Amsterdam"],"aptName":"스키폴 공항","flights":["KE926"]},{"id":"KE-MXP-D","dir":"D","grp":"KE-EU","chip":"KE-EU","groupLabel":"대한항공 (유럽)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"유럽","iata":"MXP","city":"밀라노","branch":"말펜사","country":"이탈리아","alias":["말펜사","Malpensa","Milan"],"aptName":"밀라노 말펜사 공항","flights":["KE927"]},{"id":"KE-MXP-A","dir":"A","grp":"KE-EU","chip":"KE-EU","groupLabel":"대한항공 (유럽)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"유럽","iata":"MXP","city":"밀라노","branch":"말펜사","country":"이탈리아","alias":["말펜사","Malpensa","Milan"],"aptName":"밀라노 말펜사 공항","flights":["KE928"]},{"id":"KE-FCO-D","dir":"D","grp":"KE-EU","chip":"KE-EU","groupLabel":"대한항공 (유럽)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"유럽","iata":"FCO","city":"로마","branch":"","country":"이탈리아","alias":["Rome"],"aptName":"로마 피우미치노 공항","flights":["KE931"]},{"id":"KE-FCO-A","dir":"A","grp":"KE-EU","chip":"KE-EU","groupLabel":"대한항공 (유럽)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"유럽","iata":"FCO","city":"로마","branch":"","country":"이탈리아","alias":["Rome"],"aptName":"로마 피우미치노 공항","flights":["KE932"]},{"id":"KE-VIE-D","dir":"D","grp":"KE-EU","chip":"KE-EU","groupLabel":"대한항공 (유럽)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"유럽","iata":"VIE","city":"빈","branch":"","country":"오스트리아","alias":["비엔나","Vienna"],"aptName":"빈 국제공항","flights":["KE937"]},{"id":"KE-VIE-A","dir":"A","grp":"KE-EU","chip":"KE-EU","groupLabel":"대한항공 (유럽)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"유럽","iata":"VIE","city":"빈","branch":"","country":"오스트리아","alias":["비엔나","Vienna"],"aptName":"빈 국제공항","flights":["KE938"]},{"id":"KE-FRA-D","dir":"D","grp":"KE-EU","chip":"KE-EU","groupLabel":"대한항공 (유럽)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"유럽","iata":"FRA","city":"프랑크푸르트","branch":"","country":"독일","alias":["Frankfurt"],"aptName":"프랑크푸르트 공항","flights":["KE945"]},{"id":"KE-FRA-A","dir":"A","grp":"KE-EU","chip":"KE-EU","groupLabel":"대한항공 (유럽)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"유럽","iata":"FRA","city":"프랑크푸르트","branch":"","country":"독일","alias":["Frankfurt"],"aptName":"프랑크푸르트 공항","flights":["KE946"]},{"id":"KE-IST-D","dir":"D","grp":"KE-EU","chip":"KE-EU","groupLabel":"대한항공 (유럽)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"유럽","iata":"IST","city":"이스탄불","branch":"","country":"튀르키예","alias":["터키","Türkiye","Turkey","Istanbul"],"aptName":"이스탄불 공항","flights":["KE955"]},{"id":"KE-IST-A","dir":"A","grp":"KE-EU","chip":"KE-EU","groupLabel":"대한항공 (유럽)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"유럽","iata":"IST","city":"이스탄불","branch":"","country":"튀르키예","alias":["터키","Türkiye","Turkey","Istanbul"],"aptName":"이스탄불 공항","flights":["KE956"]},{"id":"KE-BUD-D","dir":"D","grp":"KE-EU","chip":"KE-EU","groupLabel":"대한항공 (유럽)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"유럽","iata":"BUD","city":"부다페스트","branch":"","country":"헝가리","alias":["Budapest"],"aptName":"부다페스트 리스트 페렌츠 공항","flights":["KE963"]},{"id":"KE-BUD-A","dir":"A","grp":"KE-EU","chip":"KE-EU","groupLabel":"대한항공 (유럽)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"유럽","iata":"BUD","city":"부다페스트","branch":"","country":"헝가리","alias":["Budapest"],"aptName":"부다페스트 리스트 페렌츠 공항","flights":["KE964"]},{"id":"KE-PRG-D","dir":"D","grp":"KE-EU","chip":"KE-EU","groupLabel":"대한항공 (유럽)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"유럽","iata":"PRG","city":"프라하","branch":"","country":"체코","alias":["Prague"],"aptName":"프라하 바츨라프 하벨 공항","flights":["KE969"]},{"id":"KE-PRG-A","dir":"A","grp":"KE-EU","chip":"KE-EU","groupLabel":"대한항공 (유럽)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"유럽","iata":"PRG","city":"프라하","branch":"","country":"체코","alias":["Prague"],"aptName":"프라하 바츨라프 하벨 공항","flights":["KE970"]},{"id":"KE-AOJ-D","dir":"D","grp":"KE-JP","chip":"KE-JP","groupLabel":"대한항공 (일본)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"일본","iata":"AOJ","city":"아오모리","branch":"","country":"일본","alias":["Aomori"],"aptName":"아오모리 공항","flights":["KE2193"]},{"id":"KE-AOJ-A","dir":"A","grp":"KE-JP","chip":"KE-JP","groupLabel":"대한항공 (일본)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"일본","iata":"AOJ","city":"아오모리","branch":"","country":"일본","alias":["Aomori"],"aptName":"아오모리 공항","flights":["KE2194"]},{"id":"KE-CTS-D","dir":"D","grp":"KE-JP","chip":"KE-JP","groupLabel":"대한항공 (일본)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"일본","iata":"CTS","city":"삿포로","branch":"","country":"일본","alias":["Sapporo","신치토세","치토세","Chitose"],"aptName":"신치토세 공항","flights":["KE761","KE765","KE769"]},{"id":"KE-CTS-A","dir":"A","grp":"KE-JP","chip":"KE-JP","groupLabel":"대한항공 (일본)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"일본","iata":"CTS","city":"삿포로","branch":"","country":"일본","alias":["Sapporo","신치토세","치토세","Chitose"],"aptName":"신치토세 공항","flights":["KE762","KE766","KE770"]},{"id":"KE-FUK-D","dir":"D","grp":"KE-JP","chip":"KE-JP","groupLabel":"대한항공 (일본)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"일본","iata":"FUK","city":"후쿠오카","branch":"","country":"일본","alias":["Fukuoka"],"aptName":"후쿠오카 공항","flights":["KE777","KE779","KE781","KE787","KE791"]},{"id":"KE-FUK-A","dir":"A","grp":"KE-JP","chip":"KE-JP","groupLabel":"대한항공 (일본)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"일본","iata":"FUK","city":"후쿠오카","branch":"","country":"일본","alias":["Fukuoka"],"aptName":"후쿠오카 공항","flights":["KE778","KE780","KE782","KE788","KE792"]},{"id":"KE-HIJ-D","dir":"D","grp":"KE-JP","chip":"KE-JP","groupLabel":"대한항공 (일본)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"일본","iata":"HIJ","city":"히로시마","branch":"","country":"일본","alias":["Hiroshima"],"aptName":"히로시마 공항","flights":["KE2183"]},{"id":"KE-HIJ-A","dir":"A","grp":"KE-JP","chip":"KE-JP","groupLabel":"대한항공 (일본)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"일본","iata":"HIJ","city":"히로시마","branch":"","country":"일본","alias":["Hiroshima"],"aptName":"히로시마 공항","flights":["KE2184"]},{"id":"KE-HND-D","dir":"D","grp":"KE-JP","chip":"KE-JP","groupLabel":"대한항공 (일본)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"일본","iata":"HND","city":"도쿄","branch":"하네다","country":"일본","alias":["하네다","Haneda","Tokyo"],"aptName":"하네다 공항","flights":["KE751","KE755"]},{"id":"KE-HND-A","dir":"A","grp":"KE-JP","chip":"KE-JP","groupLabel":"대한항공 (일본)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"일본","iata":"HND","city":"도쿄","branch":"하네다","country":"일본","alias":["하네다","Haneda","Tokyo"],"aptName":"하네다 공항","flights":["KE752","KE756"]},{"id":"KE-KIJ-D","dir":"D","grp":"KE-JP","chip":"KE-JP","groupLabel":"대한항공 (일본)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"일본","iata":"KIJ","city":"니가타","branch":"","country":"일본","alias":["Niigata"],"aptName":"니가타 공항","flights":["KE2197"]},{"id":"KE-KIJ-A","dir":"A","grp":"KE-JP","chip":"KE-JP","groupLabel":"대한항공 (일본)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"일본","iata":"KIJ","city":"니가타","branch":"","country":"일본","alias":["Niigata"],"aptName":"니가타 공항","flights":["KE2198"]},{"id":"KE-KIX-D","dir":"D","grp":"KE-JP","chip":"KE-JP","groupLabel":"대한항공 (일본)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"일본","iata":"KIX","city":"오사카","branch":"간사이","country":"일본","alias":["간사이","Kansai","Osaka"],"aptName":"간사이 국제공항","flights":["KE721","KE723","KE725","KE727","KE729","KE733","KE735","KE737","KE739"]},{"id":"KE-KIX-A","dir":"A","grp":"KE-JP","chip":"KE-JP","groupLabel":"대한항공 (일본)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"일본","iata":"KIX","city":"오사카","branch":"간사이","country":"일본","alias":["간사이","Kansai","Osaka"],"aptName":"간사이 국제공항","flights":["KE722","KE724","KE726","KE728","KE730","KE734","KE736","KE738","KE740"]},{"id":"KE-KMI-D","dir":"D","grp":"KE-JP","chip":"KE-JP","groupLabel":"대한항공 (일본)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"일본","iata":"KMI","city":"미야자키","branch":"","country":"일본","alias":["Miyazaki"],"aptName":"미야자키 블루밍 공항","flights":["KE2163"]},{"id":"KE-KMI-A","dir":"A","grp":"KE-JP","chip":"KE-JP","groupLabel":"대한항공 (일본)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"일본","iata":"KMI","city":"미야자키","branch":"","country":"일본","alias":["Miyazaki"],"aptName":"미야자키 블루밍 공항","flights":["KE2164"]},{"id":"KE-KMJ-D","dir":"D","grp":"KE-JP","chip":"KE-JP","groupLabel":"대한항공 (일본)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"일본","iata":"KMJ","city":"구마모토","branch":"","country":"일본","alias":["Kumamoto"],"aptName":"구마모토 공항","flights":["KE2155"]},{"id":"KE-KMJ-A","dir":"A","grp":"KE-JP","chip":"KE-JP","groupLabel":"대한항공 (일본)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"일본","iata":"KMJ","city":"구마모토","branch":"","country":"일본","alias":["Kumamoto"],"aptName":"구마모토 공항","flights":["KE2156"]},{"id":"KE-KMQ-D","dir":"D","grp":"KE-JP","chip":"KE-JP","groupLabel":"대한항공 (일본)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"일본","iata":"KMQ","city":"고마쓰","branch":"","country":"일본","alias":["Komatsu","이시카와"],"aptName":"고마쓰 공항","flights":["KE2189"]},{"id":"KE-KMQ-A","dir":"A","grp":"KE-JP","chip":"KE-JP","groupLabel":"대한항공 (일본)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"일본","iata":"KMQ","city":"고마쓰","branch":"","country":"일본","alias":["Komatsu","이시카와"],"aptName":"고마쓰 공항","flights":["KE2190"]},{"id":"KE-KOJ-D","dir":"D","grp":"KE-JP","chip":"KE-JP","groupLabel":"대한항공 (일본)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"일본","iata":"KOJ","city":"가고시마","branch":"","country":"일본","alias":["Kagoshima"],"aptName":"가고시마 공항","flights":["KE2179"]},{"id":"KE-KOJ-A","dir":"A","grp":"KE-JP","chip":"KE-JP","groupLabel":"대한항공 (일본)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"일본","iata":"KOJ","city":"가고시마","branch":"","country":"일본","alias":["Kagoshima"],"aptName":"가고시마 공항","flights":["KE2180"]},{"id":"KE-NGO-D","dir":"D","grp":"KE-JP","chip":"KE-JP","groupLabel":"대한항공 (일본)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"일본","iata":"NGO","city":"나고야","branch":"","country":"일본","alias":["Nagoya","주부"],"aptName":"주부 국제공항","flights":["KE743","KE745","KE747","KE749"]},{"id":"KE-NGO-A","dir":"A","grp":"KE-JP","chip":"KE-JP","groupLabel":"대한항공 (일본)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"일본","iata":"NGO","city":"나고야","branch":"","country":"일본","alias":["Nagoya","주부"],"aptName":"주부 국제공항","flights":["KE744","KE746","KE748","KE750"]},{"id":"KE-NGS-D","dir":"D","grp":"KE-JP","chip":"KE-JP","groupLabel":"대한항공 (일본)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"일본","iata":"NGS","city":"나가사키","branch":"","country":"일본","alias":["Nagasaki"],"aptName":"나가사키 공항","flights":["KE2191"]},{"id":"KE-NGS-A","dir":"A","grp":"KE-JP","chip":"KE-JP","groupLabel":"대한항공 (일본)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"일본","iata":"NGS","city":"나가사키","branch":"","country":"일본","alias":["Nagasaki"],"aptName":"나가사키 공항","flights":["KE2192"]},{"id":"KE-NRT-D","dir":"D","grp":"KE-JP","chip":"KE-JP","groupLabel":"대한항공 (일본)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"일본","iata":"NRT","city":"도쿄","branch":"나리타","country":"일본","alias":["나리타","Narita","Tokyo"],"aptName":"나리타 국제공항","flights":["KE701","KE703","KE705","KE707","KE711","KE713","KE715","KE717"]},{"id":"KE-NRT-A","dir":"A","grp":"KE-JP","chip":"KE-JP","groupLabel":"대한항공 (일본)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"일본","iata":"NRT","city":"도쿄","branch":"나리타","country":"일본","alias":["나리타","Narita","Tokyo"],"aptName":"나리타 국제공항","flights":["KE702","KE704","KE706","KE708","KE712","KE714","KE716","KE718"]},{"id":"KE-OIT-D","dir":"D","grp":"KE-JP","chip":"KE-JP","groupLabel":"대한항공 (일본)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"일본","iata":"OIT","city":"오이타","branch":"","country":"일본","alias":["Oita"],"aptName":"오이타 공항","flights":["KE2177"]},{"id":"KE-OIT-A","dir":"A","grp":"KE-JP","chip":"KE-JP","groupLabel":"대한항공 (일본)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"일본","iata":"OIT","city":"오이타","branch":"","country":"일본","alias":["Oita"],"aptName":"오이타 공항","flights":["KE2178"]},{"id":"KE-OKA-D","dir":"D","grp":"KE-JP","chip":"KE-JP","groupLabel":"대한항공 (일본)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"일본","iata":"OKA","city":"오키나와","branch":"","country":"일본","alias":["Okinawa","나하","Naha"],"aptName":"나하 공항","flights":["KE2147","KE2149"]},{"id":"KE-OKA-A","dir":"A","grp":"KE-JP","chip":"KE-JP","groupLabel":"대한항공 (일본)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"일본","iata":"OKA","city":"오키나와","branch":"","country":"일본","alias":["Okinawa","나하","Naha"],"aptName":"나하 공항","flights":["KE2148","KE2150"]},{"id":"KE-OKJ-D","dir":"D","grp":"KE-JP","chip":"KE-JP","groupLabel":"대한항공 (일본)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"일본","iata":"OKJ","city":"오카야마","branch":"","country":"일본","alias":["Okayama"],"aptName":"오카야마 공항","flights":["KE2185"]},{"id":"KE-OKJ-A","dir":"A","grp":"KE-JP","chip":"KE-JP","groupLabel":"대한항공 (일본)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"일본","iata":"OKJ","city":"오카야마","branch":"","country":"일본","alias":["Okayama"],"aptName":"오카야마 공항","flights":["KE2186"]},{"id":"KE-SDJ-D","dir":"D","grp":"KE-JP","chip":"KE-JP","groupLabel":"대한항공 (일본)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"일본","iata":"SDJ","city":"센다이","branch":"","country":"일본","alias":["Sendai"],"aptName":"센다이 공항","flights":["KE2195"]},{"id":"KE-SDJ-A","dir":"A","grp":"KE-JP","chip":"KE-JP","groupLabel":"대한항공 (일본)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"일본","iata":"SDJ","city":"센다이","branch":"","country":"일본","alias":["Sendai"],"aptName":"센다이 공항","flights":["KE2196"]},{"id":"KE-UKB-D","dir":"D","grp":"KE-JP","chip":"KE-JP","groupLabel":"대한항공 (일본)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"일본","iata":"UKB","city":"고베","branch":"","country":"일본","alias":["Kobe"],"aptName":"고베 공항","flights":["KE2167","KE2171","KE2173"]},{"id":"KE-UKB-A","dir":"A","grp":"KE-JP","chip":"KE-JP","groupLabel":"대한항공 (일본)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"일본","iata":"UKB","city":"고베","branch":"","country":"일본","alias":["Kobe"],"aptName":"고베 공항","flights":["KE2168","KE2172","KE2174"]},{"id":"KE-BKK-D","dir":"D","grp":"KE-SEA","chip":"KE-SEA","groupLabel":"대한항공 (동남아)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"동남아","iata":"BKK","city":"방콕","branch":"수완나품","country":"태국","alias":["수완나품","Suvarnabhumi","Bangkok"],"aptName":"수완나품 국제공항","flights":["KE651","KE653","KE657","KE659","KE661","KE667"]},{"id":"KE-BKK-A","dir":"A","grp":"KE-SEA","chip":"KE-SEA","groupLabel":"대한항공 (동남아)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"동남아","iata":"BKK","city":"방콕","branch":"수완나품","country":"태국","alias":["수완나품","Suvarnabhumi","Bangkok"],"aptName":"수완나품 국제공항","flights":["KE652","KE654","KE658","KE660","KE662","KE668"]},{"id":"KE-CEB-D","dir":"D","grp":"KE-SEA","chip":"KE-SEA","groupLabel":"대한항공 (동남아)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"동남아","iata":"CEB","city":"세부","branch":"","country":"필리핀","alias":["Cebu","막탄"],"aptName":"막탄 세부 국제공항","flights":["KE601"]},{"id":"KE-CEB-A","dir":"A","grp":"KE-SEA","chip":"KE-SEA","groupLabel":"대한항공 (동남아)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"동남아","iata":"CEB","city":"세부","branch":"","country":"필리핀","alias":["Cebu","막탄"],"aptName":"막탄 세부 국제공항","flights":["KE602"]},{"id":"KE-CGK-D","dir":"D","grp":"KE-SEA","chip":"KE-SEA","groupLabel":"대한항공 (동남아)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"동남아","iata":"CGK","city":"자카르타","branch":"","country":"인도네시아","alias":["Jakarta","수카르노하타"],"aptName":"수카르노 하타 국제공항","flights":["KE435","KE437"]},{"id":"KE-CGK-A","dir":"A","grp":"KE-SEA","chip":"KE-SEA","groupLabel":"대한항공 (동남아)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"동남아","iata":"CGK","city":"자카르타","branch":"","country":"인도네시아","alias":["Jakarta","수카르노하타"],"aptName":"수카르노 하타 국제공항","flights":["KE436","KE438"]},{"id":"KE-CNX-D","dir":"D","grp":"KE-SEA","chip":"KE-SEA","groupLabel":"대한항공 (동남아)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"동남아","iata":"CNX","city":"치앙마이","branch":"","country":"태국","alias":["Chiang Mai"],"aptName":"치앙마이 국제공항","flights":["KE683"]},{"id":"KE-CNX-A","dir":"A","grp":"KE-SEA","chip":"KE-SEA","groupLabel":"대한항공 (동남아)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"동남아","iata":"CNX","city":"치앙마이","branch":"","country":"태국","alias":["Chiang Mai"],"aptName":"치앙마이 국제공항","flights":["KE684"]},{"id":"KE-CRK-D","dir":"D","grp":"KE-SEA","chip":"KE-SEA","groupLabel":"대한항공 (동남아)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"동남아","iata":"CRK","city":"클락","branch":"","country":"필리핀","alias":["Clark","클라크"],"aptName":"클락 국제공항","flights":["KE605"]},{"id":"KE-CRK-A","dir":"A","grp":"KE-SEA","chip":"KE-SEA","groupLabel":"대한항공 (동남아)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"동남아","iata":"CRK","city":"클락","branch":"","country":"필리핀","alias":["Clark","클라크"],"aptName":"클락 국제공항","flights":["KE606"]},{"id":"KE-CXR-D","dir":"D","grp":"KE-SEA","chip":"KE-SEA","groupLabel":"대한항공 (동남아)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"동남아","iata":"CXR","city":"나트랑","branch":"깜라인","country":"베트남","alias":["냐짱","Nha Trang","Cam Ranh","깜라인"],"aptName":"깜라인 국제공항","flights":["KE467"]},{"id":"KE-CXR-A","dir":"A","grp":"KE-SEA","chip":"KE-SEA","groupLabel":"대한항공 (동남아)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"동남아","iata":"CXR","city":"나트랑","branch":"깜라인","country":"베트남","alias":["냐짱","Nha Trang","Cam Ranh","깜라인"],"aptName":"깜라인 국제공항","flights":["KE468"]},{"id":"KE-DAD-D","dir":"D","grp":"KE-SEA","chip":"KE-SEA","groupLabel":"대한항공 (동남아)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"동남아","iata":"DAD","city":"다낭","branch":"","country":"베트남","alias":["Da Nang","Danang"],"aptName":"다낭 국제공항","flights":["KE457","KE459"]},{"id":"KE-DAD-A","dir":"A","grp":"KE-SEA","chip":"KE-SEA","groupLabel":"대한항공 (동남아)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"동남아","iata":"DAD","city":"다낭","branch":"","country":"베트남","alias":["Da Nang","Danang"],"aptName":"다낭 국제공항","flights":["KE458","KE460"]},{"id":"KE-DEL-D","dir":"D","grp":"KE-SEA","chip":"KE-SEA","groupLabel":"대한항공 (동남아)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"동남아","iata":"DEL","city":"델리","branch":"","country":"인도","alias":["Delhi","뉴델리"],"aptName":"델리 인디라 간디 공항","flights":["KE497"]},{"id":"KE-DEL-A","dir":"A","grp":"KE-SEA","chip":"KE-SEA","groupLabel":"대한항공 (동남아)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"동남아","iata":"DEL","city":"델리","branch":"","country":"인도","alias":["Delhi","뉴델리"],"aptName":"델리 인디라 간디 공항","flights":["KE498"]},{"id":"KE-DPS-D","dir":"D","grp":"KE-SEA","chip":"KE-SEA","groupLabel":"대한항공 (동남아)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"동남아","iata":"DPS","city":"발리","branch":"덴파사르","country":"인도네시아","alias":["덴파사르","Denpasar","Bali"],"aptName":"응우라 라이 국제공항","flights":["KE431","KE433"]},{"id":"KE-DPS-A","dir":"A","grp":"KE-SEA","chip":"KE-SEA","groupLabel":"대한항공 (동남아)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"동남아","iata":"DPS","city":"발리","branch":"덴파사르","country":"인도네시아","alias":["덴파사르","Denpasar","Bali"],"aptName":"응우라 라이 국제공항","flights":["KE432","KE434"]},{"id":"KE-HAN-D","dir":"D","grp":"KE-SEA","chip":"KE-SEA","groupLabel":"대한항공 (동남아)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"동남아","iata":"HAN","city":"하노이","branch":"","country":"베트남","alias":["Hanoi","노이바이"],"aptName":"노이바이 국제공항","flights":["KE441","KE445","KE447","KE449"]},{"id":"KE-HAN-A","dir":"A","grp":"KE-SEA","chip":"KE-SEA","groupLabel":"대한항공 (동남아)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"동남아","iata":"HAN","city":"하노이","branch":"","country":"베트남","alias":["Hanoi","노이바이"],"aptName":"노이바이 국제공항","flights":["KE442","KE446","KE448","KE450"]},{"id":"KE-HKT-D","dir":"D","grp":"KE-SEA","chip":"KE-SEA","groupLabel":"대한항공 (동남아)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"동남아","iata":"HKT","city":"푸껫","branch":"","country":"태국","alias":["푸켓","Phuket"],"aptName":"푸껫 국제공항","flights":["KE675","KE677"]},{"id":"KE-HKT-A","dir":"A","grp":"KE-SEA","chip":"KE-SEA","groupLabel":"대한항공 (동남아)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"동남아","iata":"HKT","city":"푸껫","branch":"","country":"태국","alias":["푸켓","Phuket"],"aptName":"푸껫 국제공항","flights":["KE676","KE678"]},{"id":"KE-KTI-D","dir":"D","grp":"KE-SEA","chip":"KE-SEA","groupLabel":"대한항공 (동남아)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"동남아","iata":"KTI","city":"프놈펜","branch":"테초","country":"캄보디아","alias":["테초","Phnom Penh"],"aptName":"테초 국제공항","flights":["KE689","KE691"]},{"id":"KE-KTI-A","dir":"A","grp":"KE-SEA","chip":"KE-SEA","groupLabel":"대한항공 (동남아)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"동남아","iata":"KTI","city":"프놈펜","branch":"테초","country":"캄보디아","alias":["테초","Phnom Penh"],"aptName":"테초 국제공항","flights":["KE690","KE692"]},{"id":"KE-KTM-D","dir":"D","grp":"KE-SEA","chip":"KE-SEA","groupLabel":"대한항공 (동남아)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"동남아","iata":"KTM","city":"카트만두","branch":"","country":"네팔","alias":["Kathmandu"],"aptName":"트리부반 국제공항","flights":["KE695"]},{"id":"KE-KTM-A","dir":"A","grp":"KE-SEA","chip":"KE-SEA","groupLabel":"대한항공 (동남아)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"동남아","iata":"KTM","city":"카트만두","branch":"","country":"네팔","alias":["Kathmandu"],"aptName":"트리부반 국제공항","flights":["KE696"]},{"id":"KE-KUL-D","dir":"D","grp":"KE-SEA","chip":"KE-SEA","groupLabel":"대한항공 (동남아)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"동남아","iata":"KUL","city":"쿠알라룸푸르","branch":"","country":"말레이시아","alias":["Kuala Lumpur"],"aptName":"쿠알라룸푸르 국제공항","flights":["KE427"]},{"id":"KE-KUL-A","dir":"A","grp":"KE-SEA","chip":"KE-SEA","groupLabel":"대한항공 (동남아)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"동남아","iata":"KUL","city":"쿠알라룸푸르","branch":"","country":"말레이시아","alias":["Kuala Lumpur"],"aptName":"쿠알라룸푸르 국제공항","flights":["KE428"]},{"id":"KE-MNL-D","dir":"D","grp":"KE-SEA","chip":"KE-SEA","groupLabel":"대한항공 (동남아)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"동남아","iata":"MNL","city":"마닐라","branch":"","country":"필리핀","alias":["Manila","니노이 아키노"],"aptName":"니노이 아키노 국제공항","flights":["KE615","KE621","KE623","KE625","KE629"]},{"id":"KE-MNL-A","dir":"A","grp":"KE-SEA","chip":"KE-SEA","groupLabel":"대한항공 (동남아)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"동남아","iata":"MNL","city":"마닐라","branch":"","country":"필리핀","alias":["Manila","니노이 아키노"],"aptName":"니노이 아키노 국제공항","flights":["KE616","KE622","KE624","KE626","KE630"]},{"id":"KE-PQC-D","dir":"D","grp":"KE-SEA","chip":"KE-SEA","groupLabel":"대한항공 (동남아)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"동남아","iata":"PQC","city":"푸꾸옥","branch":"","country":"베트남","alias":["Phu Quoc","푸쿠옥"],"aptName":"푸꾸옥 국제공항","flights":["KE485"]},{"id":"KE-PQC-A","dir":"A","grp":"KE-SEA","chip":"KE-SEA","groupLabel":"대한항공 (동남아)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"동남아","iata":"PQC","city":"푸꾸옥","branch":"","country":"베트남","alias":["Phu Quoc","푸쿠옥"],"aptName":"푸꾸옥 국제공항","flights":["KE486"]},{"id":"KE-RGN-D","dir":"D","grp":"KE-SEA","chip":"KE-SEA","groupLabel":"대한항공 (동남아)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"동남아","iata":"RGN","city":"양곤","branch":"","country":"미얀마","alias":["Yangon","Rangoon"],"aptName":"양곤 국제공항","flights":["KE491"]},{"id":"KE-RGN-A","dir":"A","grp":"KE-SEA","chip":"KE-SEA","groupLabel":"대한항공 (동남아)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"동남아","iata":"RGN","city":"양곤","branch":"","country":"미얀마","alias":["Yangon","Rangoon"],"aptName":"양곤 국제공항","flights":["KE492"]},{"id":"KE-SGN-D","dir":"D","grp":"KE-SEA","chip":"KE-SEA","groupLabel":"대한항공 (동남아)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"동남아","iata":"SGN","city":"호찌민","branch":"","country":"베트남","alias":["호치민","Ho Chi Minh","사이공"],"aptName":"떤선녓 국제공항","flights":["KE469","KE471","KE475","KE477","KE479"]},{"id":"KE-SGN-A","dir":"A","grp":"KE-SEA","chip":"KE-SEA","groupLabel":"대한항공 (동남아)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"동남아","iata":"SGN","city":"호찌민","branch":"","country":"베트남","alias":["호치민","Ho Chi Minh","사이공"],"aptName":"떤선녓 국제공항","flights":["KE470","KE472","KE476","KE478","KE480"]},{"id":"KE-SIN-D","dir":"D","grp":"KE-SEA","chip":"KE-SEA","groupLabel":"대한항공 (동남아)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"동남아","iata":"SIN","city":"싱가포르","branch":"","country":"싱가포르","alias":["Singapore","창이"],"aptName":"창이 국제공항","flights":["KE641","KE643","KE645","KE647"]},{"id":"KE-SIN-A","dir":"A","grp":"KE-SEA","chip":"KE-SEA","groupLabel":"대한항공 (동남아)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"동남아","iata":"SIN","city":"싱가포르","branch":"","country":"싱가포르","alias":["Singapore","창이"],"aptName":"창이 국제공항","flights":["KE642","KE644","KE646","KE648"]},{"id":"KE-ATL-D","dir":"D","grp":"KE-AM","chip":"KE-AM","groupLabel":"대한항공 (미주)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"미주","iata":"ATL","city":"애틀랜타","branch":"","country":"미국","alias":["Atlanta"],"aptName":"하츠필드 잭슨 애틀랜타 국제공항","flights":["KE33","KE35"]},{"id":"KE-ATL-A","dir":"A","grp":"KE-AM","chip":"KE-AM","groupLabel":"대한항공 (미주)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"미주","iata":"ATL","city":"애틀랜타","branch":"","country":"미국","alias":["Atlanta"],"aptName":"하츠필드 잭슨 애틀랜타 국제공항","flights":["KE34","KE36"]},{"id":"KE-BOS-D","dir":"D","grp":"KE-AM","chip":"KE-AM","groupLabel":"대한항공 (미주)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"미주","iata":"BOS","city":"보스턴","branch":"","country":"미국","alias":["Boston"],"aptName":"로건 국제공항","flights":["KE91"]},{"id":"KE-BOS-A","dir":"A","grp":"KE-AM","chip":"KE-AM","groupLabel":"대한항공 (미주)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"미주","iata":"BOS","city":"보스턴","branch":"","country":"미국","alias":["Boston"],"aptName":"로건 국제공항","flights":["KE92"]},{"id":"KE-DFW-D","dir":"D","grp":"KE-AM","chip":"KE-AM","groupLabel":"대한항공 (미주)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"미주","iata":"DFW","city":"댈러스","branch":"","country":"미국","alias":["Dallas","포트워스","Fort Worth"],"aptName":"댈러스 포트워스 국제공항","flights":["KE31"]},{"id":"KE-DFW-A","dir":"A","grp":"KE-AM","chip":"KE-AM","groupLabel":"대한항공 (미주)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"미주","iata":"DFW","city":"댈러스","branch":"","country":"미국","alias":["Dallas","포트워스","Fort Worth"],"aptName":"댈러스 포트워스 국제공항","flights":["KE32"]},{"id":"KE-HNL-D","dir":"D","grp":"KE-AM","chip":"KE-AM","groupLabel":"대한항공 (미주)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"미주","iata":"HNL","city":"호놀룰루","branch":"","country":"미국","alias":["Honolulu","하와이"],"aptName":"호놀룰루 국제공항","flights":["KE51","KE53"]},{"id":"KE-HNL-A","dir":"A","grp":"KE-AM","chip":"KE-AM","groupLabel":"대한항공 (미주)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"미주","iata":"HNL","city":"호놀룰루","branch":"","country":"미국","alias":["Honolulu","하와이"],"aptName":"호놀룰루 국제공항","flights":["KE52","KE54"]},{"id":"KE-IAD-D","dir":"D","grp":"KE-AM","chip":"KE-AM","groupLabel":"대한항공 (미주)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"미주","iata":"IAD","city":"워싱턴","branch":"","country":"미국","alias":["워싱턴 D.C.","Washington","덜레스"],"aptName":"워싱턴 덜레스 국제공항","flights":["KE93"]},{"id":"KE-IAD-A","dir":"A","grp":"KE-AM","chip":"KE-AM","groupLabel":"대한항공 (미주)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"미주","iata":"IAD","city":"워싱턴","branch":"","country":"미국","alias":["워싱턴 D.C.","Washington","덜레스"],"aptName":"워싱턴 덜레스 국제공항","flights":["KE94"]},{"id":"KE-JFK-D","dir":"D","grp":"KE-AM","chip":"KE-AM","groupLabel":"대한항공 (미주)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"미주","iata":"JFK","city":"뉴욕","branch":"","country":"미국","alias":["존 F. 케네디","John F. Kennedy","New York"],"aptName":"존 F. 케네디 국제공항","flights":["KE81","KE83","KE85","KE87"]},{"id":"KE-JFK-A","dir":"A","grp":"KE-AM","chip":"KE-AM","groupLabel":"대한항공 (미주)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"미주","iata":"JFK","city":"뉴욕","branch":"","country":"미국","alias":["존 F. 케네디","John F. Kennedy","New York"],"aptName":"존 F. 케네디 국제공항","flights":["KE82","KE84","KE86","KE88"]},{"id":"KE-LAS-D","dir":"D","grp":"KE-AM","chip":"KE-AM","groupLabel":"대한항공 (미주)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"미주","iata":"LAS","city":"라스베이거스","branch":"","country":"미국","alias":["라스베가스","Las Vegas"],"aptName":"해리 리드 국제공항","flights":["KE5"]},{"id":"KE-LAS-A","dir":"A","grp":"KE-AM","chip":"KE-AM","groupLabel":"대한항공 (미주)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"미주","iata":"LAS","city":"라스베이거스","branch":"","country":"미국","alias":["라스베가스","Las Vegas"],"aptName":"해리 리드 국제공항","flights":["KE6"]},{"id":"KE-LAX-D","dir":"D","grp":"KE-AM","chip":"KE-AM","groupLabel":"대한항공 (미주)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"미주","iata":"LAX","city":"로스앤젤레스","branch":"","country":"미국","alias":["Los Angeles","LA"],"aptName":"로스앤젤레스 국제공항","flights":["KE11","KE15","KE17","KE19"]},{"id":"KE-LAX-A","dir":"A","grp":"KE-AM","chip":"KE-AM","groupLabel":"대한항공 (미주)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"미주","iata":"LAX","city":"로스앤젤레스","branch":"","country":"미국","alias":["Los Angeles","LA"],"aptName":"로스앤젤레스 국제공항","flights":["KE12","KE16","KE18","KE20"]},{"id":"KE-ORD-D","dir":"D","grp":"KE-AM","chip":"KE-AM","groupLabel":"대한항공 (미주)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"미주","iata":"ORD","city":"시카고","branch":"","country":"미국","alias":["Chicago","오헤어"],"aptName":"오헤어 국제공항","flights":["KE37"]},{"id":"KE-ORD-A","dir":"A","grp":"KE-AM","chip":"KE-AM","groupLabel":"대한항공 (미주)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"미주","iata":"ORD","city":"시카고","branch":"","country":"미국","alias":["Chicago","오헤어"],"aptName":"오헤어 국제공항","flights":["KE38"]},{"id":"KE-SEA-D","dir":"D","grp":"KE-AM","chip":"KE-AM","groupLabel":"대한항공 (미주)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"미주","iata":"SEA","city":"시애틀","branch":"","country":"미국","alias":["Seattle","타코마"],"aptName":"시애틀 터코마 국제공항","flights":["KE41","KE47"]},{"id":"KE-SEA-A","dir":"A","grp":"KE-AM","chip":"KE-AM","groupLabel":"대한항공 (미주)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"미주","iata":"SEA","city":"시애틀","branch":"","country":"미국","alias":["Seattle","타코마"],"aptName":"시애틀 터코마 국제공항","flights":["KE42","KE48"]},{"id":"KE-SFO-D","dir":"D","grp":"KE-AM","chip":"KE-AM","groupLabel":"대한항공 (미주)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"미주","iata":"SFO","city":"샌프란시스코","branch":"","country":"미국","alias":["San Francisco"],"aptName":"샌프란시스코 국제공항","flights":["KE23","KE27"]},{"id":"KE-SFO-A","dir":"A","grp":"KE-AM","chip":"KE-AM","groupLabel":"대한항공 (미주)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"미주","iata":"SFO","city":"샌프란시스코","branch":"","country":"미국","alias":["San Francisco"],"aptName":"샌프란시스코 국제공항","flights":["KE24","KE28"]},{"id":"KE-YVR-D","dir":"D","grp":"KE-AM","chip":"KE-AM","groupLabel":"대한항공 (미주)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"미주","iata":"YVR","city":"밴쿠버","branch":"","country":"캐나다","alias":["Vancouver"],"aptName":"밴쿠버 국제공항","flights":["KE71","KE75"]},{"id":"KE-YVR-A","dir":"A","grp":"KE-AM","chip":"KE-AM","groupLabel":"대한항공 (미주)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"미주","iata":"YVR","city":"밴쿠버","branch":"","country":"캐나다","alias":["Vancouver"],"aptName":"밴쿠버 국제공항","flights":["KE72","KE76"]},{"id":"KE-YYZ-D","dir":"D","grp":"KE-AM","chip":"KE-AM","groupLabel":"대한항공 (미주)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"미주","iata":"YYZ","city":"토론토","branch":"","country":"캐나다","alias":["Toronto"],"aptName":"토론토 피어슨 국제공항","flights":["KE77"]},{"id":"KE-YYZ-A","dir":"A","grp":"KE-AM","chip":"KE-AM","groupLabel":"대한항공 (미주)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"미주","iata":"YYZ","city":"토론토","branch":"","country":"캐나다","alias":["Toronto"],"aptName":"토론토 피어슨 국제공항","flights":["KE78"]},{"id":"KE-AKL-D","dir":"D","grp":"KE-OC","chip":"KE-OC","groupLabel":"대한항공 (대양주·괌)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"대양주·괌","iata":"AKL","city":"오클랜드","branch":"","country":"뉴질랜드","alias":["Auckland"],"aptName":"오클랜드 국제공항","flights":["KE411"]},{"id":"KE-AKL-A","dir":"A","grp":"KE-OC","chip":"KE-OC","groupLabel":"대한항공 (대양주·괌)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"대양주·괌","iata":"AKL","city":"오클랜드","branch":"","country":"뉴질랜드","alias":["Auckland"],"aptName":"오클랜드 국제공항","flights":["KE412"]},{"id":"KE-BNE-D","dir":"D","grp":"KE-OC","chip":"KE-OC","groupLabel":"대한항공 (대양주·괌)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"대양주·괌","iata":"BNE","city":"브리즈번","branch":"","country":"호주","alias":["Brisbane"],"aptName":"브리즈번 공항","flights":["KE407"]},{"id":"KE-BNE-A","dir":"A","grp":"KE-OC","chip":"KE-OC","groupLabel":"대한항공 (대양주·괌)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"대양주·괌","iata":"BNE","city":"브리즈번","branch":"","country":"호주","alias":["Brisbane"],"aptName":"브리즈번 공항","flights":["KE408"]},{"id":"KE-GUM-D","dir":"D","grp":"KE-OC","chip":"KE-OC","groupLabel":"대한항공 (대양주·괌)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"대양주·괌","iata":"GUM","city":"괌","branch":"","country":"괌","alias":["Guam","미국"],"aptName":"괌 국제공항","flights":["KE415","KE417"]},{"id":"KE-GUM-A","dir":"A","grp":"KE-OC","chip":"KE-OC","groupLabel":"대한항공 (대양주·괌)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"대양주·괌","iata":"GUM","city":"괌","branch":"","country":"괌","alias":["Guam","미국"],"aptName":"괌 국제공항","flights":["KE416","KE418"]},{"id":"KE-MEL-D","dir":"D","grp":"KE-OC","chip":"KE-OC","groupLabel":"대한항공 (대양주·괌)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"대양주·괌","iata":"MEL","city":"멜버른","branch":"","country":"호주","alias":["Melbourne"],"aptName":"멜버른 공항","flights":["KE409"]},{"id":"KE-MEL-A","dir":"A","grp":"KE-OC","chip":"KE-OC","groupLabel":"대한항공 (대양주·괌)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"대양주·괌","iata":"MEL","city":"멜버른","branch":"","country":"호주","alias":["Melbourne"],"aptName":"멜버른 공항","flights":["KE410"]},{"id":"KE-SYD-D","dir":"D","grp":"KE-OC","chip":"KE-OC","groupLabel":"대한항공 (대양주·괌)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"대양주·괌","iata":"SYD","city":"시드니","branch":"","country":"호주","alias":["Sydney"],"aptName":"시드니 국제공항","flights":["KE401","KE403"]},{"id":"KE-SYD-A","dir":"A","grp":"KE-OC","chip":"KE-OC","groupLabel":"대한항공 (대양주·괌)","prefix":"KE","airline":"대한항공","airAlias":["Korean Air","칼"],"region":"대양주·괌","iata":"SYD","city":"시드니","branch":"","country":"호주","alias":["Sydney"],"aptName":"시드니 국제공항","flights":["KE402","KE404"]}];
+/* 월~일 KE 주간 195쌍(도착 195 + 출발 195 = 390편) — 그날 운항과 상관없이 노선·하기 탭에 전부 표시 */
+const KE_WEEK = [{"out":"KE5","in":"KE6","iata":"LAS","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"2100","inT":"0510","sub":"773/77W"},{"out":"KE11","in":"KE12","iata":"LAX","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"1940","inT":"0420","sub":"388/748"},{"out":"KE15","in":"KE16","iata":"LAX","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"1230","inT":"1535","sub":"388"},{"out":"KE17","in":"KE18","iata":"LAX","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"1430","inT":"1735","sub":"748"},{"out":"KE19","in":"KE20","iata":"LAX","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"2130","inT":"0610","sub":"388"},{"out":"KE23","in":"KE24","iata":"SFO","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"1600","inT":"1740","sub":"781"},{"out":"KE27","in":"KE28","iata":"SFO","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"2100","inT":"0510","sub":"781"},{"out":"KE31","in":"KE32","iata":"DFW","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"1020","inT":"1735","sub":"789"},{"out":"KE33","in":"KE34","iata":"ATL","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"0845","inT":"1640","sub":"773/77W"},{"out":"KE35","in":"KE36","iata":"ATL","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"1035","inT":"1820","sub":"773/77W"},{"out":"KE37","in":"KE38","iata":"ORD","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"1040","inT":"1715","sub":"773/77W"},{"out":"KE41","in":"KE42","iata":"SEA","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"1610","inT":"1555","sub":"781"},{"out":"KE47","in":"KE48","iata":"SEA","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"2120","inT":"0520","sub":"781"},{"out":"KE51","in":"KE52","iata":"HNL","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"2220","inT":"2020","sub":"789"},{"out":"KE53","in":"KE54","iata":"HNL","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"2050","inT":"1735","sub":"781"},{"out":"KE71","in":"KE72","iata":"YVR","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"1815","inT":"1745","sub":"781"},{"out":"KE75","in":"KE76","iata":"YVR","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"2255","inT":"0455","sub":"781"},{"out":"KE77","in":"KE78","iata":"YYZ","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"1020","inT":"1650","sub":"359"},{"out":"KE81","in":"KE82","iata":"JFK","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"1000","inT":"1745","sub":"388"},{"out":"KE83","in":"KE84","iata":"JFK","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"0840","inT":"1615","sub":"773/77W"},{"out":"KE85","in":"KE86","iata":"JFK","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"1940","inT":"0440","sub":"773/77W"},{"out":"KE87","in":"KE88","iata":"JFK","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"2105","inT":"0610","sub":"773/77W"},{"out":"KE91","in":"KE92","iata":"BOS","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"0910","inT":"1655","sub":"773/77W"},{"out":"KE93","in":"KE94","iata":"IAD","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"1015","inT":"1740","sub":"773/77W"},{"out":"KE101","in":"KE102","iata":"NKG","outDays":"월수금일","inDays":"월수금일","outT":"1040","inT":"1700","sub":"738"},{"out":"KE103","in":"KE104","iata":"NKG","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"1230","inT":"1810","sub":"321/32Q"},{"out":"KE107","in":"KE108","iata":"HGH","outDays":"월수금","inDays":"월수금","outT":"1140","inT":"1805","sub":"32Q"},{"out":"KE109","in":"KE110","iata":"HGH","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"1230","inT":"1810","sub":"333"},{"out":"KE115","in":"KE116","iata":"YNJ","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"0920","inT":"1525","sub":"739"},{"out":"KE117","in":"KE118","iata":"YNJ","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"1305","inT":"1910","sub":"739"},{"out":"KE121","in":"KE122","iata":"YNZ","outDays":"화토","inDays":"화토","outT":"0935","inT":"1405","sub":""},{"out":"KE125","in":"KE126","iata":"XMN","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"1005","inT":"1750","sub":"32Q"},{"out":"KE127","in":"KE128","iata":"FOC","outDays":"화목토일","inDays":"화목토일","outT":"1030","inT":"1740","sub":"32Q"},{"out":"KE133","in":"KE134","iata":"CGO","outDays":"월수목토","inDays":"월수목토","outT":"0905","inT":"1530","sub":"7M8"},{"out":"KE137","in":"KE138","iata":"XIY","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"0915","inT":"1645","sub":"32Q"},{"out":"KE139","in":"KE140","iata":"XIY","outDays":"월화목금일","inDays":"월화목금일","outT":"1010","inT":"1710","sub":"32Q/330"},{"out":"KE145","in":"KE146","iata":"CSX","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"2105","inT":"0510","sub":"32Q"},{"out":"KE155","in":"KE156","iata":"HFE","outDays":"화목토","inDays":"화목토","outT":"0900","inT":"1535","sub":"73H"},{"out":"KE159","in":"KE160","iata":"WUH","outDays":"월수금일","inDays":"월수금일","outT":"0915","inT":"1630","sub":"333"},{"out":"KE161","in":"KE162","iata":"KMG","outDays":"월수금일","inDays":"월화목토","outT":"1845","inT":"0505","sub":"32Q"},{"out":"KE163","in":"KE164","iata":"DYG","outDays":"화토","inDays":"수일","outT":"1915","inT":"0340","sub":"738"},{"out":"KE173","in":"KE174","iata":"TFU","outDays":"월수금일","inDays":"월화목토","outT":"2015","inT":"0505","sub":"32Q"},{"out":"KE189","in":"KE190","iata":"CGQ","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"0905","inT":"1430","sub":"321"},{"out":"KE197","in":"KE198","iata":"HRB","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"1220","inT":"1810","sub":"32Q"},{"out":"KE401","in":"KE402","iata":"SYD","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"0800","inT":"0635","sub":"781"},{"out":"KE403","in":"KE404","iata":"SYD","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"2000","inT":"1900","sub":"388"},{"out":"KE407","in":"KE408","iata":"BNE","outDays":"월수금토일","inDays":"월화목토일","outT":"1940","inT":"1805","sub":"789"},{"out":"KE409","in":"KE410","iata":"MEL","outDays":"수금일","inDays":"월목토","outT":"0800","inT":"0735","sub":"789"},{"out":"KE411","in":"KE412","iata":"AKL","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"1825","inT":"1940","sub":"359"},{"out":"KE415","in":"KE416","iata":"GUM","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"0950","inT":"2040","sub":"773"},{"out":"KE417","in":"KE418","iata":"GUM","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"1945","inT":"0630","sub":"773"},{"out":"KE427","in":"KE428","iata":"KUL","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"1640","inT":"0715","sub":"333"},{"out":"KE431","in":"KE432","iata":"DPS","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"1620","inT":"0745","sub":"789"},{"out":"KE433","in":"KE434","iata":"DPS","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"1750","inT":"0920","sub":"781"},{"out":"KE435","in":"KE436","iata":"CGK","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"1540","inT":"0740","sub":"359"},{"out":"KE437","in":"KE438","iata":"CGK","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"0935","inT":"0350","sub":"781"},{"out":"KE441","in":"KE442","iata":"HAN","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"0800","inT":"1825","sub":"333"},{"out":"KE445","in":"KE446","iata":"HAN","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"0910","inT":"1935","sub":"333"},{"out":"KE447","in":"KE448","iata":"HAN","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"1845","inT":"0455","sub":"773/77W"},{"out":"KE449","in":"KE450","iata":"HAN","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"1930","inT":"0545","sub":"333"},{"out":"KE457","in":"KE458","iata":"DAD","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"1110","inT":"2205","sub":"333"},{"out":"KE459","in":"KE460","iata":"DAD","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"1840","inT":"0520","sub":"333"},{"out":"KE467","in":"KE468","iata":"CXR","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"1805","inT":"0605","sub":"333"},{"out":"KE469","in":"KE470","iata":"SGN","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"0730","inT":"1920","sub":"32Q"},{"out":"KE471","in":"KE472","iata":"SGN","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"0910","inT":"2115","sub":"333"},{"out":"KE475","in":"KE476","iata":"SGN","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"1850","inT":"0705","sub":"773/77W"},{"out":"KE477","in":"KE478","iata":"SGN","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"1925","inT":"0720","sub":"333"},{"out":"KE479","in":"KE480","iata":"SGN","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"2005","inT":"1500","sub":"333"},{"out":"KE485","in":"KE486","iata":"PQC","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"1825","inT":"0650","sub":"333"},{"out":"KE491","in":"KE492","iata":"RGN","outDays":"화","inDays":"수","outT":"1715","inT":"0630","sub":"789"},{"out":"KE497","in":"KE498","iata":"DEL","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"1245","inT":"0605","sub":"789"},{"out":"KE601","in":"KE602","iata":"CEB","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"1845","inT":"0535","sub":"772/773"},{"out":"KE605","in":"KE606","iata":"CRK","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"2205","inT":"0705","sub":"32Q"},{"out":"KE615","in":"KE616","iata":"MNL","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"0710","inT":"1625","sub":"333"},{"out":"KE621","in":"KE622","iata":"MNL","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"0750","inT":"1745","sub":"333"},{"out":"KE623","in":"KE624","iata":"MNL","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"1855","inT":"0420","sub":"333"},{"out":"KE625","in":"KE626","iata":"MNL","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"2005","inT":"0600","sub":"32Q/333"},{"out":"KE629","in":"KE630","iata":"MNL","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"1920","inT":"0500","sub":"333"},{"out":"KE641","in":"KE642","iata":"SIN","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"1620","inT":"0645","sub":"772"},{"out":"KE643","in":"KE644","iata":"SIN","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"1435","inT":"0545","sub":"773/77W"},{"out":"KE645","in":"KE646","iata":"SIN","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"1835","inT":"0855","sub":"773/77W"},{"out":"KE647","in":"KE648","iata":"SIN","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"2315","inT":"1810","sub":"773/77W"},{"out":"KE651","in":"KE652","iata":"BKK","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"1720","inT":"0635","sub":"359"},{"out":"KE653","in":"KE654","iata":"BKK","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"1905","inT":"0815","sub":"359"},{"out":"KE657","in":"KE658","iata":"BKK","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"0915","inT":"0445","sub":"333/359"},{"out":"KE659","in":"KE660","iata":"BKK","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"2015","inT":"1705","sub":"789"},{"out":"KE661","in":"KE662","iata":"BKK","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"0710","inT":"1950","sub":"333"},{"out":"KE667","in":"KE668","iata":"BKK","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"1805","inT":"0655","sub":"781/789"},{"out":"KE675","in":"KE676","iata":"HKT","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"1720","inT":"0725","sub":"333"},{"out":"KE677","in":"KE678","iata":"HKT","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"1645","inT":"0640","sub":"333"},{"out":"KE683","in":"KE684","iata":"CNX","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"1845","inT":"0705","sub":"333"},{"out":"KE689","in":"KE690","iata":"KTI","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"1850","inT":"0740","sub":"32Q"},{"out":"KE691","in":"KE692","iata":"KTI","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"1955","inT":"0835","sub":"32Q"},{"out":"KE695","in":"KE696","iata":"KTM","outDays":"화금","inDays":"수토","outT":"1230","inT":"0430","sub":"789"},{"out":"KE701","in":"KE702","iata":"NRT","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"0900","inT":"1555","sub":"359/781"},{"out":"KE703","in":"KE704","iata":"NRT","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"0955","inT":"1640","sub":"359"},{"out":"KE705","in":"KE706","iata":"NRT","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"1855","inT":"1225","sub":"32Q"},{"out":"KE707","in":"KE708","iata":"NRT","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"1445","inT":"2135","sub":"223"},{"out":"KE711","in":"KE712","iata":"NRT","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"1325","inT":"1955","sub":"7M8"},{"out":"KE713","in":"KE714","iata":"NRT","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"1655","inT":"2335","sub":"32Q/7M8"},{"out":"KE715","in":"KE716","iata":"NRT","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"1535","inT":"2215","sub":"32Q/7M8"},{"out":"KE717","in":"KE718","iata":"NRT","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"1800","inT":"1100","sub":"333"},{"out":"KE721","in":"KE722","iata":"KIX","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"1855","inT":"1105","sub":"32Q"},{"out":"KE723","in":"KE724","iata":"KIX","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"0850","inT":"1400","sub":"781"},{"out":"KE725","in":"KE726","iata":"KIX","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"1510","inT":"2025","sub":"333"},{"out":"KE727","in":"KE728","iata":"KIX","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"1105","inT":"1615","sub":"321"},{"out":"KE729","in":"KE730","iata":"KIX","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"0720","inT":"1235","sub":"359/77W"},{"out":"KE733","in":"KE734","iata":"KIX","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"1640","inT":"2200","sub":"321/772"},{"out":"KE735","in":"KE736","iata":"KIX","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"1845","inT":"1055","sub":"321/32Q"},{"out":"KE737","in":"KE738","iata":"KIX","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"2055","inT":"0405","sub":"32Q"},{"out":"KE739","in":"KE740","iata":"KIX","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"2100","inT":"0215","sub":"32Q"},{"out":"KE743","in":"KE744","iata":"NGO","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"0800","inT":"1300","sub":"32Q"},{"out":"KE745","in":"KE746","iata":"NGO","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"1035","inT":"1550","sub":"738/73H"},{"out":"KE747","in":"KE748","iata":"NGO","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"1535","inT":"2030","sub":"32Q"},{"out":"KE749","in":"KE750","iata":"NGO","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"1850","inT":"1105","sub":"359"},{"out":"KE751","in":"KE752","iata":"HND","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"2040","inT":"0450","sub":"359"},{"out":"KE755","in":"KE756","iata":"HND","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"2130","inT":"0410","sub":"333/77W"},{"out":"KE761","in":"KE762","iata":"CTS","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"0800","inT":"1520","sub":"333"},{"out":"KE765","in":"KE766","iata":"CTS","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"1005","inT":"1730","sub":"773"},{"out":"KE769","in":"KE770","iata":"CTS","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"1300","inT":"2010","sub":"32Q/789"},{"out":"KE777","in":"KE778","iata":"FUK","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"0610","inT":"1010","sub":"32Q"},{"out":"KE779","in":"KE780","iata":"FUK","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"1310","inT":"1720","sub":"772"},{"out":"KE781","in":"KE782","iata":"FUK","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"1840","inT":"2235","sub":"321"},{"out":"KE787","in":"KE788","iata":"FUK","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"0745","inT":"1200","sub":"359/773"},{"out":"KE791","in":"KE792","iata":"FUK","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"1050","inT":"1510","sub":"333"},{"out":"KE805","in":"KE806","iata":"TSN","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"1015","inT":"1515","sub":"739"},{"out":"KE809","in":"KE810","iata":"TSN","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"0855","inT":"1345","sub":"321/32Q"},{"out":"KE831","in":"KE832","iata":"SHE","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"0845","inT":"1410","sub":"32Q"},{"out":"KE833","in":"KE834","iata":"SHE","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"1425","inT":"1935","sub":"32Q"},{"out":"KE835","in":"KE836","iata":"SZX","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"0815","inT":"1700","sub":"333"},{"out":"KE837","in":"KE838","iata":"SZX","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"2210","inT":"0650","sub":"333"},{"out":"KE841","in":"KE842","iata":"TAO","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"0855","inT":"1325","sub":"32Q"},{"out":"KE843","in":"KE844","iata":"TAO","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"1255","inT":"1735","sub":"32Q/7M8"},{"out":"KE851","in":"KE852","iata":"PEK","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"0755","inT":"2155","sub":"7M8"},{"out":"KE853","in":"KE854","iata":"PEK","outDays":"월화목금토일","inDays":"월화목금토일","outT":"0820","inT":"1345","sub":"32Q"},{"out":"KE855","in":"KE856","iata":"PEK","outDays":"월수금일","inDays":"월수금일","outT":"1110","inT":"1735","sub":"739"},{"out":"KE859","in":"KE860","iata":"PEK","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"1250","inT":"1835","sub":"333/772"},{"out":"KE861","in":"KE862","iata":"PEK","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"1500","inT":"2025","sub":"32Q"},{"out":"KE863","in":"KE864","iata":"PEK","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"2050","inT":"0420","sub":"32Q"},{"out":"KE865","in":"KE866","iata":"CAN","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"0755","inT":"1635","sub":"333"},{"out":"KE867","in":"KE868","iata":"CAN","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"0900","inT":"1740","sub":"333"},{"out":"KE869","in":"KE870","iata":"CAN","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"2100","inT":"0540","sub":"32Q"},{"out":"KE871","in":"KE872","iata":"DLC","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"0935","inT":"1315","sub":"333"},{"out":"KE873","in":"KE874","iata":"DLC","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"1250","inT":"1655","sub":"32Q"},{"out":"KE881","in":"KE882","iata":"PVG","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"0825","inT":"1425","sub":"359"},{"out":"KE883","in":"KE884","iata":"PVG","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"0905","inT":"1430","sub":"359/772"},{"out":"KE885","in":"KE886","iata":"PVG","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"1050","inT":"1600","sub":"333/787"},{"out":"KE887","in":"KE888","iata":"PVG","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"1110","inT":"1710","sub":"359"},{"out":"KE889","in":"KE890","iata":"PVG","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"1410","inT":"1920","sub":"32Q"},{"out":"KE891","in":"KE892","iata":"PVG","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"1900","inT":"1200","sub":"7M8"},{"out":"KE893","in":"KE894","iata":"PVG","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"2045","inT":"0430","sub":"359"},{"out":"KE901","in":"KE902","iata":"CDG","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"1205","inT":"1720","sub":"773/77W/781"},{"out":"KE903","in":"KE904","iata":"CDG","outDays":"월수금토","inDays":"화목토일","outT":"1005","inT":"1440","sub":"781"},{"out":"KE907","in":"KE908","iata":"LHR","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"1040","inT":"1625","sub":"773/77W"},{"out":"KE909","in":"KE910","iata":"LHR","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"0940","inT":"1510","sub":"781"},{"out":"KE913","in":"KE914","iata":"MAD","outDays":"화목토일","inDays":"월수금일","outT":"1210","inT":"1815","sub":"359"},{"out":"KE915","in":"KE916","iata":"BCN","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"1200","inT":"1700","sub":"359"},{"out":"KE921","in":"KE922","iata":"LIS","outDays":"월수금일","inDays":"월화목토","outT":"1200","inT":"1920","sub":"789"},{"out":"KE925","in":"KE926","iata":"AMS","outDays":"화목토일","inDays":"월수금일","outT":"1210","inT":"1650","sub":"773/77W"},{"out":"KE927","in":"KE928","iata":"MXP","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"1215","inT":"1545","sub":"359"},{"out":"KE931","in":"KE932","iata":"FCO","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"1405","inT":"1725","sub":"359"},{"out":"KE937","in":"KE938","iata":"VIE","outDays":"월수금일","inDays":"월화목토","outT":"1205","inT":"1430","sub":"789"},{"out":"KE945","in":"KE946","iata":"FRA","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"1125","inT":"1530","sub":"773/77W"},{"out":"KE955","in":"KE956","iata":"IST","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"1355","inT":"1355","sub":"772"},{"out":"KE963","in":"KE964","iata":"BUD","outDays":"화목토","inDays":"수금일","outT":"1220","inT":"1410","sub":"789"},{"out":"KE969","in":"KE970","iata":"PRG","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"1050","inT":"1350","sub":"789"},{"out":"KE2001","in":"KE2002","iata":"HKG","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"0810","inT":"1705","sub":"333"},{"out":"KE2003","in":"KE2004","iata":"HKG","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"0900","inT":"1810","sub":"32Q"},{"out":"KE2005","in":"KE2006","iata":"HKG","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"1335","inT":"2245","sub":"32Q"},{"out":"KE2007","in":"KE2008","iata":"HKG","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"1925","inT":"0435","sub":"32Q"},{"out":"KE2011","in":"KE2012","iata":"HKG","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"2000","inT":"0520","sub":"359"},{"out":"KE2015","in":"KE2016","iata":"MFM","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"1040","inT":"1940","sub":"32Q"},{"out":"KE2021","in":"KE2022","iata":"TPE","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"0800","inT":"1440","sub":"772"},{"out":"KE2025","in":"KE2026","iata":"TPE","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"0900","inT":"1550","sub":"748/781"},{"out":"KE2027","in":"KE2028","iata":"TPE","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"1350","inT":"2030","sub":"359"},{"out":"KE2029","in":"KE2030","iata":"TPE","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"1620","inT":"2255","sub":"333/781"},{"out":"KE2031","in":"KE2032","iata":"RMQ","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"1415","inT":"2135","sub":"223"},{"out":"KE2043","in":"KE2044","iata":"UBN","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"0745","inT":"1630","sub":"32Q"},{"out":"KE2045","in":"KE2046","iata":"UBN","outDays":"월토","inDays":"화일","outT":"2020","inT":"0435","sub":""},{"out":"KE2147","in":"KE2148","iata":"OKA","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"0830","inT":"1420","sub":"333"},{"out":"KE2149","in":"KE2150","iata":"OKA","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"1450","inT":"2110","sub":"32Q"},{"out":"KE2155","in":"KE2156","iata":"KMJ","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"1645","inT":"2115","sub":"739"},{"out":"KE2163","in":"KE2164","iata":"KMI","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"0920","inT":"1355","sub":"32Q"},{"out":"KE2167","in":"KE2168","iata":"UKB","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"1155","inT":"1700","sub":"32Q"},{"out":"KE2171","in":"KE2172","iata":"UKB","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"0825","inT":"1305","sub":"32Q"},{"out":"KE2173","in":"KE2174","iata":"UKB","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"1550","inT":"2040","sub":"32Q"},{"out":"KE2177","in":"KE2178","iata":"OIT","outDays":"월수금일","inDays":"월수금일","outT":"0915","inT":"1345","sub":"32Q"},{"out":"KE2179","in":"KE2180","iata":"KOJ","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"1440","inT":"1910","sub":"32Q"},{"out":"KE2183","in":"KE2184","iata":"HIJ","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"1035","inT":"1525","sub":"32Q"},{"out":"KE2185","in":"KE2186","iata":"OKJ","outDays":"화수목토","inDays":"화수목토","outT":"0905","inT":"1340","sub":"7M8"},{"out":"KE2189","in":"KE2190","iata":"KMQ","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"0725","inT":"1225","sub":"223"},{"out":"KE2191","in":"KE2192","iata":"NGS","outDays":"월화목토","inDays":"월화목토","outT":"0800","inT":"1220","sub":"223"},{"out":"KE2193","in":"KE2194","iata":"AOJ","outDays":"화목금토일","inDays":"화목금토일","outT":"1005","inT":"1650","sub":"7M8"},{"out":"KE2195","in":"KE2196","iata":"SDJ","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"0935","inT":"1520","sub":"32Q"},{"out":"KE2197","in":"KE2198","iata":"KIJ","outDays":"월화수목금토일","inDays":"월화수목금토일","outT":"0820","inT":"1405","sub":"7M8"}];
+const KE_WEEK_INFO = {};
+KE_WEEK.forEach(p => {
+  KE_WEEK_INFO[p.out] = { dir: "D", days: p.outDays, t: p.outT, iata: p.iata, sub: p.sub };
+  KE_WEEK_INFO[p.in] = { dir: "A", days: p.inDays, t: p.inT, iata: p.iata, sub: p.sub };
+});
+function keWeekInfo(fid) { return KE_WEEK_INFO[normFid(fid)] || null; }
+/* 2026-12-30: 노선 탭은 인천 출발 기준 — KE 주간 쌍(출발 out ↔ 도착 in)으로 도착 짝편을 검색·보조표기에 쓴다 */
+const KE_PAIR_ARR = {}, KE_PAIR_DEP = {};
+KE_WEEK.forEach(p => {
+  const o = normFid(p.out), i = normFid(p.in);
+  if (o && i) { KE_PAIR_ARR[o] = i; KE_PAIR_DEP[i] = o; }
+});
+/* 외항사(KE 외) 출발 ↔ 도착 짝편 — 인천 출발 카드에 '짝편 도착' 표기·짝편 편명 검색용 (API 실측 2026-12-30) */
+const OTHER_PAIR_ARR = { ZA216: "ZA215", VS209: "VS208" };
+const OTHER_PAIR_DEP = { ZA215: "ZA216", VS208: "VS209" };
+function routePairArrFid(fid) { return KE_PAIR_ARR[normFid(fid)] || OTHER_PAIR_ARR[normFid(fid)] || ""; }
+function routePairDepFid(fid) { return KE_PAIR_DEP[normFid(fid)] || OTHER_PAIR_DEP[normFid(fid)] || ""; }
+/* ───── 운항요일·예정시각 (2026-12-30: 모든 탭 공통) ─────
+   최신값 우선순위: liveData.dow_map[fid] → KE_WEEK 정적 기본값 → 없음.
+   dow_map 형식(백엔드가 갱신하면 앱 재배포 없이 자동 반영):
+     { "KE155": { "days": "화목토", "t": "0900" } }              // 방향이 편명마다 하나일 때
+     { "KE155": { "D": { "days": "화목토", "t": "0900" }, "A": ... } } // 방향별로 나뉠 때도 허용
+   days는 "화목토"·"월,수,금"·"월화수목금토일" 모두 허용, t는 HHMM/HH:MM 모두 허용. */
+const KST_DAYS_ORDER = "월화수목금토일";
+function normDowDays(s) {
+  const raw = String(s || "");
+  if (raw.length >= 7 && raw.indexOf("매일") >= 0) return KST_DAYS_ORDER;
+  let out = "";
+  for (const ch of KST_DAYS_ORDER) { if (raw.indexOf(ch) >= 0 && out.indexOf(ch) < 0) out += ch; }
+  return out;
+}
+function getFlightDowInfo(fid, dir) {
+  const nf = normFid(fid);
+  const st = keWeekInfo(fid);
+  const wantDir = dir || (st ? st.dir : "");
+  let days = "", t = "";
+  const d = (st && st.dir) ? st.dir : (dir || "");
+  try {
+    const dm = (liveData && liveData.dow_map && typeof liveData.dow_map === "object") ? liveData.dow_map : null;
+    if (dm) {
+      const raw = String(fid || "").trim().toUpperCase();
+      const e = dm[nf] || dm[raw] || dm[raw.replace(/^([A-Z]+)0+/, "$1")];
+      if (typeof e === "string") {
+        days = normDowDays(e);
+      } else if (e && typeof e === "object") {
+        let pick = e;
+        if (wantDir && e[wantDir] && typeof e[wantDir] === "object") pick = e[wantDir];
+        else if ((e.D && typeof e.D === "object") || (e.A && typeof e.A === "object")) {
+          pick = (wantDir && e[wantDir]) ? e[wantDir] : (e.D || e.A);
+        }
+        const dv = (pick.days !== undefined) ? pick.days : (pick.dow !== undefined ? pick.dow : pick.day);
+        if (typeof dv === "string" || Array.isArray(dv)) days = normDowDays(Array.isArray(dv) ? dv.join("") : dv);
+        const tv = String((pick.t !== undefined) ? pick.t : (pick.time !== undefined ? pick.time : (pick.sched !== undefined ? pick.sched : ""))).replace(/[^0-9]/g, "");
+        if (/^\d{4}$/.test(tv)) t = tv;
+      }
+    }
+  } catch (e) {}
+  if (!days && st) days = normDowDays(st.days);
+  if (!t && st && /^\d{4}$/.test(st.t || "")) t = st.t;
+  if (!days) return null;
+  return { days: days, t: t, dir: d, iata: (st && st.iata) ? st.iata : "" };
+}
+function dowBadgeHtml(fid, dir) {
+  const info = getFlightDowInfo(fid, dir);
+  if (!info) return "";
+  const txt = routeDaysLabel(info.days);
+  const dTxt = info.dir === "A" ? "도착 " : (info.dir === "D" ? "출발 " : "");
+  return `<span class="badge badge-dow" title="${esc("운항요일 · " + dTxt + txt)}">${esc(txt)}</span>`;
+}
+/* 출도착(노선 묶음 "KE155/156") 카드용 — 방향을 알면 그 방향 다리만, 모르면(즐겨찾기) 다리별로 라벨을 붙여 표시 */
+function getRouteDowBadgesHtml(r, dispFlight, side, dir) {
+  const raw = String(side ? side.flight : (dispFlight || (r && r.flight) || "")).toUpperCase().replace(/\s+/g, "");
+  if (!raw) return "";
+  const parts = raw.split("/").filter(Boolean);
+  const fids = parts.map(s => normFid(/^[A-Z]+/.test(s) ? s : ((raw.match(/^[A-Z]+/) || [""])[0] + s))).filter(Boolean);
+  const seen = {};
+  const out = [];
+  for (const fid of fids) {
+    const info = getFlightDowInfo(fid, dir || "");
+    if (!info) continue;
+    if (dir && info.dir && info.dir !== dir) continue;
+    const txt = routeDaysLabel(info.days);
+    const label = (!dir && fids.length > 1) ? (info.dir === "A" ? "도착 " : (info.dir === "D" ? "출발 " : "")) : "";
+    const key = label + txt;
+    if (seen[key]) continue;
+    seen[key] = 1;
+    out.push(`<span class="badge badge-dow" title="${esc("운항요일 · " + (info.dir === "A" ? "도착 " : info.dir === "D" ? "출발 " : "") + txt)}">${esc(label + txt)}</span>`);
+  }
+  return out.join("");
+}
+const KE_AIRPORT_BY_IATA = {};
+ROUTE_MASTER.forEach(rt => { if (rt.prefix === "KE" && !KE_AIRPORT_BY_IATA[rt.iata]) KE_AIRPORT_BY_IATA[rt.iata] = rt; });
+/* 노선표 편명을 각각 독립 카드로 펼친 목록 — 노선표순(default) = ROUTE_MASTER 순 · flights 배열 순
+   2026-12-30: 노선 탭은 인천 출발 기준 — KE 도착(복편, dir==="A") 독립 카드는 제외하고 출발 카드에만 짝편 도착 편명(pairFid)을 붙인다. */
+const ROUTE_CARDS = [];
+ROUTE_MASTER.forEach((rt, ri) => {
+  if (rt.prefix === "KE" && rt.dir === "A") return;
+  (rt.flights || []).forEach((fid, fi) => {
+    ROUTE_CARDS.push({ rt: rt, fid: fid, ri: ri, fi: fi, idx: ROUTE_CARDS.length, pairFid: routePairArrFid(fid) });
+  });
+});
+const FAV_PREFIX = "fav:";
+const NOTE_PREFIX = "note:";
+const WATCH_PREFIX = "watch:";
+const NOTIFIED_PREFIX = "notified:";
+const FLIGHT_DUR = {"김포|HND": "약 2시간 10분", "김포|KIX": "약 1시간 50분", "김포|PEK": "약 2시간 15분", "김포|SHA": "약 2시간 5분", "부산|DAD": "약 4시간 50분", "부산|NGO": "약 1시간 35분", "부산|NRT": "약 2시간 10분", "부산|PEK": "약 2시간 20분", "부산|PVG": "약 1시간 55분", "부산|TAO": "약 1시간 45분", "부산|TPE": "약 2시간 35분", "제주|NRT": "약 2시간 45분", "제주|PEK": "약 2시간 40분", "인천|ATL": "출발 약 13시간 30분 · 귀국 약 15시간 25분", "인천|BOS": "출발 약 13시간 15분 · 귀국 약 15시간 10분", "인천|DFW": "출발 약 12시간 40분 · 귀국 약 14시간 30분", "인천|HNL": "출발 약 8시간 15분 · 귀국 약 10시간 15분", "인천|IAD": "출발 약 13시간 25분 · 귀국 약 15시간 20분", "인천|JFK": "출발 약 13시간 55분 · 귀국 약 15시간 30분", "인천|LAS": "출발 약 11시간 20분 · 귀국 약 12시간 55분", "인천|LAX": "출발 약 11시간 10분 · 귀국 약 13시간 10분", "인천|ORD": "출발 약 12시간 40분 · 귀국 약 14시간 20분", "인천|SEA": "출발 약 10시간 0분 · 귀국 약 11시간 45분", "인천|SFO": "출발 약 10시간 30분 · 귀국 약 12시간 25분", "인천|YVR": "출발 약 9시간 45분 · 귀국 약 11시간 30분", "인천|YYZ": "출발 약 13시간 0분 · 귀국 약 14시간 50분", "인천|AMS": "출발 약 13시간 40분 · 귀국 약 11시간 55분", "인천|BCN": "출발 약 14시간 5분 · 귀국 약 12시간 15분", "인천|BUD": "출발 약 13시간 0분 · 귀국 약 11시간 15분", "인천|CDG": "출발 약 14시간 15분 · 귀국 약 12시간 10분", "인천|FCO": "출발 약 13시간 45분 · 귀국 약 11시간 50분", "인천|FRA": "출발 약 13시간 30분 · 귀국 약 11시간 45분", "인천|IST": "출발 약 12시간 10분 · 귀국 약 10시간 15분", "인천|LHR": "출발 약 14시간 25분 · 귀국 약 12시간 15분", "인천|LIS": "출발 약 15시간 15분 · 귀국 약 13시간 25분", "인천|MAD": "출발 약 14시간 30분 · 귀국 약 12시간 40분", "인천|MXP": "출발 약 13시간 40분 · 귀국 약 11시간 50분", "인천|PRG": "출발 약 13시간 10분 · 귀국 약 11시간 20분", "인천|VIE": "출발 약 13시간 15분 · 귀국 약 11시간 25분", "인천|ZRH": "출발 약 13시간 45분 · 귀국 약 11시간 50분", "인천|AKL": "출발 약 11시간 20분 · 귀국 약 12시간 5분", "인천|BNE": "출발 약 9시간 40분 · 귀국 약 10시간 15분", "인천|GUM": "약 4시간 25분", "인천|MEL": "출발 약 10시간 35분 · 귀국 약 10시간 55분", "인천|SYD": "출발 약 10시간 15분 · 귀국 약 10시간 45분", "인천|BKK": "출발 약 5시간 50분 · 귀국 약 5시간 15분", "인천|CEB": "약 4시간 35분", "인천|CGK": "출발 약 7시간 10분 · 귀국 약 6시간 50분", "인천|CNX": "출발 약 5시간 55분 · 귀국 약 5시간 10분", "인천|CRK": "약 4시간 10분", "인천|CXR": "출발 약 5시간 15분 · 귀국 약 4시간 40분", "인천|DAD": "출발 약 4시간 55분 · 귀국 약 4시간 25분", "인천|DEL": "출발 약 8시간 15분 · 귀국 약 6시간 55분", "인천|DPS": "약 7시간 15분", "인천|HAN": "출발 약 4시간 40분 · 귀국 약 4시간 5분", "인천|HKT": "출발 약 6시간 40분 · 귀국 약 6시간 0분", "인천|KTI": "출발 약 5시간 35분 · 귀국 약 5시간 0분", "인천|KTM": "출발 약 7시간 20분 · 귀국 약 6시간 0분", "인천|KUL": "출발 약 6시간 35분 · 귀국 약 6시간 10분", "인천|MNL": "약 4시간 15분", "인천|PQC": "출발 약 5시간 50분 · 귀국 약 5시간 15분", "인천|RGN": "출발 약 6시간 20분 · 귀국 약 5시간 25분", "인천|SGN": "출발 약 5시간 30분 · 귀국 약 5시간 0분", "인천|SIN": "출발 약 6시간 35분 · 귀국 약 6시간 15분", "인천|AOJ": "약 2시간 20분", "인천|CTS": "약 2시간 45분", "인천|FUK": "약 1시간 25분", "인천|HIJ": "약 1시간 40분", "인천|HND": "약 2시간 15분", "인천|KIJ": "약 2시간 5분", "인천|KIX": "약 1시간 50분", "인천|KKJ": "약 1시간 20분", "인천|KMI": "약 1시간 35분", "인천|KMJ": "약 1시간 30분", "인천|KMQ": "약 1시간 55분", "인천|KOJ": "약 1시간 40분", "인천|NGO": "약 1시간 55분", "인천|NGS": "약 1시간 25분", "인천|NRT": "약 2시간 25분", "인천|OIT": "약 1시간 30분", "인천|OKA": "약 2시간 25분", "인천|OKJ": "약 1시간 45분", "인천|SDJ": "약 2시간 20분", "인천|UKB": "약 1시간 50분", "인천|CAN": "출발 약 3시간 55분 · 귀국 약 3시간 25분", "인천|CGO": "약 2시간 25분", "인천|CGQ": "약 2시간 0분", "인천|CKG": "출발 약 4시간 0분 · 귀국 약 3시간 25분", "인천|CSX": "출발 약 3시간 30분 · 귀국 약 3시간 0분", "인천|DLC": "약 1시간 20분", "인천|DYG": "출발 약 3시간 35분 · 귀국 약 3시간 5분", "인천|FOC": "출발 약 2시간 50분 · 귀국 약 2시간 25분", "인천|HFE": "약 2시간 25분", "인천|HGH": "약 2시간 25분", "인천|HKG": "출발 약 3시간 50분 · 귀국 약 3시간 20분", "인천|HRB": "약 2시간 15분", "인천|KMG": "출발 약 4시간 40분 · 귀국 약 4시간 0분", "인천|MFM": "출발 약 3시간 55분 · 귀국 약 3시간 25분", "인천|NKG": "약 2시간 20분", "인천|PEK": "약 2시간 15분", "인천|PVG": "약 2시간 5분", "인천|RMQ": "약 2시간 45분", "인천|SHE": "약 1시간 45분", "인천|SZX": "출발 약 3시간 55분 · 귀국 약 3시간 25분", "인천|TAO": "약 1시간 30분", "인천|TFU": "출발 약 4시간 10분 · 귀국 약 3시간 35분", "인천|TPE": "약 2시간 40분", "인천|TSN": "약 2시간 0분", "인천|WUH": "약 3시간 0분", "인천|XIY": "출발 약 3시간 35분 · 귀국 약 3시간 5분", "인천|XMN": "출발 약 3시간 15분 · 귀국 약 2시간 45분", "인천|YNJ": "약 1시간 40분", "인천|YNZ": "약 2시간 0분", "인천|ALA": "출발 약 6시간 35분 · 귀국 약 5시간 40분", "인천|TAS": "출발 약 7시간 15분 · 귀국 약 6시간 10분", "인천|UBN": "출발 약 3시간 50분 · 귀국 약 3시간 15분", "인천|PKX": "약 2시간 15분", "인천|MTY": "출발 약 13시간 30분 · 귀국 약 15시간 20분", "인천|MEX": "출발 약 14시간 10분 · 귀국 약 16시간 30분", "인천|TAK": "약 1시간 40분", "인천|YGJ": "약 1시간 25분", "인천|CMB": "출발 약 8시간 20분 · 귀국 약 7시간 40분", "인천|HAK": "출발 약 4시간 20분 · 귀국 약 3시간 50분", "인천|AUH": "출발 약 9시간 40분 · 귀국 약 8시간 30분", "인천|URC": "출발 약 8시간 50분 · 귀국 약 7시간 25분"};
+const LIVE_KEY = "live_icn";
+const OTHER_AIRLINES = {
+  CZ: { name: "중국남방항공", short: "중국남방항공 CZ", cls: "badge-cz" },
+  AM: { name: "아에로멕시코", short: "아에로멕시코 AM", cls: "badge-am" },
+  BX: { name: "에어부산", short: "에어부산 BX", cls: "badge-bx" },
+  RS: { name: "에어서울", short: "에어서울 RS", cls: "badge-rs" },
+  AI: { name: "에어인디아", short: "에어인디아 AI", cls: "badge-ai" },
+  UL: { name: "스리랑카항공", short: "스리랑카항공 UL", cls: "badge-ul" },
+  HU: { name: "하이난항공", short: "하이난항공 HU", cls: "badge-hu" },
+  EY: { name: "에티하드항공", short: "에티하드항공 EY", cls: "badge-ey" },
+  ZA: { name: "스카이 앙코르항공", short: "스카이 앙코르 ZA", cls: "badge-za" },
+  VS: { name: "버진 애틀랜틱", short: "버진 애틀랜틱 VS", cls: "badge-vs" }
+};
+const REGION_BY_IATA = {
+  MEX: "미주", MTY: "미주",
+  NRT: "일본", HND: "일본", KIX: "일본", FUK: "일본", TAK: "일본", YGJ: "일본",
+  CAN: "중국·중화권", SZX: "중국·중화권", PVG: "중국·중화권", PKX: "중국·중화권",
+  CGO: "중국·중화권", DLC: "중국·중화권", CGQ: "중국·중화권", HRB: "중국·중화권",
+  SHE: "중국·중화권", WUH: "중국·중화권", YNJ: "중국·중화권", HKG: "중국·중화권", HAK: "중국·중화권", AUH: "중동",
+  CXR: "동남아", DAD: "동남아", CNX: "동남아", KTI: "동남아",
+  DEL: "서남아", CMB: "서남아",
+  LHR: "유럽", CDG: "유럽", FRA: "유럽", AMS: "유럽", FCO: "유럽", MXP: "유럽", MAD: "유럽", BCN: "유럽", IST: "유럽"
+};
+
+function getOtherAirlineRoutes() {
+  if (!liveData || !liveData.flights) return [];
+  const list = [];
+  for (const it of Object.values(liveData.flights)) {
+    const pfx = String(it.f || "").slice(0, 2).toUpperCase();
+    const meta = OTHER_AIRLINES[pfx];
+    if (!meta) continue;
+    const mNum = String(it.f || "").match(/(\d+)$/);
+    const num = mNum ? mNum[1].replace(/^0+/, "") || "0" : "";
+    const dirLabel = it.d === "A" ? "인천 도착" : "인천 출발";
+    list.push({
+      id: "ICN-" + it.f,
+      airline: pfx,
+      airlineName: meta.name,
+      kind: pfx,
+      region: REGION_BY_IATA[it.ap] || "기타",
+      section: meta.name + " · " + dirLabel,
+      origin: "인천",
+      dest: (it.nm || it.ap || "").replace(/\s+\/\s+/, "/"),
+      iata: it.ap || "",
+      flight: it.f,
+      oldFlight: "",
+      note: "",
+      nums: num ? [num, mNum[1]] : [],
+      _live: [it]
+    });
+  }
+  list.sort((a, b) => {
+    const sa = (a._live[0].s || "9999");
+    const sb = (b._live[0].s || "9999");
+    return sa.localeCompare(sb) || a.flight.localeCompare(b.flight);
+  });
+  return list;
+}
+
+function getAllRoutes() {
+  return ROUTES.concat(getOtherAirlineRoutes());
+}
+
+let liveData = null;
+try {
+  const raw = localStorage.getItem(LIVE_KEY);
+  if (raw) liveData = JSON.parse(raw);
+} catch (e) {
+  liveData = null;
+}
+
+// adsb.lol 지상 GPS 추정 데이터 — 메모리에만 저장(localStorage 무쓰기). 공식 liveData.flights[fid].r 는 건드리지 않는다.
+let adsbGroundData = null;
+let adsbGroundSig = "";
+
+function normFid(fid) {
+  const m = String(fid || "").trim().toUpperCase().match(/^([A-Z]+)0*(\d+)$/);
+  return m ? m[1] + m[2] : String(fid || "").trim().toUpperCase();
+}
+
+function fmtTime(hhmm) {
+  const s = String(hhmm || "").trim();
+  if (/^\d{4}$/.test(s)) return s.slice(0, 2) + ":" + s.slice(2, 4);
+  return s || "-";
+}
+
+function parseSpecificFlightQuery(rawQ) {
+  const s = String(rawQ || "").trim().toLowerCase().replace(/[\s-]/g, "");
+  if (!s) return null;
+  const m = s.match(/^(ke|oz|cz|am|bx|rs|ai|ul|hu|ey|za|vs)?0*(\d{1,4})$/);
+  if (!m) return null;
+  return { prefix: m[1] || "", num: m[2] };
+}
+
+function splitFlightPair(pairStr) {
+  const m = String(pairStr || "").trim().match(/^([A-Z]+)(\d+)(?:\/(\d+))?$/i);
+  if (!m) return [];
+  const pfx = m[1].toUpperCase();
+  const list = [pfx + m[2]];
+  if (m[3]) list.push(pfx + m[3]);
+  return list;
+}
+
+/* ───── 구 OZ 편명 매핑 (2026-12-30) ─────
+   도착·출발 카드의 old-route 표시(r.oldFlight, 예: KE701/702 ↔ OZ102/101)와 같은 ROUTES 데이터를 그대로 재사용한다.
+   왕복 짝편 순서대로 1:1 대응: KE701→OZ102(출발), KE702→OZ101(도착). 매핑이 없는 편명은 "". */
+let _oldOzByFidCache = null;
+function oldOzFidMap() {
+  if (_oldOzByFidCache) return _oldOzByFidCache;
+  const map = Object.create(null);
+  const list = (typeof ROUTES !== "undefined" && Array.isArray(ROUTES)) ? ROUTES : [];
+  for (let i = 0; i < list.length; i++) {
+    const r = list[i];
+    if (!r || !r.flight || !r.oldFlight) continue;
+    const newLegs = splitFlightPair(r.flight);
+    const oldLegs = splitFlightPair(r.oldFlight);
+    if (!newLegs.length || newLegs.length !== oldLegs.length) continue;
+    for (let j = 0; j < newLegs.length; j++) {
+      const nf = normFid(newLegs[j]);
+      const of = normFid(oldLegs[j]);
+      if (nf && of && !map[nf]) map[nf] = of;
+    }
+  }
+  _oldOzByFidCache = map;
+  return map;
+}
+function oldOzFidFor(fid) {
+  const nf = normFid(fid);
+  return nf ? (oldOzFidMap()[nf] || "") : "";
+}
+/* '구 OZ102' 한 줄 태그 — 도착·출발 카드 .old-route와 같은 노란 계열(var(--oz-*)) */
+function oldOzTagHtml(fid) {
+  const o = oldOzFidFor(fid);
+  if (!o) return "";
+  const label = fmtFid4(o);
+  return `<span class="old-oz-tag" title="구 아시아나 편명 ${esc(label)}">구 ${esc(label)}</span>`;
+}
+
+function getSpecificSide(r, spec) {
+  // Returns { flight, oldFlight, fid } if spec matches one exact leg of a paired route, else null
+  if (!spec) return null;
+  const newLegs = splitFlightPair(r.flight);
+  const oldLegs = splitFlightPair(r.oldFlight);
+  const matchLeg = (leg) => {
+    const m = String(leg).match(/^([A-Z]+)0*(\d+)$/i);
+    if (!m) return false;
+    const lp = m[1].toLowerCase();
+    const ln = m[2];
+    if (ln !== spec.num) return false;
+    if (spec.prefix && lp !== spec.prefix) return false;
+    return true;
+  };
+  if (newLegs.length === 2) {
+    if (spec.prefix !== "oz") {
+      if (matchLeg(newLegs[0])) return { flight: newLegs[0], oldFlight: oldLegs[0] || "", fid: normFid(newLegs[0]) };
+      if (matchLeg(newLegs[1])) return { flight: newLegs[1], oldFlight: oldLegs[1] || "", fid: normFid(newLegs[1]) };
+    }
+    if (oldLegs.length === 2) {
+      if (matchLeg(oldLegs[0])) return { flight: newLegs[0], oldFlight: oldLegs[0], fid: normFid(newLegs[0]) };
+      if (matchLeg(oldLegs[1])) return { flight: newLegs[1], oldFlight: oldLegs[1], fid: normFid(newLegs[1]) };
+    }
+  }
+  return null;
+}
+
+function getLiveForRoute(r, spec) {
+  let out = [];
+  if (r._live) {
+    out = r._live.slice();
+  } else if (liveData && liveData.flights && r.origin === "인천") {
+    const m = String(r.flight || "").match(/^([A-Z]+)(\d+)(?:\/(\d+))?$/);
+    if (m) {
+      const f1 = normFid(m[1] + m[2]);
+      if (liveData.flights[f1]) out.push(liveData.flights[f1]);
+      if (m[3]) {
+        const f2 = normFid(m[1] + m[3]);
+        if (f2 !== f1 && liveData.flights[f2]) out.push(liveData.flights[f2]);
+      }
+    }
+  }
+  const side = spec ? getSpecificSide(r, spec) : null;
+  if (side) {
+    out = out.filter(it => normFid(it.f) === side.fid);
+  }
+  out.sort((a, b) => (a.d === b.d ? (a.s || "").localeCompare(b.s || "") : a.d === "A" ? -1 : 1));
+  return out;
+}
+
+function updateWeatherBar() {
+  const wb = document.getElementById("weatherBar");
+  const wt = document.getElementById("weatherBarText");
+  const wa = document.getElementById("weatherAttrLink");
+  if (!wb || !wt) return;
+  const w = liveData && liveData.weather;
+  if (!w || !w.cond_ko) {
+    wb.classList.remove("show", "warn");
+    return;
+  }
+  const isSnow = /Snow|Sleet|Flurr|Freezing/i.test(String(w.cond || ""));
+  const isWind = Number(w.wind_kmh || 0) >= 28 || Number(w.max_wind || 0) >= 32;
+  const isWarn = isSnow || isWind;
+  // 영종구 날씨 위젯(live_yj_wx)이 있으면 평상시 인천공항 한 줄 날씨는 숨겨 중복을 없앤다(눈·강풍 경고만 유지)
+  let hasYjWx = false;
+  try { hasYjWx = !!(yjWxData && yjWxData.d && yjWxData.d.length && yjWxData.now); } catch (e0) { hasYjWx = false; }
+  if (!isWarn && hasYjWx) {
+    wb.classList.remove("show", "warn");
+    return;
+  }
+  wb.classList.add("show");
+  wb.classList.toggle("warn", isWarn);
+  const icon = isSnow ? "❄️ " : isWind ? "💨 " : "🌡️ ";
+  const parts = [`인천공항 ${w.cond_ko} ${w.temp_c}°C (체감 ${w.feels_c}°C)`];
+  if (w.wind_kmh != null) parts.push(`바람 ${w.wind_kmh}km/h`);
+  if (isSnow && w.snow_until) parts.push(`${w.snow_until}까지 눈 예보`);
+  else if (isWind && Number(w.max_wind || 0) >= 30) parts.push(`최대 ${w.max_wind}km/h 강풍 주의`);
+  wt.textContent = icon + parts.join(" · ");
+  if (wa && w.attr_url) wa.setAttribute("href", w.attr_url);
+}
+
+function updateLiveBar() {
+  updateWeatherBar();
+  const bar = document.getElementById("liveBar");
+  const txt = document.getElementById("liveBarText");
+  if (!liveData || !liveData.flights) {
+    bar.classList.add("offline");
+    txt.textContent = "실시간 정보 대기 중 · 갱신 요청으로 불러올 수 있어요";
+    updateFilterOptionLabels();
+    return;
+  }
+  bar.classList.remove("offline");
+  const upParts = String(liveData.updated_at || "").split(" ");
+  const upText = upParts.length >= 2 ? `${fmtDayKo(upParts[0])} ${upParts.slice(1).join(" ")}` : fmtDayKo(liveData.updated_at);
+  txt.textContent = `인천공항 실시간 · ${upText} 기준 (도착 ${liveData.arr_count} · 출발 ${liveData.dep_count})`;
+  updateFilterOptionLabels();
+}
+
+function findAcByReg(regStr) {
+  const m = String(regStr || "").toUpperCase().match(/(\d{4})$/);
+  if (!m || typeof AC_CONFIG === "undefined") return null;
+  const target = m[1];
+  for (const item of AC_CONFIG) {
+    const toks = expandRegTokens(item.reg);
+    if (toks.includes(target)) return item;
+  }
+  return null;
+}
+
+const GGK_HAGI_SET = new Set([
+  // GGK KE 담당 노선 (NO 1-53: 유럽 · 중국 · 대만 · 홍콩 · 몽골, 왕복 106편)
+  "KE925","KE926","KE963","KE964","KE901","KE902","KE931","KE932","KE945","KE946",
+  "KE955","KE956","KE907","KE908","KE921","KE922","KE913","KE914","KE927","KE928",
+  "KE969","KE970","KE937","KE938","KE917","KE918","KE867","KE868","KE133","KE134",
+  "KE145","KE146","KE873","KE874","KE875","KE876","KE163","KE164","KE127","KE128",
+  "KE155","KE156","KE107","KE108","KE161","KE162","KE2015","KE2016","KE101","KE102",
+  "KE851","KE852","KE855","KE856","KE863","KE864","KE881","KE882","KE887","KE888",
+  "KE891","KE892","KE831","KE832","KE833","KE834","KE835","KE836","KE841","KE842",
+  "KE843","KE844","KE803","KE804","KE805","KE806","KE159","KE160","KE165","KE166",
+  "KE137","KE138","KE141","KE142","KE125","KE126","KE115","KE116","KE2031","KE2032",
+  "KE2025","KE2026","KE2029","KE2030","KE2001","KE2002","KE2005","KE2006","KE2011","KE2012",
+  "KE2041","KE2042","KE2043","KE2044","KE2045","KE2046",
+  // 추가 지정 GGK 하기 짝편 — 옌청 KE121/122(YNZ), 창춘 KE189/190(CGQ), 델리 KE497/498(DEL), 카트만두 KE695/696(KTM)
+  // (2026-12-30: KE121/122=옌청(YNZ)·KE189/190=창춘(CGQ) 주석 정정 · FAS FLIGHT 등록과 일치하도록 KTM KE695/696 추가)
+  "KE121","KE122","KE189","KE190","KE497","KE498","KE695","KE696"
+]);
+
+const GGK_AIRPORTS = new Set([
+  // 유럽
+  "AMS","BUD","CDG","FCO","FRA","IST","LHR","LIS","MAD","MXP","PRG","VIE","ZRH","BCN",
+  // 중국 (본토 · 마카오)
+  "CAN","CGO","CSX","DLC","DYG","FOC","HFE","HGH","KMG","MFM","NKG","PEK","PVG","PKX",
+  "SHE","SZX","TAO","TSN","WUH","XIY","XMN","YNJ","CKG","HRB","TFU","WEH","YNT","NGB","TXN","SYX",
+  // 대만 · 홍콩 · 몽골
+  "RMQ","TPE","KHH","HKG","UBN",
+  // 2026-12-30 FAS 일치: 카트만두(KTM) KE695/696
+  "KTM"
+]);
+const GGK_REGIONS = new Set(["유럽", "중국", "대만", "홍콩", "몽골"]);
+// 지역 기준 예외: 무조건 KE 하기로 표시할 편명
+// 2026-12-30: FAS FLIGHT 등록과 일치 — KE901/KE902(CDG)·KE907/KE908(LHR)는 GGK 하기로 변경(강제 KE 지정 해제, Set 비움)
+const FORCE_KE_HAGI_SET = new Set([]);
+
+function normKeFid(fid) {
+  const m = String(fid || "").trim().toUpperCase().match(/^KE0*(\d+)$/);
+  return m ? ("KE" + m[1]) : "";
+}
+function fmtFid4(fid) {
+  const s = String(fid || "").trim().toUpperCase();
+  const m = s.match(/^([A-Z]{2})0*(\d+)([A-Z]*)$/);
+  return m ? (m[1] + m[2].padStart(3, "0") + m[3]) : s;
+}
+function fmtRouteFid4(str) {
+  return String(str || "")
+    .replace(/\b([A-Z]{2})0*(\d+)\b/g, (_, p, n) => p + n.padStart(3, "0"))
+    .replace(/(^|[\s/·-])0*(\d{1,2})(?=$|[\s/·-])/g, (_, sep, n) => sep + n.padStart(3, "0"));
+}
+
+function isGgkFlight(fid, ap, region) {
+  const nf = normKeFid(fid);
+  if (!nf) return false;
+  if (FORCE_KE_HAGI_SET.has(nf)) return false;
+  if (GGK_HAGI_SET.has(nf)) return true;
+  if (ap && GGK_AIRPORTS.has(String(ap).trim().toUpperCase())) return true;
+  if (region && GGK_REGIONS.has(String(region).trim())) return true;
+  if (liveData && liveData.flights && liveData.flights[nf]) {
+    const lap = String(liveData.flights[nf].ap || "").trim().toUpperCase();
+    if (lap && GGK_AIRPORTS.has(lap)) return true;
+  }
+  return false;
+}
+
+function getHagiBadgeHtml(fid, prefix, ap, region) {
+  const nf = normKeFid(fid);
+  if (!nf) return "";
+  const isGgk = isGgkFlight(nf, ap, region);
+  const cls = isGgk ? "badge-hagi-ggk" : "badge-hagi-ke";
+  const txt = isGgk ? "GGK 하기" : "KE 하기";
+  return `<span class="badge ${cls}">${prefix ? esc(prefix) + " " : ""}${txt}</span>`;
+}
+
+function getArrFidCls(fid, isArr, ap, region) {
+  if (!isArr) return "";
+  const nf = normKeFid(fid);
+  if (!nf) return "";
+  return isGgkFlight(nf, ap, region) ? "arr-fid-ggk" : "arr-fid-ke";
+}
+
+function getArrCardCls(fid, isArr, ap, region) {
+  if (!isArr) return "";
+  const nf = normKeFid(fid);
+  if (!nf) return "";
+  return isGgkFlight(nf, ap, region) ? "arr-card-ggk" : "arr-card-ke";
+}
+
+function getCardHagiRowHtml(r, dispFlight, side) {
+  if (OTHER_AIRLINES[r.kind]) return "";
+  if (side && side.flight) {
+    const b = getHagiBadgeHtml(side.flight, "", r.iata, r.region);
+    return b ? `<div class="hagi-row">${b}</div>` : "";
+  }
+  const nums = String(dispFlight || "").match(/\d+/g) || [];
+  if (!nums.length) return "";
+  const fids = nums.map(n => "KE" + Number(n));
+  const states = fids.map(f => isGgkFlight(f, r.iata, r.region));
+  if (fids.length === 1 || states.every(s => s === states[0])) {
+    return `<div class="hagi-row">${getHagiBadgeHtml(fids[0], "", r.iata, r.region)}</div>`;
+  }
+  return `<div class="hagi-row">${fids.map(f => getHagiBadgeHtml(f, f, r.iata, r.region)).join("")}</div>`;
+}
+
+function fmtDayKo(s) {
+  const m = String(s || "").trim().match(/^(\d{1,2})\/(\d{1,2})$/);
+  return m ? `${Number(m[1])}월 ${Number(m[2])}일` : String(s || "").trim();
+}
+
+function fmtDayMd(s) {
+  const m = String(s || "").trim().match(/^(\d{1,2})\/(\d{1,2})$/);
+  return m ? `${Number(m[1])}/${Number(m[2])}` : String(s || "").trim();
+}
+
+function diffMinWrap(a, b) {
+  let d = a - b;
+  while (d > 720) d -= 1440;
+  while (d < -720) d += 1440;
+  return d;
+}
+
+
+/* ───── 별표(즐겨찾기) 편 오늘 변경 빨간 점 (2026-12-30) ─────
+   localStorage fav:<노선 id> = "1" (기존 키 그대로, 읽기만 한다) 중 오늘 liveData.changes에 바뀐 편이 있으면
+   헤더 '🔔 변경'·'알림·별' 탭·해당 카드 ★ 옆에 빨간 점을 띄운다.
+   #chgModal을 열어 확인한 시점의 최신 변경 시각은 sessionStorage(ke_chg_fav_seen)에만 기억한다. */
+const CHG_FAV_SEEN_KEY = "ke_chg_fav_seen";
+let favChgCache = null;
+let favChgCacheKey = "";
+function chgFavSeenGet() {
+  try {
+    const raw = sessionStorage.getItem(CHG_FAV_SEEN_KEY);
+    if (!raw) return null;
+    const o = JSON.parse(raw);
+    if (o && o.d === todayKST() && typeof o.at === "string") return o;
+  } catch (e) {}
+  return null;
+}
+function chgFavSeenMark() {
+  const all = getChanges();
+  let latest = "";
+  for (let i = 0; i < all.length; i++) {
+    const at = String((all[i] && all[i].at) || "");
+    if (/^\d{2}:\d{2}$/.test(at) && at > latest) latest = at;
+  }
+  if (!latest) return;
+  const cur = chgFavSeenGet();
+  if (cur && cur.at >= latest) return;
+  try { sessionStorage.setItem(CHG_FAV_SEEN_KEY, JSON.stringify({ d: todayKST(), at: latest })); } catch (e) {}
+  favChgCacheKey = "";
+}
+function getRouteFavFids(r) {
+  const out = [];
+  const add = f => { const nf = normFid(f); if (nf && out.indexOf(nf) < 0) out.push(nf); };
+  if (!r) return out;
+  if (Array.isArray(r._live)) { for (const x of r._live) if (x) add(x.f); }
+  if (r.flight) { for (const f of splitFlightPair(r.flight)) add(f); }
+  return out;
+}
+function getFavChangeState() {
+  const changes = getChanges();
+  const seen = chgFavSeenGet();
+  const seenAt = seen ? seen.at : "";
+  let lsLen = 0;
+  try { lsLen = localStorage.length; } catch (e) { lsLen = 0; }
+  const ck = changes.length + "|" + (changes.length ? String(changes[0].at || "") + String(changes[0].f || "") + String(changes[0].k || "") + "|" + String(changes[changes.length - 1].at || "") : "") + "|" + seenAt + "|" + lsLen;
+  if (favChgCache && favChgCacheKey === ck) return favChgCache;
+  const chgFids = {};
+  for (let i = 0; i < changes.length; i++) {
+    const c = changes[i];
+    if (!c) continue;
+    const at = String(c.at || "");
+    if (seenAt && /^\d{2}:\d{2}$/.test(at) && at <= seenAt) continue;
+    const nf = normFid(c.f);
+    if (nf) chgFids[nf] = 1;
+  }
+  const routes = {};
+  const fids = {};
+  const favIds = [];
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.indexOf(FAV_PREFIX) === 0 && localStorage.getItem(k) === "1") favIds.push(k.slice(FAV_PREFIX.length));
+    }
+  } catch (e) {}
+  if (favIds.length && Object.keys(chgFids).length) {
+    const byId = {};
+    for (const r of getAllRoutes()) { if (r && r.id) byId[r.id] = r; }
+    for (const id of favIds) {
+      const r = byId[id];
+      if (!r) continue;
+      let hit = false;
+      for (const nf of getRouteFavFids(r)) { if (chgFids[nf]) { fids[nf] = 1; hit = true; } }
+      if (hit) routes[id] = 1;
+    }
+  }
+  favChgCache = { routes: routes, fids: fids, count: Object.keys(routes).length };
+  favChgCacheKey = ck;
+  return favChgCache;
+}
+function updateFavChangeDots() {
+  const st = getFavChangeState();
+  const on = st.count > 0;
+  const btnDot = document.getElementById("chgFavDot");
+  if (btnDot) { btnDot.style.display = on ? "" : "none"; if (on) btnDot.removeAttribute("hidden"); else btnDot.setAttribute("hidden", ""); }
+  const tabDot = document.getElementById("tabWatchChgDot");
+  if (tabDot) { tabDot.style.display = on ? "" : "none"; if (on) tabDot.removeAttribute("hidden"); else tabDot.setAttribute("hidden", ""); }
+  const btn = document.getElementById("chgOpenBtn");
+  if (btn) btn.classList.toggle("has-fav-chg", on);
+  const tab = document.getElementById("tabWatch");
+  if (tab) tab.classList.toggle("has-fav-chg", on);
+  return st;
+}
+
+function isArrSettledDone(it) {
+  const st = String((it && it.r) || "");
+  if (/결항|회항/.test(st)) return true;
+  if (!/도착|착륙/.test(st)) return false;
+  const raw = (it.e && /^\d{4}$/.test(it.e)) ? it.e : (it.s && /^\d{4}$/.test(it.s) ? it.s : "");
+  if (!raw) return true;
+  const arrMin = Number(raw.slice(0, 2)) * 60 + Number(raw.slice(2));
+  const diff = diffMinWrap(nowKSTMinutes(), arrMin);
+  return diff >= 15;
+}
+
+const BASSINET_BY_TYPE = {
+  // 공식 기종별 BSCT 운영 Type (29종 전체 일치 · B/BL 핀호환 가능, B/L이 약 5cm 큼)
+  "3QP": "A", "33R": "A", "33Q": "A", "33E": "A", "781": "A", "22Q": "A",
+  "3QR": "B·B/L", "3QQ": "B·B/L", "31P": "B·B/L", "7MR": "B·B/L", "73T": "B·B/L", "7JQ": "B·B/L",
+  "739": "B·B/L", "33T": "B·B/L", "33U": "B·B/L", "78P": "B·B/L", "77W": "B·B/L", "77I": "B·B/L",
+  "74I": "B·B/L", "77P": "B·B/L", "77Q": "B·B/L", "77K": "B·B/L", "38S": "B·B/L",
+  "359": "PR:C·EY:A",
+  "72T": "PR:C·EY:B·B/L", "72Q": "PR:C·EY:B·B/L", "72R": "PR:C·EY:B·B/L", "7LP": "PR:C·EY:B·B/L",
+  "38I": "PR:C·EY:B·B/L",
+};
+const BASSINET_BY_SUB = {
+  "789": "B·B/L", "78P": "B·B/L", "781": "A", "78X": "A", "359": "PR:C·EY:A",
+  "748": "B·B/L", "74H": "B·B/L", "773": "B·B/L", "77W": "B·B/L", "77K": "B·B/L",
+  "7M8": "B·B/L", "739": "B·B/L", "738": "B·B/L", "321": "B·B/L", "223": "A",
+};
+function getBassinetPill(it, acMatch) {
+  if (!it) return "";
+  if (!String(it.f || "").toUpperCase().startsWith("KE")) return "";
+  const ac = acMatch !== undefined ? acMatch : (it.reg ? findAcByReg(it.reg) : null);
+  let bt = ac && ac.type ? BASSINET_BY_TYPE[String(ac.type).toUpperCase()] : "";
+  if (!bt && it.sub) {
+    bt = BASSINET_BY_SUB[String(it.sub).toUpperCase().slice(0, 3)] || "";
+  }
+  return bt ? `<span class="badge badge-bassinet">배시넷 ${esc(bt)}</span>` : "";
+}
+
+const KE_WANGTAP_FIDS = new Set([
+  "KE127", "KE133", "KE155", "KE159", "KE805",
+  "KE831", "KE833", "KE841", "KE843", "KE873",
+  "KE2031", "KE125", "KE145", "KE161", "KE163",
+  "KE835", "KE2015", "KE2043"
+]);
+const KE_WANGTAP_APTS = new Set([
+  "CGO", "CSX", "DLC", "DYG", "FOC", "HFE", "KMG", "MFM",
+  "RMQ", "SHE", "SZX", "TAO", "TSN", "UBN", "WUH", "XMN"
+]);
+const KE_PYEONTAP_APTS = new Set([
+  "CAN", "HGH", "HKG", "NKG", "PEK", "PVG", "SHA", "TPE", "YNJ"
+]);
+// 구 OZ 왕복구간(통합 전 OZ 체크리스트, 2026-12-29) → 통합 KE 편명 배지
+// 출발·도착 양쪽 편명을 모두 등록한다 (예: KE189/190 → "KE189", "KE190")
+// 왕탑: 구 OZ '완전왕복' — OZ152·158·172·174·301·321·327·337·339·371·567·573·747
+const KE_OZ_WANGTAP_FIDS = new Set([
+  "KE2195", "KE2196", "KE2163", "KE2164", "KE2149", "KE2150",
+  "KE761", "KE762", "KE871", "KE872", "KE145", "KE146",
+  "KE149", "KE150", "KE809", "KE810", "KE121", "KE122",
+  "KE197", "KE198", "KE837", "KE838", "KE2045", "KE2046",
+  "KE991", "KE992", "KE675", "KE676"
+]);
+// BC왕탑: 구 OZ 'BC만 왕복' — OZ303·351·379·577
+const KE_OZ_BCWANGTAP_FIDS = new Set([
+  "KE189", "KE190", "KE117", "KE118", "KE193", "KE194", "KE989", "KE990"
+]);
+// 크탑: 구 OZ '크루만 왕복' — OZ323·355
+const KE_OZ_CREWTAP_FIDS = new Set([
+  "KE173", "KE174", "KE877", "KE878"
+]);
+// 크왕: 구 OZ '완전왕복'·'크루만 왕복' 중복 기재 — OZ357(임시 크탑 대신 사용자 지시로 '크왕' 표기)
+const KE_OZ_CREWWANG_FIDS = new Set([
+  "KE869", "KE870"
+]);
+function getMealLoadPill(it) {
+  if (!it) return "";
+  if (!String(it.f || "").toUpperCase().startsWith("KE")) return "";
+  const ap = String(it.ap || "").toUpperCase().trim();
+  const nf = normFid(it.f);
+  // 구 OZ 왕복 유형은 편명 기준으로 먼저 판정 (기존 편탑 공항보다 구체적)
+  if (KE_OZ_BCWANGTAP_FIDS.has(nf)) {
+    return `<span class="badge badge-bcwangtap">BC왕탑</span>`;
+  }
+  if (KE_OZ_CREWWANG_FIDS.has(nf)) {
+    return `<span class="badge badge-crewwang">크왕</span>`;
+  }
+  if (KE_OZ_CREWTAP_FIDS.has(nf)) {
+    return `<span class="badge badge-crewtap">크탑</span>`;
+  }
+  if (KE_WANGTAP_APTS.has(ap) || KE_WANGTAP_FIDS.has(nf) || KE_OZ_WANGTAP_FIDS.has(nf)) {
+    return `<span class="badge badge-wangtap">왕탑</span>`;
+  }
+  if (KE_PYEONTAP_APTS.has(ap)) {
+    return `<span class="badge badge-pyeontap">편탑</span>`;
+  }
+  return "";
+}
+
+const ATLAS_ONLY_SUBS = new Set(["789", "781", "78X", "32Q", "32N", "321", "359", "35K", "223", "221", "7M8", "738", "739", "73H", "73J", "748", "74H", "388"]);
+function getGalleySpecPill(it) {
+  if (!it) return "";
+  const isKE = String(it.f || "").toUpperCase().startsWith("KE");
+  if (!isKE) return "";
+  const acMatch = it.reg ? findAcByReg(it.reg) : null;
+  if (acMatch) {
+    return acMatch.g === "A"
+      ? `<span class="badge badge-atlas">ATLAS</span>`
+      : `<span class="badge badge-kssu">KSSU</span>`;
+  }
+  const sub = String(it.sub || "").trim().toUpperCase();
+  if (sub && ATLAS_ONLY_SUBS.has(sub)) {
+    return `<span class="badge badge-atlas">ATLAS</span>`;
+  }
+  return "";
+}
+
+/* ===== 체류시간 (Ground Time) 계산 ===== */
+const GT_MAX_MIN = 72 * 60; // 72시간을 넘으면 비정상으로 보고 표시하지 않음
+
+// "0850" / "8:50" → 자정 기준 분. 형식이 아니면 null
+function gtParseHHMM(v) {
+  const s = String(v == null ? "" : v).trim();
+  const m = s.match(/^(\d{1,2}):?(\d{2})$/);
+  if (!m) return null;
+  const h = Number(m[1]), mi = Number(m[2]);
+  if (h > 23 || mi > 59) return null;
+  return h * 60 + mi;
+}
+
+// liveData.updated_at("12/28 20:29")의 오늘 날짜(MM/DD). 없으면 오늘(KST)
+function gtTodayMmdd() {
+  const ua = (liveData && liveData.updated_at) ? String(liveData.updated_at).trim().split(/\s+/)[0] : "";
+  if (/^\d{1,2}\/\d{1,2}$/.test(ua)) return ua;
+  const tk = todayKST();
+  return Number(tk.slice(5, 7)) + "/" + Number(tk.slice(8, 10));
+}
+
+// day/date 필드를 "M/D"로 통일. 없거나 해석 불가면 ""(=오늘)
+function gtDayStr(o) {
+  if (!o) return "";
+  const raw = String(o.day || o.date || "").trim();
+  if (!raw) return "";
+  let m = raw.match(/^(\d{1,2})[\/\-](\d{1,2})$/);
+  if (m) return Number(m[1]) + "/" + Number(m[2]);
+  m = raw.match(/^\d{4}[\/\-](\d{1,2})[\/\-](\d{1,2})$/);
+  if (m) return Number(m[1]) + "/" + Number(m[2]);
+  return "";
+}
+
+// "M/D" → 연속 일수(UTC 기준). 연말·연초(12/31 ↔ 1/1)도 ±180일 규칙으로 이어 계산
+function gtDayNum(mmdd) {
+  const m = String(mmdd || "").trim().match(/^(\d{1,2})\/(\d{1,2})$/);
+  if (!m) return null;
+  const mo = Number(m[1]), dd = Number(m[2]);
+  if (mo < 1 || mo > 12 || dd < 1 || dd > 31) return null;
+  const tk = todayKST();
+  const y = Number(tk.slice(0, 4));
+  const todayDays = Math.floor(Date.UTC(y, Number(tk.slice(5, 7)) - 1, Number(tk.slice(8, 10))) / 86400000);
+  let days = Math.floor(Date.UTC(y, mo - 1, dd) / 86400000);
+  if (days < todayDays - 180) days = Math.floor(Date.UTC(y + 1, mo - 1, dd) / 86400000);
+  else if (days > todayDays + 180) days = Math.floor(Date.UTC(y - 1, mo - 1, dd) / 86400000);
+  return isFinite(days) ? days : null;
+}
+
+// 실제/변경 시각(est) 우선, 없으면 예정 시각(sch). 자정을 넘긴 변경 시각(예: 22:55 → 00:03)은 +1440분 보정
+function gtPickTime(o) {
+  if (!o) return null;
+  const schRaw = (o.sch != null && o.sch !== "") ? o.sch : o.s;
+  const estRaw = (o.est != null && o.est !== "") ? o.est : o.e;
+  const sch = gtParseHHMM(schRaw);
+  const est = gtParseHHMM(estRaw);
+  if (sch == null && est == null) return null;
+  if (est == null) return { mins: sch, extra: 0 };
+  if (sch == null) return { mins: est, extra: 0 };
+  let extra = 0;
+  const diff = est - sch;
+  if (diff < -720) extra = 1440;
+  else if (diff > 720) extra = -1440;
+  return { mins: est, extra: extra };
+}
+
+// 도착편 → 다음 출발편 체류시간(분). 음수/NaN/72시간 초과는 null
+function calcTurnaroundMin(arrObj, depObj) {
+  if (!arrObj || !depObj) return null;
+  const aT = gtPickTime(arrObj);
+  const dT = gtPickTime(depObj);
+  if (!aT || !dT) return null;
+  const todayMmdd = gtTodayMmdd();
+  const aDay = gtDayNum(gtDayStr(arrObj) || todayMmdd);
+  const dDay = gtDayNum(gtDayStr(depObj) || todayMmdd);
+  if (aDay == null || dDay == null) return null;
+  const arrAbs = aDay * 1440 + aT.mins + aT.extra;
+  const depAbs = dDay * 1440 + dT.mins + dT.extra;
+  const mins = depAbs - arrAbs;
+  if (!isFinite(mins) || mins < 0 || mins > GT_MAX_MIN) return null;
+  return mins;
+}
+
+// 예정(s) 시각만으로 계산한 원래 체류시간(분) — '원래 여유 있었는데 지연으로 촉박해진 경우' 판별용
+function calcTurnaroundMinSched(arrObj, depObj) {
+  if (!arrObj || !depObj) return null;
+  const schOf = function (o) { return gtParseHHMM((o.sch != null && o.sch !== "") ? o.sch : o.s); };
+  const aMin = schOf(arrObj), dMin = schOf(depObj);
+  if (aMin == null || dMin == null) return null;
+  const todayMmdd = gtTodayMmdd();
+  const aDay = gtDayNum(gtDayStr(arrObj) || todayMmdd);
+  const dDay = gtDayNum(gtDayStr(depObj) || todayMmdd);
+  if (aDay == null || dDay == null) return null;
+  const mins = (dDay * 1440 + dMin) - (aDay * 1440 + aMin);
+  if (!isFinite(mins) || mins < 0 || mins > GT_MAX_MIN) return null;
+  return mins;
+}
+
+// 45분 / 1시간 / 1시간 25분
+function formatGroundTime(mins) {
+  if (mins == null || !isFinite(mins)) return "";
+  const total = Math.round(mins);
+  const h = Math.floor(total / 60);
+  const m = total % 60;
+  if (h <= 0) return `${m}분`;
+  if (m === 0) return `${h}시간`;
+  return `${h}시간 ${m}분`;
+}
+
+/* 체류(턴어라운드) 촉박 기준 — 기종 체급별
+   · 광동체(77W/773/772/789/781/333/359/388/748/788/351…): 100분 미만 촉박(빨강 75분 미만)
+   · 협동체(32Q/32N/321/7M8/739/738/73H/223…): 75분 미만 촉박(빨강 55분 미만)
+   · 기종 미상: 공통 90분 미만 촉박(빨강 60분 미만) */
+const GT_WIDE_RED_MIN = 75, GT_WIDE_WARN_MIN = 100;
+const GT_NARROW_RED_MIN = 55, GT_NARROW_WARN_MIN = 75;
+const GT_COMMON_RED_MIN = 60, GT_COMMON_WARN_MIN = 90;
+function gtBodyClass(sub) {
+  const raw = String(sub || "").toUpperCase().trim();
+  if (!raw) return "M";
+  const toks = raw.split(/[^A-Z0-9]+/).filter(Boolean);
+  let wide = false, narrow = false;
+  for (let i = 0; i < toks.length; i++) {
+    const t = toks[i];
+    if (/^(77|78|74|76|33|35|38|388|359|351)/.test(t)) wide = true;
+    else if (/^(32|31|22|7M|73|738|739|321|320|319|223)/.test(t)) narrow = true;
+  }
+  if (wide) return "W";
+  if (narrow) return "N";
+  return "M";
+}
+function gtThresholds(sub) {
+  const b = gtBodyClass(sub);
+  if (b === "W") return { body: b, red: GT_WIDE_RED_MIN, warn: GT_WIDE_WARN_MIN };
+  if (b === "N") return { body: b, red: GT_NARROW_RED_MIN, warn: GT_NARROW_WARN_MIN };
+  return { body: b, red: GT_COMMON_RED_MIN, warn: GT_COMMON_WARN_MIN };
+}
+function gtSeverityOf(mins, sub) {
+  if (mins == null || !isFinite(mins)) return "";
+  const th = gtThresholds(sub);
+  if (mins < th.red) return "red";
+  if (mins < th.warn) return "yellow";
+  return "";
+}
+/* 체류 배지 — 경고 기준 미만이면 ⚠️ + 촉박(빨강/노랑), 예정(s) 체류는 기준 이상이었는데
+   지연으로 기준 아래가 되었으면 ' (지연)'을 덧붙인다. 경고가 아니면 기존 회색 체류 배지. */
+function groundTimeBadgeHtml(mins, sub, schedMins) {
+  if (mins == null || !isFinite(mins)) return "";
+  const txt = formatGroundTime(mins);
+  const sev = gtSeverityOf(mins, sub);
+  if (!sev) return `<span class="gt-badge">체류 ${esc(txt)}</span>`;
+  const th = gtThresholds(sub);
+  const delayCaused = (schedMins != null && isFinite(schedMins) && schedMins >= th.warn);
+  const cls = sev === "red" ? " gt-tight" : " gt-watch";
+  const dcls = delayCaused ? " gt-delay" : "";
+  const bodyLbl = th.body === "W" ? "광동체" : (th.body === "N" ? "협동체" : "공통");
+  const tip = delayCaused
+    ? ("예정 체류 " + formatGroundTime(schedMins) + " → 지연으로 " + txt + " (" + bodyLbl + " 촉박 기준 " + th.warn + "분 미만)")
+    : (bodyLbl + " 촉박 기준 " + th.warn + "분 미만 · 빨강 " + th.red + "분 미만");
+  return `<span class="gt-badge gt-warn${cls}${dcls}" title="${esc(tip)}">⚠️ 체류 ${esc(txt)} · 촉박${delayCaused ? " (지연)" : ""}</span>`;
+}
+
+/* ===== 상대 공항 실시간 날씨 배지 ===== */
+// 실제 API 응답에서 확인된 wimage 번호만 매핑 (icon01=맑음 ☀️, icon04=흐림 ☁️). 그 외 번호는 기본 🌤️.
+const WX_ICON_EMOJI = { "01": "☀️", "04": "☁️" };
+function wxTrimNum(v) {
+  if (v === null || v === undefined || v === "") return "";
+  const n = Number(v);
+  if (!isFinite(n)) return "";
+  return n.toFixed(1).replace(/\.0$/, "");
+}
+function weatherBadgeHtml(it) {
+  const wx = it && it.wx;
+  if (!wx) return "";
+  const tRaw = (wx.t !== undefined && wx.t !== null) ? wx.t : wx.temp;
+  const wRaw = (wx.w !== undefined && wx.w !== null) ? wx.w : wx.wind;
+  const tTxt = wxTrimNum(tRaw);
+  const wTxt = wxTrimNum(wRaw);
+  if (tTxt === "" && wTxt === "") return "";
+  const tVal = tTxt === "" ? null : Number(tRaw);
+  const wVal = wTxt === "" ? null : Number(wRaw);
+  const strongWind = wVal !== null && wVal >= 10;
+  const belowZero = tVal !== null && tVal <= 0;
+  const icRaw = String(wx.ic || "").trim();
+  const icKey = /^\d+$/.test(icRaw) ? icRaw.padStart(2, "0") : "";
+  let icon = WX_ICON_EMOJI[icKey] || "🌤️";
+  let cls = "";
+  if (strongWind) {
+    cls = " wx-wind";
+  } else if (belowZero) {
+    cls = " wx-cold";
+  }
+  if (belowZero) icon = "❄️";
+  else if (strongWind) icon = "⚠️";
+  const tempPart = tTxt !== "" ? tTxt + "°C" : "";
+  let windPart = "";
+  if (wTxt !== "") {
+    if (strongWind) windPart = (belowZero ? "⚠️ " : "") + "강풍 " + wTxt + "m/s";
+    else windPart = "바람 " + wTxt + "m/s";
+  }
+  // 강풍(영하 아님)은 풍속을 앞에, 그 외에는 기온을 앞에 둔다
+  const parts = (strongWind && !belowZero) ? [windPart, tempPart] : [tempPart, windPart];
+  const body = parts.filter(function (p) { return p !== ""; }).join(" · ");
+  const tipBase = "상대 공항(출발지/도착지) 현지 기온 및 풍속";
+  const at = (liveData && liveData.wx_updated_at) ? (tipBase + " · " + liveData.wx_updated_at + " 기준") : tipBase;
+  return `<span class="wx-badge${cls}" title="${esc(at)}">현지 ${icon} ${esc(body)}</span>`;
+}
+
+/* ===== 지연 배지 옆 확인된 데이터 단서 (공식 사유 아님 · 근거 있는 것만) ===== */
+// renderLiveBlock에서 빨간 `지연` 배지가 뜨는 조건과 동일: 상태 r에 "지연" 포함
+function isDelayedLive(lv) {
+  return !!lv && /지연/.test(String(lv.r || ""));
+}
+
+// e(실제/변경) − s(예정) 분. 자정 넘김 ±1440 보정. 계산 불가면 null
+function liveTimeDiffMin(o) {
+  if (!o) return null;
+  const s = hhmmToMin(o.s);
+  const e = hhmmToMin(o.e);
+  if (s == null || e == null) return null;
+  let diff = e - s;
+  if (diff < -720) diff += 1440;
+  else if (diff > 720) diff -= 1440;
+  return diff;
+}
+
+// 인천공항 기상(liveData.weather): 눈/비/강풍이 실제로 확인될 때만
+function getIcnWxClue() {
+  const w = liveData && liveData.weather;
+  if (!w) return "";
+  const cond = String(w.cond || "");
+  if (/Snow|Sleet|Flurr|Freezing/i.test(cond)) return "인천 눈";
+  if (/Rain|Shower|Drizzle|Thunder/i.test(cond)) return "인천 비";
+  if (Number(w.wind_kmh || 0) >= 28 || Number(w.max_wind || 0) >= 32) return "인천 강풍";
+  return "";
+}
+
+// 지연 편에만, 확인된 근거를 우선순위 순 최대 2개까지. 근거 없으면 ""
+function getDelayClues(lv) {
+  if (!isDelayedLive(lv)) return "";
+  const clues = [];
+  // 1) 직전 연결편 지연 (출발편의 prev)
+  const p = lv.prev;
+  if (p && p.f) {
+    const pf = fmtFid4(p.f);
+    const pd = liveTimeDiffMin(p);
+    if (pd != null && pd >= 10) clues.push(`직전편 ${pf} +${pd}분`);
+    else if (/지연/.test(String(p.r || ""))) clues.push(`직전편 ${pf} 지연`);
+  }
+  // 2) 상대 공항 강풍 · 3) 상대 공항 영하
+  const wx = lv.wx;
+  if (wx) {
+    const wRaw = (wx.w !== undefined && wx.w !== null) ? wx.w : wx.wind;
+    const tRaw = (wx.t !== undefined && wx.t !== null) ? wx.t : wx.temp;
+    if (wRaw !== undefined && wRaw !== null && wRaw !== "" && isFinite(Number(wRaw)) && Number(wRaw) >= 10) {
+      clues.push(`현지 강풍 ${wxTrimNum(wRaw)}m/s`);
+    }
+    if (tRaw !== undefined && tRaw !== null && tRaw !== "" && isFinite(Number(tRaw)) && Number(tRaw) <= 0) {
+      clues.push(`현지 영하 ${wxTrimNum(tRaw)}°C`);
+    }
+  }
+  // 4) 인천공항 악천후
+  const icn = getIcnWxClue();
+  if (icn) clues.push(icn);
+  const shown = clues.slice(0, 2);
+  if (!shown.length) return "";
+  return `<span class="delay-clue" title="공식 사유 아님 · 확인된 데이터 단서">${esc(shown.join(" · "))}</span>`;
+}
+
+let _prevDayCacheKey = "";
+let _prevDayCacheMap = {};
+function getPrevDayLinkedArrivalsMap() {
+  if (!liveData || !liveData.flights) return {};
+  const todayMmdd = String(liveData.updated_at || "").split(" ")[0];
+  const ck = String(liveData.updated_at || "") + "|" + Object.keys(liveData.flights).length;
+  if (_prevDayCacheKey === ck) return _prevDayCacheMap;
+  const map = {};
+  for (const dep of Object.values(liveData.flights)) {
+    if (!dep || dep.d !== "D" || !dep.prev || !dep.prev.f) continue;
+    const p = dep.prev;
+    if (!p.day || (todayMmdd && p.day === todayMmdd)) continue;
+    const pf = normFid(p.f);
+    if (!pf) continue;
+    if (!map[pf]) map[pf] = [];
+    map[pf].push({
+      d: "A",
+      f: pf,
+      s: p.s || "",
+      e: p.e || p.s || "",
+      g: p.g || "",
+      st: p.st || "",
+      t: p.t || "",
+      r: "도착",
+      ap: p.ap || "",
+      nm: p.nm || "",
+      reg: dep.reg || "",
+      sub: dep.sub || "",
+      day: p.day,
+      _isPrevDay: true,
+      next: {
+        f: normFid(dep.f),
+        ap: dep.ap || "",
+        nm: dep.nm || "",
+        s: dep.s || "",
+        e: dep.e || dep.s || "",
+        g: dep.g || "",
+        t: dep.t || "",
+        st: dep.st || "",
+        day: todayMmdd || ""
+      }
+    });
+  }
+  _prevDayCacheKey = ck;
+  _prevDayCacheMap = map;
+  return map;
+}
+
+function renderLiveBlock(items) {
+  if (!items.length) return "";
+  return `<div class="live-box">` + items.map(it => {
+    const isArr = it.d === "A";
+    const st = it.r || "";
+    const dirLabel = isArr
+      ? (/도착/.test(st) ? "도착" : (/착륙/.test(st) ? "착륙" : ""))
+      : "출발";
+    const dirCls = isArr
+      ? (dirLabel === "도착" ? "live-dir-arr" : (dirLabel === "착륙" ? "live-dir-land" : "live-dir-arr"))
+      : "live-dir-dep";
+    let stCls = "";
+    if (/지연/.test(st)) stCls = "warn";
+    else if (/결항|회항/.test(st)) stCls = "bad";
+    else if (/도착|착륙|출발|탑승/.test(st)) stCls = "ok";
+    const sched = fmtTime(it.s);
+    const est = fmtTime(it.e);
+    const hasChg = it.e && it.e !== it.s && /^\d{4}$/.test(it.e);
+    const timeHtml = hasChg
+      ? `<s>${esc(sched)}</s><span class="chg">${esc(est)}</span>`
+      : esc(sched);
+    const parts = [];
+    if (it.t) parts.push(`<span>터미널 <strong>${esc(it.t)}</strong></span>`);
+    parts.push(`<span class="gate-red">탑승구 <strong>${esc(it.g || "-")}</strong></span>`);
+    if (it.st && it.st !== it.g) parts.push(`<span>주기장 <strong>${esc(it.st)}</strong></span>`);
+    if (isArr && it.ap) {
+      const rawDur = FLIGHT_DUR["인천|" + it.ap] || "";
+      let durMin = 0;
+      if (rawDur) {
+        const mRet = rawDur.match(/귀국\s*(약\s*[^·]+)/);
+        const arrDur = mRet ? mRet[1].trim() : rawDur.trim();
+        parts.push(`<span style="color:#CBD5E1">예상 비행시간 <strong>${esc(arrDur)}</strong></span>`);
+        const mh = arrDur.match(/(\d+)\s*시간/);
+        const mm = arrDur.match(/(\d+)\s*분/);
+        durMin = (mh ? Number(mh[1]) * 60 : 0) + (mm ? Number(mm[1]) : 0);
+      }
+      const etaRaw = (it.e && /^\d{4}$/.test(it.e)) ? it.e : (it.s && /^\d{4}$/.test(it.s) ? it.s : "");
+      if (etaRaw && !/도착|착륙|결항|회항/.test(st)) {
+        const etaMin = Number(etaRaw.slice(0, 2)) * 60 + Number(etaRaw.slice(2));
+        const remMin = diffMinWrap(etaMin, nowKSTMinutes());
+        if (remMin > 0 && (durMin === 0 || remMin <= durMin)) {
+          const rh = Math.floor(remMin / 60);
+          const rm = remMin % 60;
+          const remTxt = rh > 0 ? (rm > 0 ? `약 ${rh}시간 ${rm}분` : `약 ${rh}시간`) : `약 ${rm}분`;
+          parts.push(`<span style="display:inline-flex;align-items:center;padding:2px 8px;border-radius:6px;background:rgba(14,165,233,0.22);border:1.5px solid #FFFFFF;color:#E0F2FE;font-weight:800">남은 비행시간 ${esc(remTxt)}</span>`);
+        }
+      }
+    }
+    let acRowHtml = "";
+    if (it.reg || it.sub) {
+      const isKE = String(it.f || "").toUpperCase().startsWith("KE");
+      const acMatch = (isKE && it.reg) ? findAcByReg(it.reg) : null;
+      const gPill = getGalleySpecPill(it) + getBassinetPill(it, acMatch) + getMealLoadPill(it);
+      const ttlPill = acMatch ? `<span class="live-sub-pill">${esc(acMatch.type)} · ${esc(acMatch.ttl)}석</span>` : "";
+      const regBtn = it.reg
+        ? `<button class="live-reg-btn${(isKE && acMatch) ? "" : " live-reg-plain"}" type="button" data-reg-open="${esc(it.reg)}" aria-label="${esc(it.reg)} 기체 운항 동선 보기" aria-haspopup="dialog" aria-controls="regModal">${esc(it.reg)}</button>`
+        : "";
+      const subPill = (!acMatch && it.sub) ? `<span class="live-sub-pill">${esc(it.sub)}</span>` : "";
+      const galleyBtn = galleyJumpBtnHtml({ fid: it.f, reg: it.reg || "", sub: it.sub || "", cls: "live-galley-jump" });
+      acRowHtml = `<div class="live-ac-row">${regBtn}${subPill}${gPill}${ttlPill}${galleyBtn}</div>`;
+    }
+    let prevHtml = "";
+    if (!isArr && it.prev && it.prev.f) {
+      const p = it.prev;
+      const pSched = fmtTime(p.s);
+      const pEst = fmtTime(p.e);
+      const pChg = p.e && p.e !== p.s && /^\d{4}$/.test(p.e);
+      const pTime = pChg
+        ? `<s>${esc(pSched)}</s><span class="chg">${esc(pEst)}</span>`
+        : `<strong>${esc(pSched)}</strong>`;
+      const todayStr = (liveData && liveData.updated_at) ? fmtDayKo(String(liveData.updated_at).split(" ")[0]) : "";
+      const pDayRaw = p.day ? fmtDayKo(p.day) : todayStr;
+      const pDay = pDayRaw ? `${esc(pDayRaw)} ` : "";
+      const isPrevOtherDay = !!(pDayRaw && todayStr && pDayRaw !== todayStr);
+      const pRoute = p.ap ? `${esc(p.ap)}${p.nm ? " " + esc(p.nm) : ""}` : (p.nm ? esc(p.nm) : "");
+      const pLoc = [];
+      if (p.g) pLoc.push(`<span class="gate-red">탑승구 ${esc(p.g)}</span>`);
+      if (p.st && p.st !== p.g) pLoc.push(`주기장 ${esc(p.st)}`);
+      const pFidHtml = isPrevOtherDay
+        ? `<span class="live-prev-static" title="전날 운항편이라 오늘 편명으로 이동하지 않아요">${esc(fmtFid4(p.f))}</span><span class="live-prev-lbl prev-day">전날</span>`
+        : `<button class="live-prev-btn" type="button" data-jump-fid="${esc(p.f)}" aria-label="${esc(fmtFid4(p.f))} 편명 검색">${esc(fmtFid4(p.f))}</button>`;
+      const pGtMin = calcTurnaroundMin(p, it);
+      const pGtSched = calcTurnaroundMinSched(p, it);
+      prevHtml = `<div class="live-prev">
+        <span class="live-prev-lbl">직전 연결편</span>
+        ${pFidHtml}
+        ${pRoute ? `<span>${pRoute}</span>` : ""}
+        <span>${pDay}${pTime} 도착</span>
+        ${pLoc.length ? `<span>${pLoc.join(" · ")}</span>` : ""}
+        ${groundTimeBadgeHtml(pGtMin, it.sub || "", pGtSched)}
+      </div>`;
+    } else if (isArr && it.next && it.next.f) {
+      const nx = it.next;
+      const nSched = fmtTime(nx.s);
+      const nEst = fmtTime(nx.e);
+      const nChg = nx.e && nx.e !== nx.s && /^\d{4}$/.test(nx.e);
+      const nTime = nChg
+        ? `<s>${esc(nSched)}</s><span class="chg">${esc(nEst)}</span>`
+        : `<strong>${esc(nSched)}</strong>`;
+      const todayStr = (liveData && liveData.updated_at) ? fmtDayKo(String(liveData.updated_at).split(" ")[0]) : "";
+      const nDayRaw = nx.day ? fmtDayKo(nx.day) : todayStr;
+      const nDay = nDayRaw ? `${esc(nDayRaw)} ` : "";
+      const nRoute = nx.ap ? `${esc(nx.ap)}${nx.nm ? " " + esc(nx.nm) : ""}` : (nx.nm ? esc(nx.nm) : "");
+      const nLoc = [];
+      if (nx.g) nLoc.push(`<span class="gate-red">탑승구 ${esc(nx.g)}</span>`);
+      if (nx.st && nx.st !== nx.g) nLoc.push(`주기장 ${esc(nx.st)}`);
+      const nGtMin = calcTurnaroundMin(it, nx);
+      const nGtSched = calcTurnaroundMinSched(it, nx);
+      const nxUrgent = isNextDepUrgentLive(nx);
+      prevHtml = `<div class="live-prev" style="border-bottom:2px solid #FFFFFF;padding-bottom:6px;margin-bottom:2px">
+        <span class="live-prev-lbl next">다음 연결편</span>
+        <span class="live-urgent-tag" data-urgent-tag="next" title="다음 연결 출발편이 90분 이내"${nxUrgent ? "" : " hidden"}>임박</span>
+        <button class="live-prev-btn" type="button" data-jump-fid="${esc(nx.f)}" aria-label="${esc(fmtFid4(nx.f))} 편명 검색">${esc(fmtFid4(nx.f))}</button>
+        ${nRoute ? `<span>${nRoute}</span>` : ""}
+        <span>${nDay}${nTime} 출발</span>
+        ${nLoc.length ? `<span>${nLoc.join(" · ")}</span>` : ""}
+        ${groundTimeBadgeHtml(nGtMin, it.sub || "", nGtSched)}
+      </div>`;
+    } else if (isArr) {
+      prevHtml = `<div class="live-prev">
+        <span class="live-prev-lbl none">운항예정없음</span>
+        <span class="live-prev-none-txt">다음 연결편 없음</span>
+      </div>`;
+    }
+    const todayLiveStr = (liveData && liveData.updated_at) ? fmtDayKo(String(liveData.updated_at).split(" ")[0]) : "";
+    const itemLiveStr = it.day ? fmtDayKo(it.day) : todayLiveStr;
+    const prevDayMd = it._isPrevDay ? fmtDayMd(it.day) : "";
+    const prevDayBadge = it._isPrevDay ? `<span class="live-prev-lbl prev-day">${esc(prevDayMd ? `${prevDayMd} 연결편` : "이전 연결편")}</span>` : "";
+    const watchPill = (isArr && !it._isPrevDay)
+      ? `<button class="live-watch-pill ${isWatchedFid(it.f) ? "watching" : ""}" type="button" data-watch-fid="${esc(it.f)}" aria-label="${esc(it.f)} 도착 알림 ${isWatchedFid(it.f) ? "해제" : "등록"}">${isWatchedFid(it.f) ? "🔔 알림중" : "🔕 알림"}</button>`
+      : "";
+    return `<div class="live-row ${getArrCardCls(it.f, isArr, it.ap, "")}" data-live-fid="${esc(it.f)}">
+      <div class="live-head">
+        <div class="live-left">
+          ${dirLabel ? `<span class="live-dir ${dirCls}">${dirLabel}</span>` : ""}
+          <span class="live-fid ${getArrFidCls(it.f, isArr, it.ap, "")}">${esc(fmtFid4(it.f))}</span>
+          ${prevDayBadge}
+          ${getHagiBadgeHtml(it.f, "", it.ap, "")}
+          ${isRemoteStand(it.st || it.g) ? `<span class="badge badge-remote">리모트</span>` : ""}
+          ${(() => { const mv = getStandMove(it); return mv ? `<span class="badge badge-move">이동 ${esc(mv.from)}→${esc(mv.to)}</span>` : ""; })()}
+          <span class="live-time${isArr ? " arr-time-red" : ""}">${itemLiveStr ? `${esc(itemLiveStr)} ` : ""}${timeHtml}</span>
+        </div>
+        <div style="display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap;justify-content:flex-end">
+          ${watchPill}
+          ${st ? `<span class="live-status ${stCls}">${esc(st)}</span>` : ""}
+          ${getAdsbEstBadgeHtml(it)}
+          ${/지연/.test(st) ? getDelayClues(it) : ""}
+        </div>
+      </div>
+      ${acRowHtml}
+      <div class="live-details">${parts.join("")}</div>
+      ${prevHtml}
+    </div>`;
+  }).join("") + `</div>`;
+}
+
+/* ── 보던 탭·스크롤 위치 기억 (sessionStorage 전용 · 기기/탭마다 따로, localStorage 금지) ──
+   자동갱신·배포로 페이지가 리로드돼도 보던 탭과 스크롤 위치를 그대로 되돌린다. */
+const KE_TAB_STORE_KEY = "ke_active_tab";
+const KE_SCROLL_STORE_KEY = "ke_scroll_y";
+const KE_VALID_TABS = ["arr", "dep", "hagi", "move", "route", "watch", "fav", "checklist", "ac", "cafe"];
+
+function keSessionGet(key) {
+  try { return sessionStorage.getItem(key); } catch (e) { return null; }
+}
+function keSessionSet(key, value) {
+  try { sessionStorage.setItem(key, value); } catch (e) {}
+}
+function keReadSavedTab() {
+  const v = keSessionGet(KE_TAB_STORE_KEY);
+  return (v && KE_VALID_TABS.indexOf(v) >= 0) ? v : "arr";
+}
+function keSaveActiveTab(tab) {
+  if (KE_VALID_TABS.indexOf(tab) >= 0) keSessionSet(KE_TAB_STORE_KEY, tab);
+}
+let keScrollSaveTimer = null;
+let keRestoringTab = false;
+function keSaveScrollNow() {
+  let y = 0;
+  try { y = Math.max(0, Math.round(window.scrollY || window.pageYOffset || 0)); } catch (e) { y = 0; }
+  keSessionSet(KE_SCROLL_STORE_KEY, String(isFinite(y) ? y : 0));
+}
+function keScheduleScrollSave() {
+  if (keScrollSaveTimer) clearTimeout(keScrollSaveTimer);
+  keScrollSaveTimer = setTimeout(() => { keScrollSaveTimer = null; keSaveScrollNow(); }, 150);
+}
+function keResetSavedScroll() {
+  if (keScrollSaveTimer) { clearTimeout(keScrollSaveTimer); keScrollSaveTimer = null; }
+  keSessionSet(KE_SCROLL_STORE_KEY, "0");
+}
+
+let activeTab = keReadSavedTab();
+let selectedKind = "ALL";
+let selectedRegion = "ALL";
+let editingNoteId = null;
+let toastTimer = null;
+
+const elQ = document.getElementById("q");
+const elClear = document.getElementById("clearBtn");
+const elSearchBtn = document.getElementById("searchBtn");
+const elList = document.getElementById("resultList");
+const elCount = document.getElementById("resultCount");
+const elFavCount = document.getElementById("favCount");
+const elMemoCount = document.getElementById("memoCount");
+const elTabSearch = document.getElementById("tabArr");
+const elTabArr = document.getElementById("tabArr");
+const elDirSwitch = document.getElementById("dirSwitch");
+const elDirSwitchArr = document.getElementById("dirSwitchArr");
+const elDirSwitchDep = document.getElementById("dirSwitchDep");
+const elTabMemo = document.getElementById("tabMemo");
+const elSearchSection = document.getElementById("searchSection");
+const elGuideBox = document.getElementById("guideBox");
+const elGuideToggle = document.getElementById("guideToggle");
+const elToast = document.getElementById("toast");
+
+function isFav(id) {
+  try {
+    return localStorage.getItem(FAV_PREFIX + id) === "1";
+  } catch (e) {
+    return false;
+  }
+}
+
+function getNote(id) {
+  try {
+    return localStorage.getItem(NOTE_PREFIX + id) || "";
+  } catch (e) {
+    return "";
+  }
+}
+
+function saveNote(id, text) {
+  const trimmed = text.trim();
+  try {
+    if (trimmed) {
+      localStorage.setItem(NOTE_PREFIX + id, trimmed);
+      showToast("메모 저장했어요");
+    } else {
+      localStorage.removeItem(NOTE_PREFIX + id);
+      showToast("메모 삭제했어요");
+    }
+  } catch (e) {}
+  editingNoteId = null;
+  updateCounts();
+  render();
+}
+
+function deleteNote(id) {
+  try {
+    localStorage.removeItem(NOTE_PREFIX + id);
+    showToast("메모 삭제했어요");
+  } catch (e) {}
+  editingNoteId = null;
+  updateCounts();
+  render();
+}
+
+function toggleFav(id) {
+  try {
+    const key = FAV_PREFIX + id;
+    if (localStorage.getItem(key) === "1") {
+      localStorage.removeItem(key);
+      showToast("즐겨찾기에서 뺐어요");
+    } else {
+      localStorage.setItem(key, "1");
+      showToast("즐겨찾기에 저장했어요");
+    }
+  } catch (e) {}
+  favChgCacheKey = "";
+  updateCounts();
+  render();
+}
+
+function todayKST() {
+  const now = new Date(Date.now() + 9 * 3600 * 1000);
+  return now.toISOString().slice(0, 10);
+}
+
+function cleanupExpiredWatches() {
+  const today = todayKST();
+  let removed = 0;
+  try {
+    const toDel = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k) continue;
+      if (k.startsWith(WATCH_PREFIX)) {
+        if (localStorage.getItem(k) !== today) toDel.push(k);
+      } else if (k.startsWith(NOTIFIED_PREFIX)) {
+        if (!k.startsWith(NOTIFIED_PREFIX + today + ":")) toDel.push(k);
+      }
+    }
+    for (const k of toDel) {
+      localStorage.removeItem(k);
+      removed++;
+    }
+  } catch (e) {}
+  return removed;
+}
+
+function getWatchedFids() {
+  cleanupExpiredWatches();
+  const today = todayKST();
+  const out = [];
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith(WATCH_PREFIX) && localStorage.getItem(k) === today) {
+        out.push(k.slice(WATCH_PREFIX.length));
+      }
+    }
+  } catch (e) {}
+  return out;
+}
+
+function isWatchedFid(fid) {
+  if (!fid) return false;
+  try {
+    return localStorage.getItem(WATCH_PREFIX + normFid(fid)) === todayKST();
+  } catch (e) {
+    return false;
+  }
+}
+
+function getRouteWatchFids(r) {
+  const spec = activeTab === "search" ? parseSpecificFlightQuery(elQ ? elQ.value : "") : null;
+  const side = spec ? getSpecificSide(r, spec) : null;
+  if (side) return [side.fid];
+  const lives = getLiveForRoute(r);
+  const arrs = lives.filter(it => it.d === "A").map(it => normFid(it.f));
+  if (arrs.length) return arrs;
+  if (lives.length) return lives.map(it => normFid(it.f));
+  const m = String(r.flight || "").match(/^([A-Z]+)(\d+)(?:\/(\d+))?$/);
+  if (!m) return [];
+  const res = [normFid(m[1] + m[2])];
+  if (m[3]) res.push(normFid(m[1] + m[3]));
+  return res;
+}
+
+function isRouteWatched(r) {
+  const fids = getRouteWatchFids(r);
+  return fids.some(f => isWatchedFid(f));
+}
+
+function toggleWatchFid(fid) {
+  const nf = normFid(fid);
+  if (!nf) return;
+  cleanupExpiredWatches();
+  const today = todayKST();
+  try {
+    const k = WATCH_PREFIX + nf;
+    if (localStorage.getItem(k) === today) {
+      localStorage.removeItem(k);
+      showToast(`${nf} 관심편 해제`);
+    } else {
+      localStorage.setItem(k, today);
+      showToast(`${nf} 착륙·도착 알림 등록 (자정 초기화)`);
+      unlockAudio();
+    }
+  } catch (e) {}
+  updateCounts();
+  render();
+  checkWatchedFlights();
+}
+
+function toggleWatchRoute(id) {
+  const r = getAllRoutes().find(x => x.id === id);
+  if (!r) return;
+  cleanupExpiredWatches();
+  const today = todayKST();
+  const fids = getRouteWatchFids(r);
+  if (!fids.length) return;
+  const anyOn = fids.some(f => isWatchedFid(f));
+  try {
+    if (anyOn) {
+      for (const f of fids) localStorage.removeItem(WATCH_PREFIX + f);
+      showToast(`${fids.join("·")} 관심편 해제`);
+    } else {
+      for (const f of fids) localStorage.setItem(WATCH_PREFIX + f, today);
+      showToast(`${fids.join("·")} 도착 알림 등록 (자정 초기화)`);
+      unlockAudio();
+    }
+  } catch (e) {}
+  updateCounts();
+  render();
+  checkWatchedFlights();
+}
+
+let sharedAudioCtx = null;
+function unlockAudio() {
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return null;
+    if (!sharedAudioCtx) sharedAudioCtx = new Ctx();
+    if (sharedAudioCtx.state === "suspended") sharedAudioCtx.resume();
+    return sharedAudioCtx;
+  } catch (e) {
+    return null;
+  }
+}
+
+const SOUND_TYPE_KEY = "alert_sound_type";
+const SOUND_IDS = ["bell", "airport", "siren", "beep", "horn", "phone", "sonar", "ding", "fanfare", "twotone"];
+function getAlertSoundType() {
+  try {
+    const v = localStorage.getItem(SOUND_TYPE_KEY) || "bell";
+    return SOUND_IDS.includes(v) ? v : "bell";
+  } catch (e) {
+    return "bell";
+  }
+}
+function syncSoundPickerUI() {
+  const cur = getAlertSoundType();
+  let curLbl = "";
+  document.querySelectorAll("#soundPicker [data-sound]").forEach(el => {
+    const isAct = el.dataset.sound === cur;
+    el.classList.toggle("active", isAct);
+    if (isAct) curLbl = el.textContent.trim();
+  });
+  const lblEl = document.getElementById("soundPickerCurLabel");
+  if (lblEl) lblEl.textContent = curLbl ? `(${curLbl})` : "";
+}
+document.getElementById("soundPickerToggle")?.addEventListener("click", () => {
+  const pkr = document.getElementById("soundPicker");
+  const arr = document.getElementById("soundPickerArrow");
+  const btn = document.getElementById("soundPickerToggle");
+  if (!pkr) return;
+  const isOpen = pkr.style.display === "grid";
+  pkr.style.display = isOpen ? "none" : "grid";
+  if (arr) arr.textContent = isOpen ? "▼" : "▲";
+  if (btn) btn.setAttribute("aria-expanded", String(!isOpen));
+});
+
+function playAlertChime(soundOverride) {
+  try {
+    if (navigator.vibrate) navigator.vibrate([300, 100, 300, 100, 350]);
+  } catch (e) {}
+  const ctx = unlockAudio();
+  if (!ctx) return false;
+  const kind = soundOverride || getAlertSoundType();
+  try {
+    // Loud, clear alert bus: 2.6x makeup boost into a soft-clipping limiter (no volume-pressing compressor)
+    const masterGain = ctx.createGain();
+    masterGain.gain.setValueAtTime(2.6, ctx.currentTime);
+    let tailNode;
+    if (ctx.createWaveShaper) {
+      const shaper = ctx.createWaveShaper();
+      const CURVE_N = 2048;
+      const curve = new Float32Array(CURVE_N);
+      for (let i = 0; i < CURVE_N; i++) {
+        const x = (i / (CURVE_N - 1)) * 2 - 1;
+        curve[i] = Math.tanh(x * 1.15);
+      }
+      shaper.curve = curve;
+      try { shaper.oversample = "4x"; } catch (e) {}
+      masterGain.connect(shaper);
+      tailNode = shaper;
+    } else if (ctx.createDynamicsCompressor) {
+      // Fallback brick-wall limiter after the boost
+      const lim = ctx.createDynamicsCompressor();
+      lim.threshold.setValueAtTime(-3, ctx.currentTime);
+      lim.knee.setValueAtTime(0, ctx.currentTime);
+      lim.ratio.setValueAtTime(20, ctx.currentTime);
+      lim.attack.setValueAtTime(0.002, ctx.currentTime);
+      lim.release.setValueAtTime(0.08, ctx.currentTime);
+      masterGain.connect(lim);
+      tailNode = lim;
+    } else {
+      tailNode = masterGain;
+    }
+    tailNode.connect(ctx.destination);
+    const out = masterGain;
+    const start = ctx.currentTime + 0.02;
+
+    if (kind === "airport") {
+      const notes = [523.25, 659.25, 783.99, 1046.5];
+      [0, 1.05].forEach(off => {
+        notes.forEach((f, idx) => {
+          const t = start + off + idx * 0.24;
+          const osc = ctx.createOscillator(), osc2 = ctx.createOscillator(), osc3 = ctx.createOscillator();
+          const g = ctx.createGain(), g2 = ctx.createGain(), g3 = ctx.createGain();
+          osc.type = "triangle"; osc2.type = "triangle"; osc3.type = "sine";
+          osc.frequency.setValueAtTime(f, t); osc2.frequency.setValueAtTime(f * 2, t); osc3.frequency.setValueAtTime(f * 3, t);
+          g.gain.setValueAtTime(0.001, t);
+          g.gain.exponentialRampToValueAtTime(0.30, t + 0.015);
+          g.gain.setValueAtTime(0.30, t + 0.10);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.58);
+          g2.gain.setValueAtTime(0.12, t);
+          g3.gain.setValueAtTime(0.06, t);
+          osc.connect(g); osc2.connect(g2); g2.connect(g); osc3.connect(g3); g3.connect(g); g.connect(out);
+          osc.start(t); osc2.start(t); osc3.start(t); osc.stop(t + 0.6); osc2.stop(t + 0.6); osc3.stop(t + 0.6);
+        });
+      });
+    } else if (kind === "siren") {
+      [0, 0.55, 1.1].forEach(off => {
+        const t = start + off;
+        const osc = ctx.createOscillator(), g = ctx.createGain();
+        osc.type = "sawtooth";
+        osc.frequency.setValueAtTime(750, t);
+        osc.frequency.linearRampToValueAtTime(1650, t + 0.26);
+        osc.frequency.linearRampToValueAtTime(750, t + 0.52);
+        g.gain.setValueAtTime(0.001, t);
+        g.gain.exponentialRampToValueAtTime(0.30, t + 0.02);
+        g.gain.setValueAtTime(0.30, t + 0.46);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.54);
+        osc.connect(g); g.connect(out);
+        osc.start(t); osc.stop(t + 0.55);
+      });
+    } else if (kind === "beep") {
+      [0, 0.2, 0.4, 0.72, 0.92, 1.12].forEach(off => {
+        const t = start + off;
+        const osc = ctx.createOscillator(), g = ctx.createGain();
+        osc.type = "square";
+        osc.frequency.setValueAtTime(1800, t);
+        g.gain.setValueAtTime(0.001, t);
+        g.gain.exponentialRampToValueAtTime(0.28, t + 0.01);
+        g.gain.setValueAtTime(0.28, t + 0.11);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+        osc.connect(g); g.connect(out);
+        osc.start(t); osc.stop(t + 0.15);
+      });
+    } else if (kind === "horn") {
+      // Loud dual-detuned stadium/airport airhorn
+      [0, 0.45].forEach(off => {
+        const t = start + off;
+        [233.08, 293.66, 349.23, 466.16].forEach(f => {
+          const osc = ctx.createOscillator(), g = ctx.createGain();
+          osc.type = "sawtooth";
+          osc.frequency.setValueAtTime(f, t);
+          g.gain.setValueAtTime(0.001, t);
+          g.gain.exponentialRampToValueAtTime(0.11, t + 0.02);
+          g.gain.setValueAtTime(0.11, t + 0.30);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.36);
+          osc.connect(g); g.connect(out);
+          osc.start(t); osc.stop(t + 0.38);
+        });
+      });
+    } else if (kind === "phone") {
+      // Classic metallic twin-bell phone ring
+      [0, 0.62].forEach(burst => {
+        for (let i = 0; i < 6; i++) {
+          const t = start + burst + i * 0.07;
+          const osc = ctx.createOscillator(), g = ctx.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(i % 2 === 0 ? 1480 : 1244, t);
+          g.gain.setValueAtTime(0.001, t);
+          g.gain.exponentialRampToValueAtTime(0.36, t + 0.01);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.065);
+          osc.connect(g); g.connect(out);
+          osc.start(t); osc.stop(t + 0.07);
+        }
+      });
+    } else if (kind === "sonar") {
+      // Cockpit / radar triple high ping
+      [0, 0.35, 0.70].forEach((off, idx) => {
+        const t = start + off;
+        const f = 1046.5 + idx * 320;
+        const osc = ctx.createOscillator(), osc2 = ctx.createOscillator();
+        const g = ctx.createGain(), g2 = ctx.createGain();
+        osc.type = "sine"; osc2.type = "triangle";
+        osc.frequency.setValueAtTime(f, t); osc2.frequency.setValueAtTime(f * 2, t);
+        g.gain.setValueAtTime(0.001, t);
+        g.gain.exponentialRampToValueAtTime(0.32, t + 0.01);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.36);
+        g2.gain.setValueAtTime(0.32, t);
+        osc.connect(g); osc2.connect(g2); g2.connect(g); g.connect(out);
+        osc.start(t); osc2.start(t); osc.stop(t + 0.38); osc2.stop(t + 0.38);
+      });
+    } else if (kind === "ding") {
+      // Bright hotel desk triple ding
+      [0, 0.28, 0.56].forEach(off => {
+        const t = start + off;
+        [2093, 3136].forEach((f, idx) => {
+          const osc = ctx.createOscillator(), g = ctx.createGain();
+          osc.type = idx === 0 ? "triangle" : "sine";
+          osc.frequency.setValueAtTime(f, t);
+          g.gain.setValueAtTime(0.001, t);
+          g.gain.exponentialRampToValueAtTime(idx === 0 ? 0.32 : 0.13, t + 0.008);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.42);
+          osc.connect(g); g.connect(out);
+          osc.start(t); osc.stop(t + 0.44);
+        });
+      });
+    } else if (kind === "fanfare") {
+      // Bold brass fanfare (C5-C5-G5-C6)
+      [[523.25, 0, 0.14], [523.25, 0.17, 0.14], [783.99, 0.34, 0.18], [1046.5, 0.56, 0.55]].forEach(([f, off, dur]) => {
+        const t = start + off;
+        const osc = ctx.createOscillator(), osc2 = ctx.createOscillator(), g = ctx.createGain();
+        osc.type = "sawtooth"; osc2.type = "square";
+        osc.frequency.setValueAtTime(f, t); osc2.frequency.setValueAtTime(f * 0.5, t);
+        g.gain.setValueAtTime(0.001, t);
+        g.gain.exponentialRampToValueAtTime(0.19, t + 0.02);
+        g.gain.setValueAtTime(0.19, t + dur * 0.8);
+        g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+        osc.connect(g); osc2.connect(g); g.connect(out);
+        osc.start(t); osc2.start(t); osc.stop(t + dur + 0.02); osc2.stop(t + dur + 0.02);
+      });
+    } else if (kind === "twotone") {
+      // Loud European hi-lo 2-tone siren (삐-뽀-삐-뽀)
+      [0, 0.36, 0.72, 1.08].forEach((off, idx) => {
+        const t = start + off;
+        const osc = ctx.createOscillator(), g = ctx.createGain();
+        osc.type = "sawtooth";
+        osc.frequency.setValueAtTime(idx % 2 === 0 ? 960 : 720, t);
+        g.gain.setValueAtTime(0.001, t);
+        g.gain.exponentialRampToValueAtTime(0.30, t + 0.015);
+        g.gain.setValueAtTime(0.30, t + 0.32);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
+        osc.connect(g); g.connect(out);
+        osc.start(t); osc.stop(t + 0.36);
+      });
+    } else {
+      const notes = [880, 1174.66, 1567.98, 2093.0];
+      [0, 0.55, 1.15].forEach(offset => {
+        notes.forEach((freq, idx) => {
+          const t = start + offset + idx * 0.095;
+          const osc1 = ctx.createOscillator(), osc2 = ctx.createOscillator();
+          const gain = ctx.createGain(), g2 = ctx.createGain();
+          osc1.type = "triangle"; osc2.type = "square";
+          osc1.frequency.setValueAtTime(freq, t); osc2.frequency.setValueAtTime(freq, t);
+          gain.gain.setValueAtTime(0.001, t);
+          gain.gain.exponentialRampToValueAtTime(0.34, t + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
+          g2.gain.setValueAtTime(0.30, t);
+          osc1.connect(gain); osc2.connect(g2); g2.connect(gain); gain.connect(out);
+          osc1.start(t); osc2.start(t); osc1.stop(t + 0.3); osc2.stop(t + 0.3);
+        });
+      });
+    }
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+document.getElementById("soundPicker")?.addEventListener("click", e => {
+  const b = e.target.closest("[data-sound]");
+  if (!b) return;
+  const kind = b.dataset.sound;
+  try { localStorage.setItem(SOUND_TYPE_KEY, kind); } catch (err) {}
+  syncSoundPickerUI();
+  playAlertChime(kind);
+  showToast(`알림음 변경: ${b.textContent.trim()}`);
+});
+syncSoundPickerUI();
+
+let alertBannerActive = false;
+function showAlertBanner(msg, sub) {
+  const b = document.getElementById("alertBanner");
+  const m = document.getElementById("alertBannerMsg");
+  const s = document.getElementById("alertBannerSub");
+  if (!b || !m || !s) return;
+  m.textContent = msg;
+  s.textContent = sub;
+  b.classList.add("show");
+  alertBannerActive = true;
+}
+
+function hhmmToMin(hhmm) {
+  const s = String(hhmm || "").trim();
+  if (s.length !== 4 || !/^\d{4}$/.test(s)) return null;
+  return parseInt(s.slice(0, 2), 10) * 60 + parseInt(s.slice(2, 4), 10);
+}
+
+function fmtHhmm(hhmm) {
+  const s = String(hhmm || "").trim();
+  return (s.length === 4 && /^\d{4}$/.test(s)) ? `${s.slice(0, 2)}:${s.slice(2, 4)}` : s;
+}
+
+function calcDelayMinutes(it) {
+  if (!it) return 0;
+  const sm = hhmmToMin(it.s);
+  const em = hhmmToMin(it.e);
+  if (sm == null || em == null) return 0;
+  let diff = em - sm;
+  if (diff < -720) diff += 1440;
+  return (diff > 0 && diff < 720) ? diff : 0;
+}
+
+function checkWatchedFlights() {
+  cleanupExpiredWatches();
+  if (!liveData || !liveData.flights) return;
+  const today = todayKST();
+  const watched = getWatchedFids();
+  const hits = [];
+  for (const fid of watched) {
+    const it = liveData.flights[fid];
+    if (!it) continue;
+    const st = String(it.r || "");
+    const adLabel = it.d === "A" ? "도착" : "출발";
+    const delayMin = calcDelayMinutes(it);
+
+    // 1) 착륙 / 도착 / 결항 / 회항 알림
+    let stage = "";
+    if (/결항/.test(st)) stage = "결항";
+    else if (/회항/.test(st)) stage = "회항";
+    else if (/도착/.test(st)) stage = "도착";
+    else if (/착륙/.test(st)) stage = "착륙";
+    if (stage) {
+      const nKey = `${NOTIFIED_PREFIX}${today}:${fid}:${stage}`;
+      try {
+        if (localStorage.getItem(nKey) !== "1") {
+          localStorage.setItem(nKey, "1");
+          hits.push({ it, label: stage, detail: "" });
+        }
+      } catch (e) {}
+    }
+
+    // 2) 출발 / 도착 지연 알림
+    const isDelayed = /지연/.test(st) || delayMin >= 5;
+    if (isDelayed) {
+      const dTag = it.e || it.s || "delay";
+      const dKey = `${NOTIFIED_PREFIX}${today}:${fid}:delay:${dTag}`;
+      try {
+        if (localStorage.getItem(dKey) !== "1") {
+          localStorage.setItem(dKey, "1");
+          const timeInfo = (it.s && it.e && it.s !== it.e)
+            ? `${fmtHhmm(it.s)} → ${fmtHhmm(it.e)}`
+            : fmtHhmm(it.e || it.s);
+          hits.push({
+            it,
+            label: `${adLabel} 지연`,
+            detail: delayMin >= 5 ? `${timeInfo} (+${delayMin}분)` : timeInfo
+          });
+        }
+      } catch (e) {}
+    }
+
+    // 3) 탑승구 / 주기장 변경 알림
+    const curG = String(it.g || "").trim();
+    const curSt = String(it.st || "").trim();
+    if (curG || curSt) {
+      const locKey = `${NOTIFIED_PREFIX}${today}:${fid}:lastloc`;
+      try {
+        const prevRaw = localStorage.getItem(locKey);
+        const curVal = `${curG}|${curSt}`;
+        if (prevRaw && prevRaw !== curVal) {
+          const [oldG, oldSt] = prevRaw.split("|");
+          const chg = [];
+          if (oldG && curG && oldG !== curG) chg.push(`탑승구 ${oldG}→${curG}`);
+          if (oldSt && curSt && oldSt !== curSt) chg.push(`주기장 ${oldSt}→${curSt}`);
+          if (chg.length) {
+            hits.push({ it, label: "탑승구·주기장 변경", detail: chg.join(" · ") });
+          }
+        }
+        if (prevRaw !== curVal) localStorage.setItem(locKey, curVal);
+      } catch (e) {}
+    }
+
+    // 4) 기체변경 (AC넘버 변경) 알림
+    const curReg = String(it.reg || "").trim().toUpperCase();
+    if (curReg) {
+      const regKey = `${NOTIFIED_PREFIX}${today}:${fid}:lastreg`;
+      try {
+        const prevReg = localStorage.getItem(regKey) || "";
+        if (prevReg && prevReg !== curReg) {
+          hits.push({ it, label: "기체변경", detail: `${prevReg} → ${curReg}` });
+        }
+        if (prevReg !== curReg) localStorage.setItem(regKey, curReg);
+      } catch (e) {}
+    }
+  }
+  if (hits.length) {
+    const first = hits[0];
+    const loc = [first.it.t, first.it.g ? `탑승구 ${first.it.g}` : ""].filter(Boolean).join(" · ");
+    const msg = hits.length === 1
+      ? `${first.it.f} (${first.it.nm || first.it.ap || ""}) ${first.label}!`
+      : `관심편 ${hits.length}건 알림 (${hits.map(h => `${h.it.f} ${h.label}`).join(", ")})`;
+    const sub = [first.detail, loc].filter(Boolean).join(" · ") || "인천공항 실시간 상태 확인";
+    showAlertBanner(msg, sub);
+    playAlertChime();
+  }
+}
+
+function updateCounts() {
+  let favN = 0;
+  let memoN = 0;
+  for (const r of ROUTES) {
+    if (isFav(r.id)) favN++;
+    if (getNote(r.id)) memoN++;
+  }
+  if (elFavCount) elFavCount.textContent = String(favN);
+  if (elMemoCount) elMemoCount.textContent = String(memoN);
+
+  const wFids = getWatchedFids();
+  updateFilterOptionLabels();
+  const wtCnt = document.getElementById("watchTabCount");
+  if (wtCnt) wtCnt.textContent = String(wFids.length);
+  const wbTxt = document.getElementById("watchBarText");
+  if (wbTxt) {
+    wbTxt.innerHTML = wFids.length
+      ? `<span class="watch-bar-jump" style="cursor:pointer">알림 등록 <strong>${wFids.length}</strong>건 모아보기 ›</span>`
+      : `<span class="watch-bar-jump" style="cursor:pointer">알림 등록 <strong>0</strong>건 · 탭해서 바로 등록</span>`;
+  }
+  const elClearAll = document.getElementById("watchClearAllBtn");
+  if (elClearAll) elClearAll.style.display = wFids.length ? "" : "none";
+  if (typeof chgUpdateBadge === "function") chgUpdateBadge();
+  if (typeof issueUpdateBadge === "function") issueUpdateBadge();
+  if (typeof updateFavChangeDots === "function") updateFavChangeDots();
+  if (activeTab === "watch" || activeTab === "fav") {
+    renderWatchTab();
+    renderFavSection();
+  }
+}
+
+function resolveWatchFidInput(raw) {
+  const s = String(raw || "").trim().toUpperCase().replace(/\s+/g, "");
+  if (!s) return "";
+  const mFull = s.match(/^([A-Z]{2})0*(\d+)$/);
+  if (mFull) return mFull[1] + mFull[2];
+  const mNum = s.match(/^0*(\d+)$/);
+  if (mNum) {
+    const num = mNum[1];
+    if (liveData && liveData.flights) {
+      for (const k of Object.keys(liveData.flights)) {
+        if (k.match(/^[A-Z]+0*(\d+)$/) && RegExp.$1 === num) return k;
+      }
+    }
+    return "KE" + num;
+  }
+  return s;
+}
+
+function renderWatchTab() {
+  const elWL = document.getElementById("watchList");
+  const elWC = document.getElementById("watchListCount");
+  if (!elWL || !elWC) return;
+  const fids = getWatchedFids();
+  elWC.innerHTML = `등록된 알림 <strong>${fids.length}</strong>건`;
+  if (!fids.length) {
+    elWL.innerHTML = `<div class="empty"><strong>등록된 알림 편명이 없어요</strong>위 입력창에 편명(예: KE718)을 넣거나<br>편명 조회 카드의 🔕 버튼을 눌러 등록해 보세요.</div>`;
+    return;
+  }
+  const rows = fids.map(fid => {
+    const live = liveData && liveData.flights ? liveData.flights[fid] : null;
+    const sortT = live ? (live.e || live.s || "9999") : "9999";
+    return { fid, live, sortT };
+  }).sort((a, b) => a.sortT.localeCompare(b.sortT) || a.fid.localeCompare(b.fid));
+
+  elWL.innerHTML = rows.map(({ fid, live }) => {
+    if (!live) {
+      return `<article class="item watch-card-item ${getArrCardCls(fid, true, "", "")}">
+        <div class="watch-card-head">
+          <div class="watch-card-title">
+            <span class="watch-card-fid ${getArrFidCls(fid, true, "", "")}">${esc(fmtFid4(fid))}</span>
+            <span class="watch-card-route">오늘 인천 실시간 정보 대기 중</span>
+          </div>
+          <div class="watch-card-actions">
+            ${copyBtnHtml(fmtFid4(fid), "copy-btn-sm")}
+            <button class="watch-del-btn" type="button" data-unwatch-fid="${esc(fid)}">해제</button>
+          </div>
+        </div>
+      </article>`;
+    }
+    const isArrWatch = live.d === "A";
+    const placeTxt = [live.nm, live.ap].filter(Boolean).join(" ");
+    const routeTxt = placeTxt
+      ? (isArrWatch ? `${placeTxt} ✈ 인천` : `인천 ✈ ${placeTxt}`)
+      : (isArrWatch ? "인천 도착" : "인천 출발");
+    /* 실시간 알림 카드도 출발 90분 이하 편·그 연결 도착편이면 같은 빨간 깜빡이(오늘 기준) */
+    const wUrgent = isArrWatch ? isNextDepUrgentLive(live.next) : isDepUrgentLive(live);
+    const wDepTimes = (!isArrWatch && !/출발|결항|회항/.test(String(live.r || "")))
+      ? [((live.e && /^\d{4}$/.test(live.e)) ? live.e : ((live.s && /^\d{4}$/.test(live.s)) ? live.s : ""))].filter(t => /^\d{4}$/.test(t))
+      : [];
+    const wNextArr = (isArrWatch && isNextDepToday(live.next)) ? ` data-next-arr="${esc(normFid(fid))}"` : "";
+    return `<article class="item watch-card-item${wUrgent ? " card-dep-urgent" : ""}"${wDepTimes.length ? ` data-dep-times="${wDepTimes.join(",")}"` : ""}${wNextArr}>
+      <div class="watch-card-head">
+        <div class="watch-card-title">
+          <span class="watch-card-fid">${esc(fmtFid4(fid))}</span>
+          <span class="watch-card-route">${esc(routeTxt)}</span>
+        </div>
+        <div class="watch-card-actions">
+          ${copyBtnHtml(buildCopyLine(live), "copy-btn-sm")}
+          <button class="watch-del-btn" type="button" data-unwatch-fid="${esc(fid)}">해제</button>
+        </div>
+      </div>
+      ${renderLiveBlock([live])}
+    </article>`;
+  }).join("");
+}
+
+function renderFavSection() {
+  const elFL = document.getElementById("favList");
+  if (!elFL) return;
+  const rows = getAllRoutes().filter(r => isFav(r.id));
+  const cnt = document.getElementById("favCount");
+  if (cnt) cnt.textContent = String(rows.length);
+  if (!rows.length) {
+    elFL.innerHTML = `<div class="empty"><strong>저장된 즐겨찾기가 없어요</strong>편명 조회 카드의 ⭐ 별 버튼을 누르면 여기에 모여요.<br><span class="key-note-yellow">즐겨찾기는 자정에 지워지지 않고 계속 보관돼요.</span></div>`;
+    return;
+  }
+  elFL.innerHTML = rows.map(renderCard).join("");
+}
+
+function showToast(msg) {
+  elToast.textContent = msg;
+  elToast.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => elToast.classList.remove("show"), 1600);
+}
+
+function esc(s) {
+  return String(s)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function matchQuery(r, raw) {
+  if (!raw) return true;
+  const tokens = raw.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  if (!tokens.length) return true;
+
+  const liveRegs = getLiveForRoute(r).map(x => (x.reg || "") + " " + (x.sub || "")).join(" ");
+  const hay = [
+    r.flight,
+    r.oldFlight,
+    r.airlineName || "대한항공",
+    r.origin,
+    r.dest,
+    r.iata,
+    r.region,
+    r.section,
+    r.note,
+    liveRegs,
+    getNote(r.id)
+  ].join(" ").toLowerCase();
+
+  const hayCompact = hay.replace(/[\s/()-]/g, "");
+
+  return tokens.every(tok => {
+    const compact = tok.replace(/[\s/()-]/g, "");
+    if (hay.includes(tok) || hayCompact.includes(compact)) return true;
+    // Smart flight number matching (e.g. KE15 -> KE015, 202 -> OZ202)
+    const mPrefix = compact.match(/^(ke|oz|cz|am|bx|rs)?0*(\d+)$/);
+    if (mPrefix) {
+      const pfx = mPrefix[1];
+      const num = mPrefix[2];
+      if (pfx === "oz") {
+        const ozLow = r.oldFlight.toLowerCase();
+        return !!ozLow && (ozLow.includes("oz" + num) || ozLow.includes("oz0" + num) || r.nums.includes(num));
+      }
+      if (pfx) {
+        const flLow = r.flight.toLowerCase();
+        return flLow.startsWith(pfx) && (flLow.includes(pfx + num) || flLow.includes(pfx + "0" + num) || flLow.includes(pfx + "00" + num) || r.nums.includes(num));
+      }
+      return r.nums.includes(num);
+    }
+    return false;
+  });
+}
+
+let arrOnly1h = false;
+let delayedOnly = false;
+let tightOnly = false;
+function isArrWithin1h(it) {
+  if (!it || it.d !== "A") return false;
+  if (/결항|회항/.test(it.r || "")) return false;
+  const raw = (it.e && /^\d{4}$/.test(it.e)) ? it.e : (it.s && /^\d{4}$/.test(it.s) ? it.s : "");
+  if (!raw) return false;
+  const arrMin = Number(raw.slice(0, 2)) * 60 + Number(raw.slice(2));
+  const diff = diffMinWrap(arrMin, nowKSTMinutes());
+  return diff >= -15 && diff <= 60;
+}
+function isDelayedInDir(lv, dir) {
+  return !!lv && lv.d === dir && isDelayedLive(lv);
+}
+/* ⚠️ 촉박 연결편 — 출발편은 직전 도착편과(prev), 도착편은 다음 출발편과(next)의 체류가
+   기종 체급 기준(광동체 <100·빨강 <75 / 협동체 <75·빨강 <55) 미만인 편 */
+function isTightTurnLive(it) {
+  if (!it || it._isPrevDay) return false;
+  if (it.d === "D") {
+    if (!it.prev) return false;
+    return gtSeverityOf(calcTurnaroundMin(it.prev, it), it.sub) !== "";
+  }
+  if (it.d === "A") {
+    if (!it.next) return false;
+    return gtSeverityOf(calcTurnaroundMin(it, it.next), it.sub) !== "";
+  }
+  return false;
+}
+function dirLiveCounts() {
+  let arr = 0, dep = 0;
+  if (liveData && liveData.flights) {
+    for (const k in liveData.flights) {
+      const it = liveData.flights[k];
+      if (!it) continue;
+      if (it.d === "A") arr++;
+      else if (it.d === "D") dep++;
+    }
+  }
+  const a = (liveData && typeof liveData.arr_count === "number") ? liveData.arr_count : arr;
+  const d = (liveData && typeof liveData.dep_count === "number") ? liveData.dep_count : dep;
+  return { arr: a, dep: d };
+}
+function syncDirSwitchUI() {
+  const isArr = activeTab === "arr";
+  const isDep = activeTab === "dep";
+  if (elDirSwitchArr) {
+    elDirSwitchArr.classList.toggle("active", isArr);
+    elDirSwitchArr.setAttribute("aria-selected", String(isArr));
+  }
+  if (elDirSwitchDep) {
+    elDirSwitchDep.classList.toggle("active", isDep);
+    elDirSwitchDep.setAttribute("aria-selected", String(isDep));
+  }
+  const dirKey = isDep ? "dep" : "arr";
+  if (elDirSwitch) elDirSwitch.dataset.dir = dirKey;
+  const elSearchSection = document.getElementById("searchSection");
+  if (elSearchSection) elSearchSection.dataset.dir = dirKey;
+  const cntArr = document.getElementById("dirCountArr");
+  const cntDep = document.getElementById("dirCountDep");
+  const hasLive = !!(liveData && liveData.flights);
+  const counts = dirLiveCounts();
+  if (cntArr) cntArr.textContent = hasLive ? `(${counts.arr})` : "";
+  if (cntDep) cntDep.textContent = hasLive ? `(${counts.dep})` : "";
+}
+function syncArr1hUI() {
+  syncDirSwitchUI();
+  const bar = document.getElementById("arr1hBar");
+  const btn = document.getElementById("arr1hToggleBtn");
+  const cntEl = document.getElementById("arr1hCount");
+  const dBtn = document.getElementById("delayedOnlyBtn");
+  const dCntEl = document.getElementById("delayedCount");
+  if (!bar || !btn) return;
+  const dirTab = activeTab === "arr" || activeTab === "dep";
+  bar.style.display = dirTab ? "flex" : "none";
+  btn.style.display = activeTab === "arr" ? "" : "none";
+  const map = (liveData && liveData.flights) || {};
+  if (cntEl) {
+    let cnt = 0;
+    for (const k in map) { if (isArrWithin1h(map[k])) cnt++; }
+    cntEl.textContent = `(${cnt}편)`;
+  }
+  if (dCntEl) {
+    const wantDir = activeTab === "dep" ? "D" : "A";
+    let cnt = 0;
+    for (const k in map) { if (isDelayedInDir(map[k], wantDir)) cnt++; }
+    dCntEl.textContent = `(${cnt}편)`;
+  }
+  const tBar = document.getElementById("tightBar");
+  const tBtn = document.getElementById("tightOnlyBtn");
+  const tCntEl = document.getElementById("tightCount");
+  if (tBar) tBar.style.display = dirTab ? "flex" : "none";
+  if (tCntEl) {
+    const tightDir = activeTab === "dep" ? "D" : "A";
+    let tcnt = 0;
+    for (const k in map) { const itT = map[k]; if (itT && itT.d === tightDir && isTightTurnLive(itT)) tcnt++; }
+    tCntEl.textContent = `(${tcnt}편)`;
+  }
+  if (tBtn) {
+    if (tightOnly) {
+      tBtn.style.background = "#B91C1C";
+      tBtn.style.borderColor = "#FFFFFF";
+      tBtn.style.color = "#FFFFFF";
+      if (tCntEl) tCntEl.style.color = "#FEE2E2";
+    } else {
+      tBtn.style.background = "rgba(239,68,68,0.14)";
+      tBtn.style.borderColor = "#FCA5A5";
+      tBtn.style.color = "#FEE2E2";
+      if (tCntEl) tCntEl.style.color = "#FECACA";
+    }
+    tBtn.setAttribute("aria-pressed", tightOnly ? "true" : "false");
+  }
+  if (arrOnly1h) {
+    btn.style.background = "#0369A1";
+    btn.style.borderColor = "#FFFFFF";
+    btn.style.color = "#FFFFFF";
+    if (cntEl) cntEl.style.color = "#E0F2FE";
+  } else {
+    btn.style.background = "rgba(14,165,233,0.14)";
+    btn.style.borderColor = "#38BDF8";
+    btn.style.color = "#E0F2FE";
+    if (cntEl) cntEl.style.color = "#7DD3FC";
+  }
+  btn.setAttribute("aria-pressed", arrOnly1h ? "true" : "false");
+  if (dBtn) {
+    dBtn.style.display = dirTab ? "" : "none";
+    if (delayedOnly) {
+      dBtn.style.background = "#0369A1";
+      dBtn.style.borderColor = "#FFFFFF";
+      dBtn.style.color = "#FFFFFF";
+      if (dCntEl) dCntEl.style.color = "#E0F2FE";
+    } else {
+      dBtn.style.background = "rgba(14,165,233,0.14)";
+      dBtn.style.borderColor = "#38BDF8";
+      dBtn.style.color = "#E0F2FE";
+      if (dCntEl) dCntEl.style.color = "#7DD3FC";
+    }
+    dBtn.setAttribute("aria-pressed", delayedOnly ? "true" : "false");
+  }
+}
+document.getElementById("arr1hToggleBtn")?.addEventListener("click", () => {
+  arrOnly1h = !arrOnly1h;
+  if (arrOnly1h) { delayedOnly = false; tightOnly = false; }
+  syncArr1hUI();
+  render();
+});
+document.getElementById("delayedOnlyBtn")?.addEventListener("click", () => {
+  delayedOnly = !delayedOnly;
+  if (delayedOnly) { arrOnly1h = false; tightOnly = false; }
+  syncArr1hUI();
+  render();
+});
+document.getElementById("tightOnlyBtn")?.addEventListener("click", () => {
+  tightOnly = !tightOnly;
+  if (tightOnly) { arrOnly1h = false; delayedOnly = false; }
+  syncArr1hUI();
+  render();
+});
+
+let arrSortMode = "time_asc";
+let depSortMode = "time_asc";
+try {
+  arrSortMode = sessionStorage.getItem("arrSortMode") || "time_asc";
+  depSortMode = sessionStorage.getItem("depSortMode") || "time_asc";
+} catch (e) {}
+function syncSortUI() {
+  const sel = document.getElementById("dirSortSelect");
+  if (!sel) return;
+  const isDepMode = activeTab === "dep";
+  if (sel.options) {
+    const ascLbl = isDepMode ? "출발시간 빠른순" : "도착시간 빠른순";
+    const descLbl = isDepMode ? "출발시간 늦은순" : "도착시간 늦은순";
+    for (let i = 0; i < sel.options.length; i++) {
+      const op = sel.options[i];
+      if (op.value === "time_asc" && op.textContent !== ascLbl) op.textContent = ascLbl;
+      else if (op.value === "time_desc" && op.textContent !== descLbl) op.textContent = descLbl;
+    }
+  }
+  const want = isDepMode ? depSortMode : arrSortMode;
+  if (sel.value !== want) sel.value = want;
+  sel.classList.toggle("active", want !== "time_asc");
+}
+document.getElementById("dirSortSelect")?.addEventListener("change", e => {
+  const val = e.target.value || "time_asc";
+  if (activeTab === "arr") {
+    arrSortMode = val;
+    try { sessionStorage.setItem("arrSortMode", val); } catch (err) {}
+  } else if (activeTab === "dep") {
+    depSortMode = val;
+    try { sessionStorage.setItem("depSortMode", val); } catch (err) {}
+  }
+  render();
+});
+
+// ── 출발·도착 탭: 필터 드롭다운 (기존 가로 스크롤 칩 → 한 줄 select) ──
+function filterSelectValueFromState() {
+  if (selectedKind !== "ALL") return "k:" + selectedKind;
+  if (selectedRegion !== "ALL") return "r:" + selectedRegion;
+  return "k:ALL";
+}
+function setFilterOptionText(sel, value, text) {
+  if (!sel || !sel.options) return;
+  for (let i = 0; i < sel.options.length; i++) {
+    if (sel.options[i].value === value) {
+      if (sel.options[i].textContent !== text) sel.options[i].textContent = text;
+      return;
+    }
+  }
+}
+function updateFilterOptionLabels() {
+  const sel = document.getElementById("filterSelect");
+  if (!sel) return;
+  const hasLive = !!(liveData && liveData.flights);
+  const others = hasLive ? getOtherAirlineRoutes() : [];
+  const routeN = (typeof ROUTES !== "undefined" && ROUTES) ? ROUTES.length : 0;
+  const keMatched = (hasLive && routeN) ? ROUTES.filter(r => getLiveForRoute(r).length > 0).length : 0;
+  setFilterOptionText(sel, "k:ALL", `전체 ${routeN + others.length}`);
+  setFilterOptionText(sel, "k:WATCH", `관심편 ${getWatchedFids().length}`);
+  setFilterOptionText(sel, "k:LIVE", `오늘 인천 실시간 ${keMatched + others.length}`);
+  for (const kind of ["OZ", "KE"]) {
+    const n = routeN ? ROUTES.filter(r => r.kind === kind).length : 0;
+    setFilterOptionText(sel, "k:" + kind, `${kind === "OZ" ? "구 OZ 변경" : "기존 KE"} ${n}`);
+  }
+  for (const code of Object.keys(OTHER_AIRLINES)) {
+    const meta = OTHER_AIRLINES[code];
+    const cnt = others.filter(r => r.kind === code).length;
+    setFilterOptionText(sel, "k:" + code, `${meta ? meta.short : code} ${cnt}`);
+  }
+}
+function syncFilterUI() {
+  const sel = document.getElementById("filterSelect");
+  if (!sel) return;
+  const want = filterSelectValueFromState();
+  if (sel.value !== want) sel.value = want;
+  sel.classList.toggle("active", selectedKind !== "ALL" || selectedRegion !== "ALL");
+}
+document.getElementById("filterSelect")?.addEventListener("change", e => {
+  const val = (e && e.target && e.target.value) || "k:ALL";
+  if (val.indexOf("r:") === 0) {
+    selectedRegion = val.slice(2) || "ALL";
+    selectedKind = "ALL";
+  } else {
+    selectedKind = val.slice(2) || "ALL";
+    selectedRegion = "ALL";
+  }
+  syncFilterUI();
+  render();
+});
+function routeDurMin(r, wantDir) {
+  const key = (r.origin || "인천") + "|" + (r.iata || "");
+  const txt = (typeof FLIGHT_DUR !== "undefined" && (FLIGHT_DUR[key] || FLIGHT_DUR["인천|" + (r.iata || "")])) || "";
+  if (!txt) return null;
+  const pick = wantDir === "A"
+    ? (txt.match(/귀국\s*약\s*(\d+)시간\s*(\d+)분/) || txt.match(/약\s*(\d+)시간\s*(\d+)분/))
+    : (txt.match(/출발\s*약\s*(\d+)시간\s*(\d+)분/) || txt.match(/약\s*(\d+)시간\s*(\d+)분/));
+  return pick ? Number(pick[1]) * 60 + Number(pick[2]) : null;
+}
+function dirMetric(r, wantDir, mode) {
+  if (mode === "dur_desc" || mode === "dur_asc") {
+    const d = routeDurMin(r, wantDir);
+    if (d !== null) return d;
+    return mode === "dur_desc" ? -1 : 99999;
+  }
+  const lvs = getLiveForRoute(r).filter(it => it.d === wantDir);
+  if (mode === "fid_asc") {
+    const f = lvs.length ? String(lvs[0].f || "") : String(r.flight || "");
+    const m = f.match(/^([A-Z]+)(\d+)$/i);
+    return m ? (m[1].toUpperCase() + String(Number(m[2])).padStart(5, "0")) : f;
+  }
+  if (mode === "gate_asc") {
+    let minG = 99999;
+    for (const it of lvs) {
+      const m = String(it.g || "").match(/(\d+)/);
+      if (m) minG = Math.min(minG, Number(m[1]));
+    }
+    return minG;
+  }
+  let best = mode === "time_desc" ? -1 : 9999;
+  for (const it of lvs) {
+    const tStr = (it.e && /^\d{4}$/.test(it.e)) ? it.e : (it.s || "");
+    if (!/^\d{4}$/.test(tStr)) continue;
+    const tMin = Number(tStr.slice(0, 2)) * 60 + Number(tStr.slice(2));
+    if (mode === "time_desc") { if (tMin > best) best = tMin; }
+    else { if (tMin < best) best = tMin; }
+  }
+  return best;
+}
+
+/* ===== 공통 검색 순위 — 검색어가 있을 때만 각 탭 정렬의 첫 번째 키로 쓴다 =====
+   0: 편명 완전 일치 (KE834 ↔ KE834 · 숫자만 834 ↔ KE834 · 묶음 "KE833/834"의 각 편명)
+   1: 편명 접두/포함 일치 (예: 83 → KE834, KE83 → KE833)
+   2: 그 외 필드 일치 (도시·공항코드·게이트·기체번호·기종·연결편·메모 등)
+   같은 순위 안에서는 각 탭의 기존 정렬 기준을 그대로 따른다. */
+function flightSearchRank(qRaw, fids) {
+  const tokens = String(qRaw || "").trim().toUpperCase().split(/\s+/).filter(Boolean);
+  if (!tokens.length) return 2;
+  const list = [];
+  const pushFid = s => { if (s && list.indexOf(s) < 0) list.push(s); };
+  for (const rawF of (Array.isArray(fids) ? fids : [fids])) {
+    const s = String(rawF || "").trim().toUpperCase().replace(/\s+/g, "");
+    if (!s) continue;
+    let pfx = "";
+    // "KE833/834" · "KE833/KE834" 같은 묶음 편명은 각 편명으로 나눠 판정
+    for (const part of s.split(/[\/,·+]+/)) {
+      const p = part.replace(/[^A-Z0-9]/g, "");
+      if (!p) continue;
+      const m = p.match(/^([A-Z]{2,3})0*(\d+)$/);
+      if (m) { pfx = m[1]; pushFid(m[1] + String(parseInt(m[2], 10))); }
+      else if (/^0*\d+$/.test(p) && pfx) pushFid(pfx + String(parseInt(p, 10)));
+    }
+  }
+  if (!list.length) return 2;
+  let best = 2;
+  for (const tok of tokens) {
+    const q = tok.replace(/[^A-Z0-9]/g, "");
+    if (!q) continue;
+    const isNum = /^\d{1,4}$/.test(q);
+    const qNum = isNum ? String(parseInt(q, 10)) : "";
+    const qm = q.match(/^([A-Z]{2,3})0*(\d+)$/);
+    const qFid = qm ? (qm[1] + String(parseInt(qm[2], 10))) : "";
+    for (const fid of list) {
+      const fm = fid.match(/^([A-Z]{2,3})(\d+)$/);
+      const fNumRaw = fm ? fm[2] : "";
+      const fNum = fNumRaw ? String(parseInt(fNumRaw, 10)) : "";
+      const fPad = fm ? (fm[1] + fNumRaw.padStart(3, "0")) : fid;
+      // 0) 편명 완전 일치
+      if (fid === q || fPad === q || (qFid && (fid === qFid || fPad === qFid))) return 0;
+      if (isNum && qNum && fNum && fNum === qNum) return 0;
+      // 1) 편명 접두/포함 일치
+      if (fid.indexOf(q) === 0 || fPad.indexOf(q) === 0 || fid.indexOf(q) >= 0 || fPad.indexOf(q) >= 0) best = 1;
+      else if (isNum && qNum && fNum && (fNum.indexOf(qNum) === 0 || fNum.indexOf(qNum) >= 0 || fNumRaw.indexOf(q) >= 0)) best = 1;
+    }
+  }
+  return best;
+}
+
+/* 출도착(도착/출발) 카드용 — 그날 실시간 편명(방향 필터) + 노선표 왕복 묶음 편명.
+   구 OZ 편명(oldFlight)은 현재 편명이 아니므로 여기 넣지 않고(그 외 필드 = 2순위) 우선순위를 낮춘다. */
+function routeFlightSearchRank(r, qRaw, wantDir) {
+  const fids = [];
+  for (const it of getLiveForRoute(r)) {
+    if (!wantDir || it.d === wantDir) fids.push(it.f);
+  }
+  if (r.flight) fids.push(r.flight);
+  return flightSearchRank(qRaw, fids);
+}
+
+function getFiltered() {
+  syncArr1hUI();
+  syncSortUI();
+  syncFilterUI();
+  const q = elQ.value;
+  const out = getAllRoutes().filter(r => {
+    if (activeTab === "fav") return isFav(r.id);
+    if (activeTab === "arr" && arrOnly1h) {
+      const lvs1h = getLiveForRoute(r).filter(isArrWithin1h);
+      if (!lvs1h.length) return false;
+    }
+    if ((activeTab === "arr" || activeTab === "dep") && delayedOnly) {
+      const delayedDir = activeTab === "arr" ? "A" : "D";
+      const lvsDelayed = getLiveForRoute(r).filter(it => isDelayedInDir(it, delayedDir));
+      if (!lvsDelayed.length) return false;
+    }
+    if ((activeTab === "arr" || activeTab === "dep") && tightOnly) {
+      const tightDir = activeTab === "arr" ? "A" : "D";
+      const lvsTight = getLiveForRoute(r).filter(it => it && it.d === tightDir && isTightTurnLive(it));
+      if (!lvsTight.length) return false;
+    }
+    if (selectedKind === "WATCH") {
+      if (!isRouteWatched(r)) return false;
+    } else if (selectedKind === "LIVE") {
+      if (!getLiveForRoute(r).length) return false;
+    } else if (selectedKind !== "ALL" && r.kind !== selectedKind) {
+      return false;
+    }
+    if (selectedRegion !== "ALL" && r.region !== selectedRegion) return false;
+    if (!matchQuery(r, q)) return false;
+    if (activeTab === "arr" || activeTab === "dep") {
+      const wantDir = activeTab === "arr" ? "A" : "D";
+      const lvs = getLiveForRoute(r);
+      if (lvs.length) return lvs.some(it => it.d === wantDir);
+      return false;
+    }
+    return true;
+  });
+  if (activeTab === "arr") {
+    // 기본순(default)도 도착·착륙 완료 여부로 하단 이동 없이 순수 도착시간 오름차순
+    const arrSortKey = r => {
+      const lvs = getLiveForRoute(r).filter(it => it.d === "A");
+      let minT = 9999;
+      for (const it of lvs) {
+        const tStr = (it.e && /^\d{4}$/.test(it.e)) ? it.e : (it.s || "");
+        const tMin = /^\d{4}$/.test(tStr) ? (Number(tStr.slice(0, 2)) * 60 + Number(tStr.slice(2))) : 9999;
+        if (tMin < minT) minT = tMin;
+      }
+      return { minT };
+    };
+    out.sort((a, b) => {
+      if (q.trim()) {
+        const ra = routeFlightSearchRank(a, q, "A");
+        const rb = routeFlightSearchRank(b, q, "A");
+        if (ra !== rb) return ra - rb;
+      }
+      if (arrSortMode === "time_asc") return dirMetric(a, "A", "time_asc") - dirMetric(b, "A", "time_asc");
+      if (arrSortMode === "time_desc") return dirMetric(b, "A", "time_desc") - dirMetric(a, "A", "time_desc");
+      if (arrSortMode === "fid_asc") return String(dirMetric(a, "A", "fid_asc")).localeCompare(String(dirMetric(b, "A", "fid_asc")));
+      if (arrSortMode === "gate_asc") return dirMetric(a, "A", "gate_asc") - dirMetric(b, "A", "gate_asc");
+      if (arrSortMode === "dur_desc") return dirMetric(b, "A", "dur_desc") - dirMetric(a, "A", "dur_desc");
+      if (arrSortMode === "dur_asc") return dirMetric(a, "A", "dur_asc") - dirMetric(b, "A", "dur_asc");
+      const ka = arrSortKey(a);
+      const kb = arrSortKey(b);
+      if (ka.minT !== kb.minT) return ka.minT - kb.minT;
+      return String(a.flight || "").localeCompare(String(b.flight || ""));
+    });
+  } else if (activeTab === "dep") {
+    out.sort((a, b) => {
+      if (q.trim()) {
+        const ra = routeFlightSearchRank(a, q, "D");
+        const rb = routeFlightSearchRank(b, q, "D");
+        if (ra !== rb) return ra - rb;
+      }
+      // 기본순(default)·time_asc 모두 출발 완료 여부와 무관하게 순수 출발시간 오름차순
+      if (depSortMode === "default" || depSortMode === "time_asc") return dirMetric(a, "D", "time_asc") - dirMetric(b, "D", "time_asc");
+      if (depSortMode === "time_desc") return dirMetric(b, "D", "time_desc") - dirMetric(a, "D", "time_desc");
+      if (depSortMode === "fid_asc") return String(dirMetric(a, "D", "fid_asc")).localeCompare(String(dirMetric(b, "D", "fid_asc")));
+      if (depSortMode === "gate_asc") return dirMetric(a, "D", "gate_asc") - dirMetric(b, "D", "gate_asc");
+      if (depSortMode === "dur_desc") return dirMetric(b, "D", "dur_desc") - dirMetric(a, "D", "dur_desc");
+      if (depSortMode === "dur_asc") return dirMetric(a, "D", "dur_asc") - dirMetric(b, "D", "dur_asc");
+      return 0;
+    });
+  }
+  return out;
+}
+
+/* 노선 방향 헤더 — 출발 모드: 인천 ✈ [도시] [IATA] / 도착 모드: [도시] [IATA] ✈ 인천 */
+function routeDirLineHtml(origin, dest, iata, isArrival) {
+  const plane = `<svg class="glyph glyph-sm" aria-hidden="true" style="color: var(--faint)"><use href="#glyph-plane"></use></svg>`;
+  const iataPill = iata ? `<span class="iata">${esc(iata)}</span>` : "";
+  if (isArrival) {
+    return `<span>${esc(dest)}</span>
+      ${iataPill}
+      ${plane}
+      <span class="route-origin">${esc(origin)}</span>`;
+  }
+  return `<span class="route-origin">${esc(origin)}</span>
+      ${plane}
+      <span>${esc(dest)}</span>
+      ${iataPill}`;
+}
+
+/* 카드 헤더 dur-pill — 도착 모드(A)는 '귀국 약 …', 출발 모드(D)는 '출발 약 …'만. 방향 값이 없는 단거리·병기 모드는 원문 그대로 */
+function flightDurForDir(origin, iata, dir) {
+  const raw = FLIGHT_DUR[origin + "|" + iata] || "";
+  if (!raw) return "";
+  if (dir === "A") {
+    const m = raw.match(/귀국\s*(약\s*[^·]+)/);
+    return m ? m[1].trim() : raw.trim();
+  }
+  if (dir === "D") {
+    const m = raw.match(/출발\s*(약\s*[^·]+)/);
+    return m ? m[1].trim() : raw.trim();
+  }
+  return raw;
+}
+
+/* ==== CHANGES-PREVIEW-BLOCK-START ====
+   2026-12-30 — ① liveData.changes(변경 로그) 모달 ② 출도착 날짜 세그먼트(2일전·1일전·오늘·1일후·2일후)
+   · changes: {at,f,d,k,old,new} 최신순 최대 120건 — 헤더 '🔔 변경 N' → 전체화면 모달(필터 칩·편명 검색)
+   · live_preview(1일후·2일후)·live_past(1일전·2일전): localStorage 별도 키 — 읽기 전용(절대 setItem 하지 않음)
+   · 날짜 세그먼트: 5칸 하나로 묶음, 기본값은 언제나 '오늘' — 고른 날짜는 탭별 sessionStorage(ke_arr_day / ke_dep_day)
+   · '오늘'을 고르면 기존 render()·getFiltered() 경로를 100% 그대로 탄다. */
+const KE_PREVIEW_LS_KEY = "live_preview";
+const KE_PAST_LS_KEY = "live_past";
+const KE_ARR_DAY_KEY = "ke_arr_day";
+const KE_DEP_DAY_KEY = "ke_dep_day";
+const PV_DAY_VALUES = ["m2", "m1", "today", "p1", "p2"];
+const PV_DAY_OFFSET = { m2: -2, m1: -1, today: 0, p1: 1, p2: 2 };
+const PV_DAY_LABEL = { m2: "2일전", m1: "1일전", today: "오늘", p1: "1일후", p2: "2일후" };
+const PV_CHIP_PAIRS = [["pvChipM2", "m2"], ["pvChipM1", "m1"], ["pvChipToday", "today"], ["pvChipP1", "p1"], ["pvChipP2", "p2"]];
+function pvDayStoreKey(tab) { return (tab === "dep") ? KE_DEP_DAY_KEY : KE_ARR_DAY_KEY; }
+function pvReadSavedDay(tab) {
+  const v = keSessionGet(pvDayStoreKey(tab));
+  return (v && PV_DAY_VALUES.indexOf(v) >= 0) ? v : "today";
+}
+let previewDay = pvReadSavedDay(activeTab === "dep" ? "dep" : "arr");
+let previewRawCache = null;
+let previewObjCache = null;
+let pastRawCache = null;
+let pastObjCache = null;
+
+function pvIsPreview() { return previewDay !== "today"; }
+
+/* KST 오늘 기준 offset일 뒤 날짜의 YYYYMMDD 키 */
+function pvDateKey(offsetDays) {
+  const tk = todayKST();
+  const y = Number(tk.slice(0, 4)), m = Number(tk.slice(5, 7)), d = Number(tk.slice(8, 10));
+  const dt = new Date(Date.UTC(y, m - 1, d + offsetDays));
+  const mm = String(dt.getUTCMonth() + 1).padStart(2, "0");
+  const dd = String(dt.getUTCDate()).padStart(2, "0");
+  return String(dt.getUTCFullYear()) + mm + dd;
+}
+function pvSelectedKey() { return pvDateKey(PV_DAY_OFFSET[previewDay] || 0); }
+function pvMdLabel(key) { return String(key || "").slice(4, 6) + "/" + String(key || "").slice(6, 8); }
+
+/* live_preview(1일후·2일후) 읽기 전용 파서 — 원문 문자열 기준 캐시(같은 값이면 재파싱 안 함) */
+function getPreviewData() {
+  let raw = null;
+  try { raw = localStorage.getItem(KE_PREVIEW_LS_KEY); } catch (e) { return null; }
+  if (!raw) { previewRawCache = null; previewObjCache = null; return null; }
+  if (raw === previewRawCache) return previewObjCache;
+  let obj = null;
+  try { obj = JSON.parse(raw); } catch (e2) { obj = null; }
+  previewRawCache = raw;
+  previewObjCache = (obj && typeof obj === "object" && !Array.isArray(obj)) ? obj : null;
+  return previewObjCache;
+}
+/* live_past(1일전·2일전) 읽기 전용 파서 — 같은 규칙 */
+function getPastData() {
+  let raw = null;
+  try { raw = localStorage.getItem(KE_PAST_LS_KEY); } catch (e) { return null; }
+  if (!raw) { pastRawCache = null; pastObjCache = null; return null; }
+  if (raw === pastRawCache) return pastObjCache;
+  let obj = null;
+  try { obj = JSON.parse(raw); } catch (e2) { obj = null; }
+  pastRawCache = raw;
+  pastObjCache = (obj && typeof obj === "object" && !Array.isArray(obj)) ? obj : null;
+  return pastObjCache;
+}
+/* 고른 날짜의 자료 원본 — 오늘은 liveData(기존 경로), 1·2일전은 live_past, 1·2일후는 live_preview */
+function pvDataFor(day) {
+  if (day === "m2" || day === "m1") return getPastData();
+  if (day === "p1" || day === "p2") return getPreviewData();
+  return null;
+}
+
+function pvUpdateChipLabels() {
+  for (let i = 0; i < PV_CHIP_PAIRS.length; i++) {
+    const el = document.getElementById(PV_CHIP_PAIRS[i][0]);
+    if (el) el.textContent = PV_DAY_LABEL[PV_CHIP_PAIRS[i][1]];
+  }
+}
+function pvSyncChipsUI() {
+  for (let i = 0; i < PV_CHIP_PAIRS.length; i++) {
+    const el = document.getElementById(PV_CHIP_PAIRS[i][0]);
+    if (!el) continue;
+    const on = previewDay === PV_CHIP_PAIRS[i][1];
+    el.classList.toggle("active", on);
+    el.setAttribute("aria-pressed", on ? "true" : "false");
+  }
+  /* 날짜 세그먼트가 바뀌면 가운데 스크롤 버튼 라벨(지금/중간)도 즉시 맞춘다 */
+  if (typeof syncScrollNavMidLabel === "function") syncScrollNavMidLabel();
+}
+/* 미리보기 모드에서만 오늘 전용 컨트롤(1시간·지연 버튼, 필터 선택)을 숨기고, 오늘이면 원래대로 되돌린다 */
+function pvSyncModeUI() {
+  pvUpdateChipLabels();
+  pvSyncChipsUI();
+  const isPrev = pvIsPreview();
+  const fr = document.getElementById("filterRow");
+  if (fr && (isPrev || fr.style.display === "none")) fr.style.display = isPrev ? "none" : "";
+  const bar = document.getElementById("arr1hBar");
+  if (bar && isPrev) bar.style.display = "none";
+  const tbar = document.getElementById("tightBar");
+  if (tbar && isPrev) tbar.style.display = "none";
+}
+function setPreviewDay(day) {
+  if (PV_DAY_VALUES.indexOf(day) < 0) day = "today";
+  previewDay = day;
+  keSessionSet(pvDayStoreKey(activeTab === "dep" ? "dep" : "arr"), day);
+  pvSyncModeUI();
+  if (activeTab === "arr" || activeTab === "dep") render();
+}
+/* 탭 전환 시 그 탭이 마지막으로 고른 날짜로 (없으면 '오늘' 기본) */
+function pvSyncActiveDayForTab(tab) {
+  if (tab !== "arr" && tab !== "dep") return;
+  previewDay = pvReadSavedDay(tab);
+}
+(function bindPreviewChips() {
+  for (let i = 0; i < PV_CHIP_PAIRS.length; i++) {
+    const el = document.getElementById(PV_CHIP_PAIRS[i][0]);
+    if (el) el.addEventListener("click", () => setPreviewDay(PV_CHIP_PAIRS[i][1]));
+  }
+  pvUpdateChipLabels();
+  pvSyncChipsUI();
+})();
+
+/* 미리보기 검색: 편명(flightSearchRank) 우선 + 공항코드·도시명·기체번호·기종·탑승구 */
+function pvMatchQuery(it, qRaw) {
+  const q = String(qRaw || "").trim().toUpperCase();
+  if (!q) return true;
+  if (flightSearchRank(q, [it.f]) < 2) return true;
+  const hay = [it.ap, it.nm, it.reg, it.sub, it.t, it.g, it.st].join(" ").toUpperCase();
+  const toks = q.split(/\s+/).filter(Boolean);
+  if (!toks.length) return true;
+  for (let i = 0; i < toks.length; i++) { if (hay.indexOf(toks[i]) < 0) return false; }
+  return true;
+}
+
+function pvGetRows() {
+  const dir = activeTab === "dep" ? "D" : "A";
+  const key = pvSelectedKey();
+  const data = pvDataFor(previewDay);
+  const arr = (data && Array.isArray(data[key])) ? data[key] : [];
+  const q = String(elQ ? elQ.value : "").trim();
+  const rows = [];
+  for (let i = 0; i < arr.length; i++) {
+    const it = arr[i];
+    if (!it || typeof it !== "object") continue;
+    if (it.d !== dir) continue;
+    if (!pvMatchQuery(it, q)) continue;
+    rows.push({ it: it, i: i, rank: q ? flightSearchRank(q, [it.f]) : 2 });
+  }
+  rows.sort((a, b) => {
+    if (q && a.rank !== b.rank) return a.rank - b.rank;
+    const sa = String(a.it.s || "9999"), sb = String(b.it.s || "9999");
+    if (sa !== sb) return sa < sb ? -1 : 1;
+    const fa = String(a.it.f || ""), fb = String(b.it.f || "");
+    if (fa !== fb) return fa < fb ? -1 : 1;
+    return a.i - b.i;
+  });
+  return { key: key, dir: dir, hasData: arr.length > 0, total: arr.length, rows: rows };
+}
+
+/* 예정 / 변경 시각 — e(변경)·s(예정). 다르면 '예정 → 변경' */
+function pvTimeHtml(it) {
+  const sTxt = fmtTime(it.s);
+  const eTxt = it.e ? fmtTime(it.e) : "";
+  let h = `<span class="pv-time-main"><span class="pv-tlbl">예정</span> <strong class="pv-tval">${esc(sTxt)}</strong></span>`;
+  if (eTxt && eTxt !== sTxt) {
+    h += `<span class="pv-tsep" aria-hidden="true">→</span><span class="pv-time-main pv-time-chg"><span class="pv-tlbl">변경</span> <strong class="pv-tval">${esc(eTxt)}</strong></span>`;
+  }
+  return `<div class="pv-time-row">${h}</div>`;
+}
+
+function pvMetaHtml(it) {
+  const chips = [];
+  if (it.r) chips.push(`<span class="pv-chip pv-status"><span class="pv-ck">상태</span> ${esc(it.r)}</span>`);
+  if (it.c) chips.push(`<span class="pv-chip pv-carousel"><span class="pv-ck">수취대</span> ${esc(it.c)}</span>`);
+  if (it.sub) chips.push(`<span class="pv-chip pv-sub"><span class="pv-ck">기종</span> ${esc(it.sub)}</span>`);
+  if (it.reg) chips.push(`<span class="pv-chip pv-reg"><span class="pv-ck">기체번호</span> ${esc(it.reg)}</span>`);
+  if (it.g) chips.push(`<span class="pv-chip pv-gate"><span class="pv-ck">탑승구</span> ${esc(it.g)}</span>`);
+  if (it.t) chips.push(`<span class="pv-chip pv-term"><span class="pv-ck">터미널</span> ${esc(it.t)}</span>`);
+  if (it.st) chips.push(`<span class="pv-chip pv-stand"><span class="pv-ck">주기장</span> ${esc(it.st)}</span>`);
+  return chips.length ? `<div class="pv-meta-row">${chips.join("")}</div>` : "";
+}
+
+function pvCardHtml(it) {
+  const isArr = it.d === "A";
+  const fid = String(it.f || "");
+  const isKE = !!normKeFid(fid);
+  const hagi = isKE ? getHagiBadgeHtml(fid, "", it.ap || "", "") : "";
+  // 운항요일 배지는 '출발' 탭(과 '노선' 탭)에만 — 도착 탭 미리보기에는 표시하지 않는다 (미리보기 데이터에 날씨 없음 → 헤더 자리)
+  const dow = (activeTab === "dep") ? dowBadgeHtml(fid, it.d || "D") : "";
+  const galleyBtn = galleyJumpBtnHtml({ fid: fid, reg: it.reg || "", sub: it.sub || "", cls: "pv-galley-jump" });
+  const dirBadge = isArr
+    ? '<span class="pv-dir-badge pv-dir-a">🛬 도착</span>'
+    : '<span class="pv-dir-badge pv-dir-d">🛫 출발</span>';
+  return `<article class="item pv-item pv-dir-${isArr ? "a" : "d"}" data-live-fid="${esc(fid)}">
+    <div class="pv-top">
+      <div class="pv-fid-row">
+        <span class="flight-code pv-fid">${esc(fmtFid4(fid))}</span>
+        ${dirBadge}
+        ${hagi}
+        ${dow}
+        ${copyBtnHtml(buildCopyLine(it), "copy-btn-sm")}
+      </div>
+      ${pvTimeHtml(it)}
+    </div>
+    <div class="route-line pv-route">${routeDirLineHtml("인천", it.nm || it.ap || "", it.ap || "", isArr)}</div>
+    ${pvMetaHtml(it)}
+    ${galleyBtn ? `<div class="pv-galley-row">${galleyBtn}</div>` : ""}
+  </article>`;
+}
+
+function renderPreview() {
+  pvSyncModeUI();
+  try { renderPeakPanel(); } catch (e0) {}
+  const info = pvGetRows();
+  const isArrTab = activeTab === "arr";
+  const isDepTab = activeTab === "dep";
+  const dayLabel = PV_DAY_LABEL[previewDay] || "오늘";
+  const label = isArrTab
+    ? `<span class="dir-dot" aria-hidden="true"></span>도착 · ${dayLabel} (${pvMdLabel(info.key)}) `
+    : `<span class="dir-dot" aria-hidden="true"></span>출발 · ${dayLabel} (${pvMdLabel(info.key)}) `;
+  /* 방향 스위치 편수도 이 날짜 기준으로 */
+  const data = pvDataFor(previewDay);
+  const dirData = data ? data[info.key] : null;
+  if (Array.isArray(dirData)) {
+    let na = 0, nd = 0;
+    for (let i = 0; i < dirData.length; i++) {
+      const x = dirData[i];
+      if (!x) continue;
+      if (x.d === "A") na++;
+      else if (x.d === "D") nd++;
+    }
+    const cntArr = document.getElementById("dirCountArr");
+    const cntDep = document.getElementById("dirCountDep");
+    if (cntArr) cntArr.textContent = `(${na})`;
+    if (cntDep) cntDep.textContent = `(${nd})`;
+  }
+  if (elClear) elClear.classList.toggle("show", elQ.value.length > 0);
+  if (elCount) {
+    elCount.classList.toggle("dir-arr", isArrTab);
+    elCount.classList.toggle("dir-dep", isDepTab);
+    elCount.innerHTML = label + `<strong>${info.rows.length}</strong>건`;
+  }
+  if (!info.hasData) {
+    elList.innerHTML = `<div class="empty"><strong>${dayLabel} (${pvMdLabel(info.key)}) 운항 자료를 준비 중이에요.</strong>자료가 준비되면 여기에 표시돼요.</div>`;
+    return;
+  }
+  if (!info.rows.length) {
+    elList.innerHTML = `<div class="empty"><strong>${dayLabel}에서 일치하는 편명이 없어요</strong>예정시각순 목록입니다. 편명·공항·도시를 바꿔 검색해 보세요.</div>`;
+    return;
+  }
+  elList.innerHTML = info.rows.map(r => pvCardHtml(r.it)).join("");
+}
+
+/* ── ① 변경 로그 모달 (liveData.changes) ── */
+let chgKind = "ALL";
+let chgKeOnly = false;   // 빠른 필터: KE로 시작하는 편만
+let chgGsOnly = false;   // 빠른 필터: 게이트·주기장 변경만
+const CHG_QUICK_IDS = [["chgChipKeOnly", "ke"], ["chgChipGsOnly", "gs"]];
+const CHG_KIND_META = {
+  g: { label: "게이트", cls: "g" },
+  st: { label: "주기장", cls: "st" },
+  e: { label: "시간", cls: "e" },
+  r: { label: "상태", cls: "r" },
+  c: { label: "수취대", cls: "c" },
+  x: { label: "출구", cls: "x" }
+};
+const CHG_CHIP_IDS = [["chgChipAll", "ALL"], ["chgChipG", "g"], ["chgChipSt", "st"], ["chgChipE", "e"], ["chgChipR", "r"], ["chgChipCx", "cx"]];
+const CHG_CNT_IDS = { ALL: "chgCntAll", g: "chgCntG", st: "chgCntSt", e: "chgCntE", r: "chgCntR", cx: "chgCntCx" };
+
+function getChanges() {
+  return (liveData && Array.isArray(liveData.changes)) ? liveData.changes : [];
+}
+function chgKindOf(c) {
+  const k = String((c && c.k) || "");
+  return CHG_KIND_META[k] ? k : "";
+}
+function chgKindLabel(c) {
+  const k = chgKindOf(c);
+  return k ? CHG_KIND_META[k].label : "변경";
+}
+function chgMatchKind(c, kind) {
+  if (kind === "ALL") return true;
+  const k = String((c && c.k) || "");
+  if (kind === "cx") return k === "c" || k === "x";
+  return k === kind;
+}
+/* 예정시각(e) 값은 0722 → 07:22 로 보기 좋게 */
+function chgValText(c, v) {
+  const s = (v === null || v === undefined || v === "") ? "-" : String(v);
+  if (c && (c.k === "e" || c.k === "s") && /^\d{4}$/.test(s)) return fmtTime(s);
+  return s;
+}
+function chgQuery() {
+  const el = document.getElementById("chgSearch");
+  return el ? String(el.value || "").trim() : "";
+}
+function chgUpdateBadge() {
+  const el = document.getElementById("chgCount");
+  const n = getChanges().length;
+  if (el) el.textContent = String(n);
+  const btn = document.getElementById("chgOpenBtn");
+  if (btn) btn.title = "오늘 바뀐 내역 " + n + "건";
+}
+function chgRowHtml(c) {
+  const k = chgKindOf(c);
+  const meta = CHG_KIND_META[k] || { label: "변경", cls: "n" };
+  const fid = String(c.f || "");
+  const isKE = !!normKeFid(fid);
+  const hagi = isKE ? getHagiBadgeHtml(fid, "", "", "") : "";
+  const dirHtml = c.d === "D"
+    ? '<span class="chg-dir chg-dir-d">🛫 출발</span>'
+    : '<span class="chg-dir chg-dir-a">🛬 도착</span>';
+  const oldTxt = chgValText(c, c.old);
+  const newTxt = chgValText(c, c.new);
+  return `<div class="chg-item chg-k-${meta.cls}">
+    <div class="chg-item-top">
+      <span class="chg-at">${esc(c.at || "--:--")}</span>
+      <span class="chg-fid">${esc(fmtFid4(fid))}</span>
+      ${dirHtml}
+      <span class="chg-kind chg-kind-${meta.cls}">${esc(meta.label)}</span>
+      ${hagi}
+    </div>
+    <div class="chg-change">
+      <span class="chg-old">${esc(oldTxt)}</span>
+      <span class="chg-arrow" aria-hidden="true">→</span>
+      <span class="chg-new">${esc(newTxt)}</span>
+    </div>
+  </div>`;
+}
+function renderChgList() {
+  const listEl = document.getElementById("chgList");
+  if (!listEl) return;
+  const all = getChanges();
+  const counts = { ALL: all.length, g: 0, st: 0, e: 0, r: 0, cx: 0, ke: 0, gs: 0 };
+  for (let i = 0; i < all.length; i++) {
+    const c = all[i];
+    if (!c) continue;
+    const k = String(c.k || "");
+    if (counts[k] !== undefined) counts[k]++;
+    if (k === "c" || k === "x") counts.cx++;
+    if (/^KE/i.test(String(c.f || ""))) counts.ke++;
+    if (k === "g" || k === "st") counts.gs++;
+  }
+  for (let i = 0; i < CHG_CHIP_IDS.length; i++) {
+    const el = document.getElementById(CHG_CHIP_IDS[i][0]);
+    if (!el) continue;
+    const on = chgKind === CHG_CHIP_IDS[i][1];
+    el.classList.toggle("active", on);
+    el.setAttribute("aria-pressed", on ? "true" : "false");
+  }
+  Object.keys(CHG_CNT_IDS).forEach(k => {
+    const el = document.getElementById(CHG_CNT_IDS[k]);
+    if (el) el.textContent = String(counts[k] || 0);
+  });
+  const elCntKe = document.getElementById("chgCntKe");
+  if (elCntKe) elCntKe.textContent = String(counts.ke || 0);
+  const elCntGs = document.getElementById("chgCntGs");
+  if (elCntGs) elCntGs.textContent = String(counts.gs || 0);
+  for (let i = 0; i < CHG_QUICK_IDS.length; i++) {
+    const qel = document.getElementById(CHG_QUICK_IDS[i][0]);
+    if (!qel) continue;
+    const qon = (CHG_QUICK_IDS[i][1] === "ke") ? chgKeOnly : chgGsOnly;
+    qel.classList.toggle("active", qon);
+    qel.setAttribute("aria-pressed", qon ? "true" : "false");
+  }
+  const metaEl = document.getElementById("chgMeta");
+  if (metaEl) metaEl.textContent = all.length
+    ? ("오늘 " + all.length + "건 · 최신 " + String(all[0].at || "--:--") + " · 최대 120건")
+    : "오늘 0건";
+  if (!all.length) {
+    listEl.innerHTML = `<div class="empty"><strong>오늘 바뀐 내역이 아직 없어요.</strong>게이트·주기장·예정시각·상태·수취대·출구가 바뀌면 여기에 모여요.</div>`;
+    return;
+  }
+  const q = chgQuery().toUpperCase();
+  const toks = q ? q.split(/\s+/).filter(Boolean) : [];
+  const rows = [];
+  for (let i = 0; i < all.length; i++) {
+    const c = all[i];
+    if (!c || typeof c !== "object") continue;
+    if (!chgMatchKind(c, chgKind)) continue;
+    if (chgKeOnly && !/^KE/i.test(String(c.f || ""))) continue;
+    if (chgGsOnly && !(String(c.k || "") === "g" || String(c.k || "") === "st")) continue;
+    let rank = 2;
+    if (q) {
+      rank = flightSearchRank(q, [c.f]);
+      if (rank >= 2) {
+        const hay = [c.f, c.old, c.new, chgKindLabel(c), c.at, c.d === "D" ? "출발" : "도착"].join(" ").toUpperCase();
+        let hit = toks.length > 0;
+        for (let t = 0; t < toks.length; t++) { if (hay.indexOf(toks[t]) < 0) { hit = false; break; } }
+        if (!hit) continue;
+      }
+    }
+    rows.push({ c: c, i: i, rank: q ? rank : 2 });
+  }
+  rows.sort((a, b) => (q && a.rank !== b.rank) ? a.rank - b.rank : a.i - b.i);
+  if (!rows.length) {
+    listEl.innerHTML = `<div class="empty"><strong>조건에 맞는 변경 내역이 없어요</strong>필터나 검색어를 바꿔 보세요.</div>`;
+    return;
+  }
+  listEl.innerHTML = rows.map(r => chgRowHtml(r.c)).join("");
+}
+function openChgModal() {
+  const modal = document.getElementById("chgModal");
+  if (!modal) return;
+  modal.classList.add("open");
+  modal.setAttribute("aria-hidden", "false");
+  document.body.classList.add("chg-lock");
+  updateScrollNav();
+  pushModalHistory("chgModal");
+  renderChgList();
+  /* 변경 로그를 열어 확인한 시점의 최신 변경 시각을 sessionStorage에만 기억 → 즐겨찾기 빨간 점 해제 기준 */
+  chgFavSeenMark();
+  updateFavChangeDots();
+}
+function closeChgModal(fromPopstate) {
+  const modal = document.getElementById("chgModal");
+  if (!modal || !modal.classList.contains("open")) return;
+  modal.classList.remove("open");
+  modal.setAttribute("aria-hidden", "true");
+  document.body.classList.remove("chg-lock");
+  updateScrollNav();
+  if (fromPopstate !== true) backModalHistory("chgModal");
+  try { refreshOpenViewAfterAdsbGround(); } catch (e) {}
+  updateFavChangeDots();
+}
+function setChgKind(kind) {
+  chgKind = kind || "ALL";
+  renderChgList();
+}
+(function bindChgModal() {
+  const btn = document.getElementById("chgOpenBtn");
+  if (btn) btn.addEventListener("click", openChgModal);
+  const cl = document.getElementById("chgClose");
+  if (cl) cl.addEventListener("click", () => closeChgModal(false));
+  const bb = document.getElementById("chgBottomBack");
+  if (bb) bb.addEventListener("click", () => closeChgModal(false));
+  const tb = document.getElementById("chgTopBack");
+  if (tb) tb.addEventListener("click", () => closeChgModal(false));
+  const modal = document.getElementById("chgModal");
+  if (modal) modal.addEventListener("click", ev => { if (ev.target === ev.currentTarget) closeChgModal(false); });
+  for (let i = 0; i < CHG_CHIP_IDS.length; i++) {
+    const el = document.getElementById(CHG_CHIP_IDS[i][0]);
+    if (el) el.addEventListener("click", () => setChgKind(CHG_CHIP_IDS[i][1]));
+  }
+  for (let i = 0; i < CHG_QUICK_IDS.length; i++) {
+    const qel = document.getElementById(CHG_QUICK_IDS[i][0]);
+    if (!qel) continue;
+    qel.addEventListener("click", () => {
+      if (CHG_QUICK_IDS[i][1] === "ke") chgKeOnly = !chgKeOnly;
+      else chgGsOnly = !chgGsOnly;
+      renderChgList();
+    });
+  }
+  const inp = document.getElementById("chgSearch");
+  if (inp) {
+    inp.addEventListener("input", renderChgList);
+    bindSearchEnter(inp, renderChgList);
+  }
+  const sc = document.getElementById("chgSearchClear");
+  if (sc) sc.addEventListener("click", () => { if (inp) inp.value = ""; renderChgList(); });
+  document.addEventListener("keydown", ev => { if (ev && ev.key === "Escape") closeChgModal(false); });
+  chgUpdateBadge();
+})();
+/* ==== CHANGES-PREVIEW-BLOCK-END ==== */
+
+/* ==== ISSUE-MODAL-BLOCK-START ====
+   ③ 오늘 지연·결항·회항 모아보기 — liveData.flights 중 r에 지연·결항·회항이 든 도착+출발 전체.
+   필터(전체/지연/결항/회항 + KE만 토글)·편명 검색(flightSearchRank)·방향·GGK/KE 하기·운항요일·예정→변경·탑승구·주기장·터미널. */
+let issueKind = "ALL";   // ALL | 지연 | 결항 | 회항
+let issueKeOnly = false; // KE로 시작하는 편만
+const ISSUE_CHIP_IDS = [["issueChipAll", "ALL"], ["issueChipDelay", "지연"], ["issueChipCancel", "결항"], ["issueChipDivert", "회항"]];
+const ISSUE_CNT_IDS = { ALL: "issueCntAll", "지연": "issueCntDelay", "결항": "issueCntCancel", "회항": "issueCntDivert" };
+
+function issueKindOf(it) {
+  const st = String((it && it.r) || "");
+  if (/결항/.test(st)) return "결항";
+  if (/회항/.test(st)) return "회항";
+  if (/지연/.test(st)) return "지연";
+  return "";
+}
+function getIssueItems() {
+  const out = [];
+  if (!liveData || !liveData.flights) return out;
+  for (const k of Object.keys(liveData.flights)) {
+    const it = liveData.flights[k];
+    if (!it) continue;
+    const kind = issueKindOf(it);
+    if (!kind) continue;
+    out.push({ it: it, kind: kind });
+  }
+  return out;
+}
+function issueTimeMin(it) {
+  const raw = (it.e && /^\d{4}$/.test(it.e)) ? it.e : ((it.s && /^\d{4}$/.test(it.s)) ? it.s : "");
+  if (!/^\d{4}$/.test(raw)) return 9999;
+  return Number(raw.slice(0, 2)) * 60 + Number(raw.slice(2));
+}
+function issueUpdateBadge() {
+  const n = getIssueItems().length;
+  const el = document.getElementById("issueCount");
+  if (el) el.textContent = String(n);
+  const btn = document.getElementById("issueOpenBtn");
+  if (btn) btn.title = "오늘 지연·결항·회항 " + n + "편";
+  return n;
+}
+function issueQuery() {
+  const el = document.getElementById("issueSearch");
+  return el ? String(el.value || "").trim() : "";
+}
+function issueRowHtml(it, kind) {
+  const kcls = kind === "결항" ? "cancel" : (kind === "회항" ? "divert" : "delay");
+  const isArr = it.d === "A";
+  const dirHtml = isArr
+    ? '<span class="chg-dir chg-dir-a">🛬 도착</span>'
+    : '<span class="chg-dir chg-dir-d">🛫 출발</span>';
+  const fid = String(it.f || "");
+  const hagi = normKeFid(fid) ? getHagiBadgeHtml(fid, "", it.ap || "", "") : "";
+  const place = [it.nm, it.ap].filter(Boolean).join(" ");
+  const routeTxt = place ? (isArr ? `${place} ✈ 인천` : `인천 ✈ ${place}`) : (isArr ? "인천 도착" : "인천 출발");
+  const sTxt = fmtTime(it.s);
+  const eTxt = (it.e && /^\d{4}$/.test(it.e)) ? fmtTime(it.e) : "";
+  const timeHtml = (eTxt && eTxt !== sTxt)
+    ? `예정 <s class="issue-oldtime">${esc(sTxt)}</s><span class="issue-arrow" aria-hidden="true">→</span>변경 <strong class="issue-newtime">${esc(eTxt)}</strong>`
+    : `예정 <strong class="issue-newtime">${esc(sTxt)}</strong>`;
+  const loc = [];
+  if (it.g) loc.push(`<span class="issue-gate">탑승구 <strong>${esc(it.g)}</strong></span>`);
+  if (it.st && it.st !== it.g) loc.push(`<span>주기장 <strong>${esc(it.st)}</strong></span>`);
+  if (it.t) loc.push(`<span>터미널 <strong>${esc(it.t)}</strong></span>`);
+  const clues = getDelayClues(it);
+  return `<div class="issue-item issue-k-${kcls}">
+    <div class="issue-top">
+      <span class="issue-status issue-st-${kcls}">${esc(kind)}</span>
+      ${dirHtml}
+      <span class="chg-fid issue-fid">${esc(fmtFid4(fid))}</span>
+      ${hagi}
+    </div>
+    <div class="issue-route">${esc(routeTxt)}</div>
+    <div class="issue-time">${timeHtml}</div>
+    <div class="issue-loc">${loc.join('<span class="issue-dot" aria-hidden="true">·</span>')}${clues ? `<span class="issue-dot" aria-hidden="true">·</span>${clues}` : ""}</div>
+  </div>`;
+}
+function renderIssueList() {
+  const listEl = document.getElementById("issueList");
+  if (!listEl) return;
+  const all = getIssueItems();
+  const counts = { ALL: all.length, "지연": 0, "결항": 0, "회항": 0, ke: 0 };
+  for (let i = 0; i < all.length; i++) {
+    const x = all[i];
+    if (counts[x.kind] !== undefined) counts[x.kind]++;
+    if (/^KE/i.test(String(x.it.f || ""))) counts.ke++;
+  }
+  for (let i = 0; i < ISSUE_CHIP_IDS.length; i++) {
+    const el = document.getElementById(ISSUE_CHIP_IDS[i][0]);
+    if (!el) continue;
+    const on = issueKind === ISSUE_CHIP_IDS[i][1];
+    el.classList.toggle("active", on);
+    el.setAttribute("aria-pressed", on ? "true" : "false");
+  }
+  Object.keys(ISSUE_CNT_IDS).forEach(k => {
+    const el = document.getElementById(ISSUE_CNT_IDS[k]);
+    if (el) el.textContent = String(counts[k] || 0);
+  });
+  const elCntKe = document.getElementById("issueCntKe");
+  if (elCntKe) elCntKe.textContent = String(counts.ke || 0);
+  const qel = document.getElementById("issueChipKeOnly");
+  if (qel) {
+    qel.classList.toggle("active", issueKeOnly);
+    qel.setAttribute("aria-pressed", issueKeOnly ? "true" : "false");
+  }
+  const metaEl = document.getElementById("issueMeta");
+  if (metaEl) metaEl.textContent = all.length
+    ? ("오늘 " + all.length + "편 · 지연 " + counts["지연"] + " · 결항 " + counts["결항"] + " · 회항 " + counts["회항"])
+    : "오늘 0편";
+  if (!all.length) {
+    listEl.innerHTML = `<div class="empty"><strong>오늘 지연·결항·회항 편이 없어요 👍</strong>도착·출발 편 상태가 지연·결항·회항으로 바뀌면 여기에 모여요.</div>`;
+    return;
+  }
+  const q = issueQuery().toUpperCase();
+  const toks = q ? q.split(/\s+/).filter(Boolean) : [];
+  const rows = [];
+  for (let i = 0; i < all.length; i++) {
+    const x = all[i];
+    const it = x.it;
+    if (issueKind !== "ALL" && x.kind !== issueKind) continue;
+    if (issueKeOnly && !/^KE/i.test(String(it.f || ""))) continue;
+    let rank = 2;
+    if (q) {
+      rank = flightSearchRank(q, [it.f]);
+      if (rank >= 2) {
+        const hay = [it.f, it.ap, it.nm, it.g, it.st, it.t, it.r, it.reg, x.kind].join(" ").toUpperCase();
+        let hit = toks.length > 0;
+        for (let t = 0; t < toks.length; t++) { if (hay.indexOf(toks[t]) < 0) { hit = false; break; } }
+        if (!hit) continue;
+      }
+    }
+    const tMin = issueTimeMin(it);
+    rows.push({ it: it, kind: x.kind, i: i, tMin: tMin, rank: q ? rank : 2 });
+  }
+  rows.sort((a, b) => {
+    if (q && a.rank !== b.rank) return a.rank - b.rank;
+    if (a.tMin !== b.tMin) return a.tMin - b.tMin;
+    return String(a.it.f || "").localeCompare(String(b.it.f || ""));
+  });
+  if (!rows.length) {
+    listEl.innerHTML = `<div class="empty"><strong>조건에 맞는 지연·결항·회항 편이 없어요</strong>필터나 검색어를 바꿔 보세요.</div>`;
+    return;
+  }
+  listEl.innerHTML = rows.map(r => issueRowHtml(r.it, r.kind)).join("");
+}
+function openIssueModal() {
+  const modal = document.getElementById("issueModal");
+  if (!modal) return;
+  modal.classList.add("open");
+  modal.setAttribute("aria-hidden", "false");
+  document.body.classList.add("issue-lock");
+  updateScrollNav();
+  pushModalHistory("issueModal");
+  renderIssueList();
+}
+function closeIssueModal(fromPopstate) {
+  const modal = document.getElementById("issueModal");
+  if (!modal || !modal.classList.contains("open")) return;
+  modal.classList.remove("open");
+  modal.setAttribute("aria-hidden", "true");
+  document.body.classList.remove("issue-lock");
+  updateScrollNav();
+  if (fromPopstate !== true) backModalHistory("issueModal");
+}
+function setIssueKind(kind) {
+  issueKind = ISSUE_KINDS.indexOf(kind) >= 0 ? kind : "ALL";
+  renderIssueList();
+}
+const ISSUE_KINDS = ["지연", "결항", "회항"];
+(function bindIssueModal() {
+  const btn = document.getElementById("issueOpenBtn");
+  if (btn) btn.addEventListener("click", openIssueModal);
+  const cl = document.getElementById("issueClose");
+  if (cl) cl.addEventListener("click", () => closeIssueModal(false));
+  const bb = document.getElementById("issueBottomBack");
+  if (bb) bb.addEventListener("click", () => closeIssueModal(false));
+  const tb = document.getElementById("issueTopBack");
+  if (tb) tb.addEventListener("click", () => closeIssueModal(false));
+  const modal = document.getElementById("issueModal");
+  if (modal) modal.addEventListener("click", ev => { if (ev.target === ev.currentTarget) closeIssueModal(false); });
+  for (let i = 0; i < ISSUE_CHIP_IDS.length; i++) {
+    const el = document.getElementById(ISSUE_CHIP_IDS[i][0]);
+    if (el) el.addEventListener("click", () => setIssueKind(ISSUE_CHIP_IDS[i][1]));
+  }
+  const keEl = document.getElementById("issueChipKeOnly");
+  if (keEl) keEl.addEventListener("click", () => { issueKeOnly = !issueKeOnly; renderIssueList(); });
+  const inp = document.getElementById("issueSearch");
+  if (inp) {
+    inp.addEventListener("input", renderIssueList);
+    bindSearchEnter(inp, renderIssueList);
+  }
+  const sc = document.getElementById("issueSearchClear");
+  if (sc) sc.addEventListener("click", () => { if (inp) inp.value = ""; renderIssueList(); });
+  document.addEventListener("keydown", ev => { if (ev && ev.key === "Escape") closeIssueModal(false); });
+  issueUpdateBadge();
+})();
+/* ==== ISSUE-MODAL-BLOCK-END ==== */
+
+
+
+/* ==== PEAK-GRAPH / COPY-LINE BLOCK-START ====
+   ① 시간대별 피크 그래프(도착·출발 탭) · ② 한 줄 복사 버튼 공용 헬퍼 (2026-12-30) */
+const PEAK_CLOSED_KEY = "ke_peak_closed";
+let peakOpen = true;
+try { peakOpen = sessionStorage.getItem(PEAK_CLOSED_KEY) !== "1"; } catch (e) {}
+let peakJumpFlashEl = null;
+let peakJumpFlashTimer = 0;
+
+function peakHourLabel(h) { return (h < 10 ? "0" : "") + h; }
+function peakTimeOf(it) {
+  if (!it) return "";
+  const e = String(it.e == null ? "" : it.e).trim();
+  const s = String(it.s == null ? "" : it.s).trim();
+  if (/^\d{4}$/.test(e)) return e;
+  if (/^\d{4}$/.test(s)) return s;
+  return "";
+}
+/* 현재 보는 날짜(오늘은 liveData, 미리보기·과거는 pv 데이터)에서 현재 방향 편만 */
+function peakItems() {
+  const dir = peakDir();
+  const out = [];
+  if (pvIsPreview()) {
+    const data = pvDataFor(previewDay);
+    const key = pvSelectedKey();
+    const arr = (data && Array.isArray(data[key])) ? data[key] : [];
+    for (let i = 0; i < arr.length; i++) {
+      const it = arr[i];
+      if (it && it.d === dir) out.push(it);
+    }
+    return out;
+  }
+  if (liveData && liveData.flights) {
+    const fl = liveData.flights;
+    for (const k in fl) {
+      const it = fl[k];
+      if (it && it.d === dir) out.push(it);
+    }
+  }
+  return out;
+}
+function peakDir() { return activeTab === "dep" ? "D" : "A"; }
+function peakCategory(it) {
+  const fid = String((it && it.f) || "");
+  if (!normKeFid(fid)) return "other";
+  if (peakDir() === "A" && isGgkFlight(fid, (it && it.ap) || "", "")) return "ggk";
+  return "ke";
+}
+function buildPeakData() {
+  const dir = peakDir();
+  const items = peakItems();
+  const hours = [];
+  for (let h = 0; h < 24; h++) hours.push({ h: h, total: 0, ggk: 0, ke: 0, other: 0, firstFid: "", firstTime: "" });
+  for (let i = 0; i < items.length; i++) {
+    const it = items[i];
+    const t = peakTimeOf(it);
+    if (!/^\d{4}$/.test(t)) continue;
+    const h = Number(t.slice(0, 2));
+    if (!(h >= 0 && h <= 23)) continue;
+    const cat = peakCategory(it);
+    const slot = hours[h];
+    slot.total++;
+    slot[cat]++;
+    const fid = String(it.f || "");
+    if (!slot.firstFid || t < slot.firstTime || (t === slot.firstTime && fid < slot.firstFid)) {
+      slot.firstTime = t;
+      slot.firstFid = fid;
+    }
+  }
+  let max = 0, maxHour = -1, total = 0;
+  for (let h = 0; h < 24; h++) {
+    total += hours[h].total;
+    if (hours[h].total > max) { max = hours[h].total; maxHour = h; }
+  }
+  return { dir: dir, hours: hours, max: max, maxHour: maxHour, total: total, isToday: !pvIsPreview() };
+}
+function renderPeakPanel() {
+  const panel = document.getElementById("peakPanel");
+  if (!panel) return;
+  const isDirTab = (activeTab === "arr" || activeTab === "dep");
+  panel.style.display = isDirTab ? "" : "none";
+  if (!isDirTab) return;
+  const data = buildPeakData();
+  const body = document.getElementById("peakBody");
+  const btn = document.getElementById("peakToggleBtn");
+  const arrow = document.getElementById("peakArrow");
+  if (btn) btn.setAttribute("aria-expanded", peakOpen ? "true" : "false");
+  if (body) body.style.display = peakOpen ? "" : "none";
+  if (arrow) arrow.textContent = peakOpen ? "▲" : "▼";
+  const isDep = data.dir === "D";
+  const legend = document.getElementById("peakLegend");
+  if (legend) {
+    legend.innerHTML = isDep
+      ? `<span class="peak-lg"><i class="peak-sw peak-c-ke"></i>KE</span><span class="peak-lg"><i class="peak-sw peak-c-other"></i>외항사</span>`
+      : `<span class="peak-lg"><i class="peak-sw peak-c-ggk"></i>GGK 하기</span><span class="peak-lg"><i class="peak-sw peak-c-ke"></i>KE 하기</span><span class="peak-lg"><i class="peak-sw peak-c-other"></i>외항사</span>`;
+  }
+  const sumEl = document.getElementById("peakSum");
+  if (sumEl) {
+    sumEl.textContent = data.total
+      ? `가장 바쁜 ${peakHourLabel(data.maxHour)}시 · ${data.max}편`
+      : "표시할 편명 없음";
+  }
+  const bars = document.getElementById("peakBars");
+  if (!bars) return;
+  const nowH = Math.floor(nowKSTMinutes() / 60);
+  const H_BAR = 46;
+  const cats = isDep ? ["ke", "other"] : ["ggk", "ke", "other"];
+  let html = "";
+  for (let h = 0; h < 24; h++) {
+    const s = data.hours[h];
+    const isNow = data.isToday && h === nowH;
+    const stackH = data.max > 0 ? Math.round((s.total / data.max) * H_BAR) : 0;
+    let segs = "";
+    if (s.total > 0) {
+      for (let ci = 0; ci < cats.length; ci++) {
+        const c = cats[ci];
+        if (!s[c]) continue;
+        segs += `<span class="peak-seg peak-c-${c}" style="flex:${s[c]} 1 0"></span>`;
+      }
+    }
+    const active = s.total > 0 && s.firstFid;
+    const attrs = active ? ` data-peak-hour="${peakHourLabel(h)}" data-peak-fid="${esc(s.firstFid)}"` : " disabled";
+    html += `<button class="peak-col${isNow ? " is-now" : ""}${active ? "" : " is-empty"}" type="button"${attrs} aria-label="${peakHourLabel(h)}시 ${s.total}편${isNow ? " · 지금 시간대" : ""}">`
+      + `<span class="peak-cnt">${s.total > 0 ? s.total : ""}</span>`
+      + `<span class="peak-stack" style="height:${stackH}px">${segs}</span>`
+      + `<span class="peak-hr">${peakHourLabel(h)}</span>`
+      + `</button>`;
+  }
+  bars.innerHTML = html;
+}
+function flashPeakJumpTarget(el) {
+  if (!el || !el.classList) return;
+  try {
+    if (peakJumpFlashTimer) { clearTimeout(peakJumpFlashTimer); peakJumpFlashTimer = 0; }
+    if (peakJumpFlashEl && peakJumpFlashEl.classList) peakJumpFlashEl.classList.remove("peak-jump-hit");
+    el.classList.remove("peak-jump-hit");
+    void el.offsetWidth;
+    el.classList.add("peak-jump-hit");
+    peakJumpFlashEl = el;
+    peakJumpFlashTimer = setTimeout(() => {
+      peakJumpFlashTimer = 0;
+      try { if (peakJumpFlashEl && peakJumpFlashEl.classList) peakJumpFlashEl.classList.remove("peak-jump-hit"); } catch (e) {}
+      peakJumpFlashEl = null;
+    }, 1600);
+  } catch (e) {}
+}
+function jumpToPeakHour(hour, fid) {
+  const hh = String(hour || "");
+  let target = null;
+  if (fid) {
+    try {
+      target = document.querySelector('#resultList [data-live-fid="' + String(fid).replace(/["\\]/g, "\\$&") + '"]');
+    } catch (e) { target = null; }
+  }
+  if (!target) { showToast(hh + "시 편명이 현재 목록에 없어요"); return; }
+  let card = target;
+  try { if (target.closest) card = target.closest("article.item") || target; } catch (e2) {}
+  let top = 0;
+  try {
+    const rect = card.getBoundingClientRect ? card.getBoundingClientRect() : null;
+    const curY = Math.max(0, Number(window.scrollY || window.pageYOffset || 0) || 0);
+    if (rect && typeof rect.top === "number") top = curY + rect.top;
+  } catch (e3) { top = 0; }
+  let gap = 16;
+  try { if (document.body && document.body.classList && document.body.classList.contains("jump-topbar-show")) gap = 64; } catch (e4) {}
+  scrollNavTo(Math.max(0, Math.round(top - gap)));
+  flashPeakJumpTarget(card);
+}
+function copyBtnHtml(text, extraCls, tagName) {
+  const t = String(text || "");
+  const cls = "copy-btn" + (extraCls ? " " + extraCls : "");
+  if (tagName === "span") {
+    return `<span class="${cls}" role="button" tabindex="0" data-copy-line="${esc(t)}" aria-label="한 줄 복사" title="한 줄 복사">📋</span>`;
+  }
+  return `<button class="${cls}" type="button" data-copy-line="${esc(t)}" aria-label="한 줄 복사" title="한 줄 복사">📋</button>`;
+}
+/* 한 줄 복사 문자열 — 도착: KE498(DEL) 06:00→05:56 T2 236 · HL7207(789) · GGK 하기 · 착륙
+   없는 필드는 생략, 예정과 변경이 같으면 시각 하나만, 구 OZ 편명이 있으면 편명 뒤에 (구 OZ101). */
+function buildCopyLine(it) {
+  if (!it || typeof it !== "object") return "";
+  const fidRaw = String(it.f || "");
+  if (!fidRaw) return "";
+  const ap = String(it.ap || "").trim().toUpperCase();
+  let head = fmtFid4(fidRaw) + (ap ? "(" + ap + ")" : "");
+  const oldOz = oldOzFidFor(fidRaw);
+  if (oldOz) head += " (구 " + fmtFid4(oldOz) + ")";
+  const front = [head];
+  const s4 = /^\d{4}$/.test(String(it.s || "")) ? String(it.s) : "";
+  const e4 = /^\d{4}$/.test(String(it.e || "")) ? String(it.e) : "";
+  let timeTxt = "";
+  if (s4 && e4 && s4 !== e4) timeTxt = fmtTime(s4) + "→" + fmtTime(e4);
+  else if (e4) timeTxt = fmtTime(e4);
+  else if (s4) timeTxt = fmtTime(s4);
+  if (timeTxt) front.push(timeTxt);
+  const tg = [String(it.t || "").trim(), String(it.g || "").trim()].filter(Boolean).join(" ");
+  if (tg) front.push(tg);
+  const rest = [];
+  const reg = String(it.reg || "").trim();
+  const sub = String(it.sub || "").trim();
+  if (reg || sub) rest.push(reg && sub ? reg + "(" + sub + ")" : (reg || sub));
+  const isKE = !!normKeFid(fidRaw);
+  if (isKE) rest.push(isGgkFlight(fidRaw, ap, "") ? "GGK 하기" : "KE 하기");
+  const r = String(it.r || "").trim();
+  if (r) rest.push(r);
+  return front.join(" ") + (rest.length ? " · " + rest.join(" · ") : "");
+}
+/* 실시간 정보가 없는 노선 카드용 최소 복사 문자열 */
+function buildCopyLineFromRoute(r, dispFlight) {
+  if (!r) return "";
+  const flight = String(dispFlight || r.flight || "");
+  if (!flight) return "";
+  const legs = splitFlightPair(flight);
+  const fid = legs.length ? legs[0] : flight;
+  const ap = String(r.iata || "").trim().toUpperCase();
+  let head = fmtRouteFid4(flight) + (ap ? "(" + ap + ")" : "");
+  const oldOz = oldOzFidFor(fid);
+  if (oldOz) head += " (구 " + fmtFid4(oldOz) + ")";
+  const rest = [];
+  if (normKeFid(fid)) rest.push(isGgkFlight(fid, ap, r.region || "") ? "GGK 하기" : "KE 하기");
+  return head + (rest.length ? " · " + rest.join(" · ") : "");
+}
+/* 하기 탭 카드용 — 실시간 편은 buildCopyLine, 주간편(미운항 포함)은 운항 상태를 덧붙인다 */
+function buildCopyLineHagi(it, live, off, days) {
+  let t = buildCopyLine(it);
+  if (!live) t += " · " + (off ? ("오늘 미운항" + (days ? "(" + days + ")" : "")) : "오늘 운항 예정");
+  return t;
+}
+/* 클립보드 복사 — navigator.clipboard 우선, 미지원·실패 시 textarea + execCommand 폴백.
+   성공하면 토스트 '복사됨!' + 버튼 잠깐 ✓. */
+function copyFlightLine(text, btnEl) {
+  const txt = String(text || "");
+  if (!txt) return;
+  let restored = false;
+  const done = () => {
+    if (restored) return;
+    restored = true;
+    showToast("복사됨!");
+    if (btnEl && btnEl.classList) {
+      try {
+        btnEl.classList.add("copied");
+        if (!btnEl.__copyLabel) btnEl.__copyLabel = btnEl.textContent || "📋";
+        btnEl.textContent = "✓";
+        setTimeout(() => {
+          try {
+            btnEl.classList.remove("copied");
+            if (btnEl.textContent === "✓") btnEl.textContent = btnEl.__copyLabel || "📋";
+          } catch (e) {}
+        }, 1200);
+      } catch (e) {}
+    }
+  };
+  const fallback = () => {
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = txt;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.top = "-1000px";
+      ta.style.left = "-1000px";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      try { ta.focus(); } catch (e0) {}
+      try { ta.select(); } catch (e1) {}
+      try { if (ta.setSelectionRange) ta.setSelectionRange(0, txt.length); } catch (e2) {}
+      let ok = false;
+      try { ok = !!(document.execCommand && document.execCommand("copy")); } catch (e3) { ok = false; }
+      try { document.body.removeChild(ta); } catch (e4) {}
+      if (ok) done();
+      else showToast("복사 실패 · 길게 눌러 선택해 주세요");
+    } catch (e5) {
+      showToast("복사 실패");
+    }
+  };
+  try {
+    if (navigator && navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+      const p = navigator.clipboard.writeText(txt);
+      if (p && typeof p.then === "function") p.then(done, fallback);
+      else done();
+      return;
+    }
+  } catch (e6) {}
+  fallback();
+}
+(function bindPeakPanel() {
+  const btn = document.getElementById("peakToggleBtn");
+  if (btn) btn.addEventListener("click", () => {
+    peakOpen = !peakOpen;
+    try { sessionStorage.setItem(PEAK_CLOSED_KEY, peakOpen ? "0" : "1"); } catch (e) {}
+    try { renderPeakPanel(); } catch (e2) {}
+  });
+  const bars = document.getElementById("peakBars");
+  if (bars) bars.addEventListener("click", e => {
+    const col = (e && e.target && e.target.closest) ? e.target.closest("[data-peak-hour]") : null;
+    if (!col) return;
+    const hour = (col.dataset && col.dataset.peakHour) || col.getAttribute("data-peak-hour") || "";
+    const fid = (col.dataset && col.dataset.peakFid) || col.getAttribute("data-peak-fid") || "";
+    jumpToPeakHour(hour, fid);
+  });
+})();
+/* ==== PEAK-GRAPH / COPY-LINE BLOCK-END ==== */
+
+function renderCard(r) {
+  const saved = isFav(r.id);
+  const favChgOn = saved && !!getFavChangeState().routes[r.id];
+  const durText = flightDurForDir(r.origin, r.iata, activeTab === "arr" ? "A" : (activeTab === "dep" ? "D" : ""));
+  const memo = getNote(r.id);
+  const isEditing = editingNoteId === r.id;
+  const isDirTab = (activeTab === "arr" || activeTab === "dep");
+  const spec = isDirTab ? parseSpecificFlightQuery(elQ.value) : null;
+  const side = spec ? getSpecificSide(r, spec) : null;
+  const dispFlight = side ? side.flight : r.flight;
+  const dispOld = side ? side.oldFlight : r.oldFlight;
+  let liveItems = getLiveForRoute(r, spec);
+  if (activeTab === "arr") {
+    liveItems = liveItems.filter(it => it.d === "A").slice().sort((a, b) => {
+      const ta = (a.e && /^\d{4}$/.test(a.e)) ? a.e : (a.s || "9999");
+      const tb = (b.e && /^\d{4}$/.test(b.e)) ? b.e : (b.s || "9999");
+      return ta.localeCompare(tb) || String(a.f || "").localeCompare(String(b.f || ""));
+    });
+  } else if (activeTab === "dep") liveItems = liveItems.filter(it => it.d === "D");
+  if (isDirTab && selectedKind === "WATCH" && !spec) {
+    const wOnly = liveItems.filter(it => isWatchedFid(it.f));
+    if (wOnly.length) liveItems = wOnly;
+  }
+  if (isDirTab && delayedOnly) liveItems = liveItems.filter(it => isDelayedLive(it));
+  if (isDirTab && tightOnly) liveItems = liveItems.filter(it => isTightTurnLive(it));
+  /* ⏱ '지금' 점프용 — 오늘 도착·출발 카드의 이착륙 시각(변경 e 우선, 없으면 예정 s). 전날 연결편(_isPrevDay)은 제외 */
+  const nowTimes = [];
+  if (isDirTab) {
+    const seenNowT = {};
+    for (let i = 0; i < liveItems.length; i++) {
+      const it = liveItems[i];
+      if (!it || it._isPrevDay) continue;
+      const tRaw = (it.e && /^\d{4}$/.test(String(it.e))) ? String(it.e) : ((it.s && /^\d{4}$/.test(String(it.s))) ? String(it.s) : "");
+      if (!/^\d{4}$/.test(tRaw) || seenNowT[tRaw]) continue;
+      seenNowT[tRaw] = 1;
+      nowTimes.push(tRaw);
+    }
+  }
+  const nowTimesAttr = nowTimes.length ? ` data-now-times="${nowTimes.join(",")}"` : "";
+  const wxSource = liveItems.find(it => it && it.wx);
+  const wxHtml = weatherBadgeHtml(wxSource);
+  /* ⑥ 운항요일 배지 — 사용자 확정: '출발' 탭과 '노선' 탭에만 표시(외항사 포함 운항요일 데이터가 있으면).
+     출발 탭은 날씨(현지 기상) 배지 바로 옆, 날씨가 없어도 같은 줄(route-line)에 그대로 표시. 도착 탭·알림·별 등에는 표시하지 않는다. */
+  let routeDowHtml = "";
+  if (activeTab === "dep") {
+    const seenDow = {};
+    routeDowHtml = liveItems.map(it => (it && !it._isPrevDay) ? dowBadgeHtml(it.f, it.d) : "").filter(h => {
+      if (!h || seenDow[h]) return false;
+      seenDow[h] = true;
+      return true;
+    }).join("");
+  }
+  /* ⑦ 출발 90분 이하 빨간 깜빡임 — 출발편 카드 자체(기존) + 그 직전 도착 연결편(next 이 오늘 urgent 출발).
+     · 오늘(liveData) 기준, 판정은 isDepUrgentLive / isNextDepUrgentLive 단일 소스 재사용.
+     · 1·2일 전/후 미리보기 날짜는 renderPreview(pvCardHtml)를 타므로 여기서는 오늘만 적용한다.
+     · 알림·별 탭(실시간 알림·즐겨찾기)도 오늘 실시간 데이터이므로 같은 규칙을 적용한다. */
+  const depUrgentToday = (activeTab === "arr" || activeTab === "dep") ? !pvIsPreview() : (activeTab === "watch" || activeTab === "fav");
+  const depUrgent = depUrgentToday && liveItems.some(it => it && (it.d === "D" ? isDepUrgentLive(it) : (it.d === "A" ? isNextDepUrgentLive(it.next) : false)));
+  const depCandTimes = depUrgentToday ? liveItems.filter(it => it && it.d === "D" && !it._isPrevDay && !/출발|결항|회항/.test(String(it.r || ""))).map(it => (it.e && /^\d{4}$/.test(it.e)) ? it.e : ((it.s && /^\d{4}$/.test(it.s)) ? it.s : "")).filter(t => /^\d{4}$/.test(t)) : [];
+  const nextArrFids = depUrgentToday ? liveItems.filter(it => it && it.d === "A" && isNextDepToday(it.next)).map(it => normFid(it.f)).filter(Boolean).filter((v, i, a) => a.indexOf(v) === i) : [];
+  const galleyFirst = liveItems[0] || null;
+  const galleyBtn = galleyJumpBtnHtml({ fid: (galleyFirst && galleyFirst.f) || dispFlight, reg: (galleyFirst && galleyFirst.reg) || "", sub: (galleyFirst && galleyFirst.sub) || "", cls: "card-galley-jump" });
+  const otherMeta = OTHER_AIRLINES[r.kind];
+  const badgeHtml = otherMeta
+    ? `<span class="badge ${otherMeta.cls}">${esc(otherMeta.name)}</span>`
+    : (r.kind === "OZ"
+        ? '<span class="badge badge-oz">구 OZ 변경</span>'
+        : '<span class="badge badge-ke">기존 KE</span>');
+  const oldHtml = dispOld
+    ? `<div class="old-route"><span>${esc(fmtRouteFid4(dispOld))}</span><svg class="glyph glyph-sm" aria-hidden="true"><use href="#glyph-arrow-right"></use></svg><span>${esc(fmtRouteFid4(dispFlight))}</span></div>`
+    : "";
+  const noteDisplay = r.note
+    ? r.note.replace(/^구\s*OZ\d+(?:\/\d+)?\s*·?\s*/, "").trim()
+    : "";
+  const copySrcIt = liveItems.find(it => it && !it._isPrevDay) || liveItems[0] || null;
+  const copyText = copySrcIt ? buildCopyLine(copySrcIt) : buildCopyLineFromRoute(r, dispFlight);
+
+  let memoArea = "";
+  if (isEditing) {
+    memoArea = `<div class="note-editor" data-editor="${esc(r.id)}">
+      <textarea class="note-textarea" id="noteInput" placeholder="예: 2터미널 · 주기장 231 · 주의사항">${esc(memo)}</textarea>
+      <div class="note-editor-actions">
+        ${memo ? `<button class="note-act note-act-del" type="button" data-note-del="${esc(r.id)}">삭제</button>` : ""}
+        <button class="note-act" type="button" data-note-cancel="1">닫기</button>
+        <button class="note-act note-act-save" type="button" data-note-save="${esc(r.id)}">저장</button>
+      </div>
+    </div>`;
+  } else if (memo) {
+    memoArea = `<div class="note-box" data-note-open="${esc(r.id)}" role="button" tabindex="0" aria-label="메모 수정">${esc(memo)}</div>`;
+  }
+
+  return `<article class="item${depUrgent ? " card-dep-urgent" : ""}"${depCandTimes.length ? ` data-dep-times="${depCandTimes.join(",")}"` : ""}${nextArrFids.length ? ` data-next-arr="${esc(nextArrFids.join(","))}"` : ""}${nowTimesAttr}>
+    <div class="item-top">
+      <div class="flight-main">
+        <div class="flight-row">
+          <span class="flight-code">${esc(fmtRouteFid4(dispFlight))}</span>
+          ${badgeHtml}
+          ${galleyBtn}
+          ${copyBtnHtml(copyText, "copy-btn-sm")}
+        </div>
+        ${oldHtml}
+        ${getCardHagiRowHtml(r, dispFlight, side)}
+      </div>
+      <div class="card-actions">
+        <button class="watch-btn ${isRouteWatched(r) ? "watching" : ""}" type="button" data-watch-route="${esc(r.id)}" aria-label="${isRouteWatched(r) ? "관심편 알림 해제" : "관심편 알림 등록"}">${isRouteWatched(r) ? "🔔" : "🔕"}</button>
+        <button class="memo-btn ${memo ? "has-note" : ""}" type="button" data-note-open="${esc(r.id)}" aria-label="${memo ? "메모 수정" : "메모 추가"}">
+          <svg class="glyph glyph-sm" aria-hidden="true"><use href="#glyph-pencil"></use></svg>
+        </button>
+        <button class="fav-btn ${saved ? "saved" : ""}${favChgOn ? " has-chg" : ""}" type="button" data-fav="${esc(r.id)}" aria-label="${saved ? "즐겨찾기 해제" : "즐겨찾기 추가"}${favChgOn ? " · 오늘 변경 있음" : ""}">
+          <svg class="glyph glyph-sm" aria-hidden="true"><use href="#glyph-star"></use></svg>${favChgOn ? '<span class="fav-chg-dot" aria-hidden="true"></span>' : ""}
+        </button>
+      </div>
+    </div>
+    <div class="route-line">
+      ${routeDirLineHtml(r.origin, r.dest, r.iata, activeTab === "arr")}
+      ${durText ? `<span class="dur-pill" title="기상·항로에 따라 달라질 수 있는 평균 예정 비행시간">${esc(durText)}</span>` : ""}
+      ${wxHtml}
+      ${routeDowHtml}
+    </div>
+    ${renderLiveBlock(liveItems)}
+    <div class="meta-line">
+      <span class="meta-note">${noteDisplay ? esc(noteDisplay) : esc(r.section)}</span>
+      <span class="meta-region">${esc(r.region)}</span>
+    </div>
+    ${memoArea}
+  </article>`;
+}
+
+function render() {
+  if (activeTab === "route") { renderRouteTab(); return; }
+  if (activeTab === "watch" || activeTab === "fav") {
+    renderWatchTab();
+    renderFavSection();
+    return;
+  }
+  /* 내일·모레 미리보기 — '오늘'이면 아래 기존 경로를 100% 그대로 탄다 */
+  if ((activeTab === "arr" || activeTab === "dep") && pvIsPreview()) { renderPreview(); return; }
+  pvSyncModeUI();
+  try { renderPeakPanel(); } catch (e0) {}
+  const rows = getFiltered();
+  elClear.classList.toggle("show", elQ.value.length > 0);
+  const isArrTab = activeTab === "arr";
+  const isDepTab = activeTab === "dep";
+  const label = activeTab === "fav" ? "즐겨찾기 " : isArrTab ? `<span class="dir-dot" aria-hidden="true"></span>도착 ` : isDepTab ? `<span class="dir-dot" aria-hidden="true"></span>출발 ` : "조회 결과 ";
+  if (elCount) {
+    elCount.classList.toggle("dir-arr", isArrTab);
+    elCount.classList.toggle("dir-dep", isDepTab);
+    elCount.innerHTML = label + `<strong>${rows.length}</strong>건`;
+  }
+
+  if (!rows.length) {
+    if (activeTab === "fav") {
+      elList.innerHTML = `<div class="empty"><strong>저장된 즐겨찾기가 없어요</strong>편명 조회 화면에서 별 모양을 누르면 여기에 모여요.</div>`;
+    } else if (activeTab === "memo") {
+      elList.innerHTML = `<div class="empty"><strong>저장된 메모가 없어요</strong>편명 카드의 연필 아이콘을 눌러 간단한 메모를 남겨 보세요.</div>`;
+    } else {
+      elList.innerHTML = `<div class="empty"><strong>일치하는 노선이 없어요</strong>예: OZ202, KE015, 202, LAX, 하네다, 방콕처럼 입력해 보세요.</div>`;
+    }
+    return;
+  }
+
+  elList.innerHTML = rows.map(renderCard).join("");
+  if (editingNoteId) {
+    const inp = document.getElementById("noteInput");
+    if (inp) {
+      inp.focus();
+      inp.setSelectionRange(inp.value.length, inp.value.length);
+    }
+  }
+}
+
+
+function updateClear() {
+  if (elClear) elClear.classList.toggle("show", elQ.value.length > 0);
+}
+
+function getAllLiveItems() {
+  if (!liveData) return [];
+  if (liveData.flights) return Object.values(liveData.flights);
+  return [...(liveData.arr || []), ...(liveData.dep || [])];
+}
+
+function switchTab(tab, arg) {
+  let trackArg = "";
+  if (tab === "track") {
+    // 통합 전 '위치' 탭 호출 호환 — 이동·위치 탭의 맨 위 실시간 위치 조회로 연결
+    tab = "move";
+    if (arg) trackArg = (typeof arg === "object") ? String(arg.fid || arg.query || "") : String(arg);
+  } else if (tab === "move" && arg) {
+    trackArg = (typeof arg === "object") ? String(arg.fid || arg.query || "") : String(arg);
+  }
+  if (tab === "search") {
+    const qv = (elQ && elQ.value || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+    const found = qv ? getAllLiveItems().find(it => String(it.f || "").toUpperCase() === qv || String(it.f || "").toUpperCase().replace(/^KE0+/, "KE") === qv.replace(/^KE0+/, "KE")) : null;
+    tab = (found && found.d === "D") ? "dep" : "arr";
+  }
+  if (tab === "galley") {
+    // 통합 전 '갤리' 탭 호출 호환 — 기종·갤리 탭의 '도면 있음' 필터로 연결
+    tab = "ac";
+    selectedGalley = "GALLEY";
+  }
+  // 사용자가 다른 탭을 직접 눌러 옮겨 가면 점프 복귀 상태(히스토리·복귀 바)를 깔끔히 해제한다
+  if (!tabJumpBusy && !keRestoringTab && tabJumpStack.length) {
+    const topJump = tabJumpStack[tabJumpStack.length - 1];
+    if (topJump && topJump.targetTab !== tab) keClearTabJumpHistory();
+  }
+  activeTab = tab;
+  keSaveActiveTab(tab);
+  /* 도착·출발 탭은 저마다 고른 날짜(ke_arr_day / ke_dep_day)로 — 새 세션이면 둘 다 '오늘' 기본 */
+  if (typeof pvSyncActiveDayForTab === "function") pvSyncActiveDayForTab(tab);
+  if (!keRestoringTab) keResetSavedScroll();
+  editingNoteId = null;
+  const elTabHagi = document.getElementById("tabHagi");
+  const elHagiSection = document.getElementById("hagiSection");
+  const elTabMove = document.getElementById("tabMove");
+  const elMoveSection = document.getElementById("moveSection");
+  const elTabWatch = document.getElementById("tabWatch");
+  const elWatchSection = document.getElementById("watchSection");
+  const elFavSection = document.getElementById("favSection");
+  const elTabAc = document.getElementById("tabAc");
+  const elAcSection = document.getElementById("acSection");
+  const elTabChecklist = document.getElementById("tabChecklist");
+  const elChecklistSection = document.getElementById("checklistSection");
+  const elTabCafe = document.getElementById("tabCafe");
+  const elCafeSection = document.getElementById("cafeSection");
+  const elTabRoute = document.getElementById("tabRoute");
+  const elRouteSection = document.getElementById("routeSection");
+  const elResultBar = document.querySelector(".wrap > .result-bar");
+  const isDirTab = (tab === "arr" || tab === "dep");
+  if (elTabArr) {
+    elTabArr.classList.toggle("active", isDirTab);
+    elTabArr.setAttribute("aria-selected", String(isDirTab));
+  }
+  syncDirSwitchUI();
+  if (elTabHagi) {
+    elTabHagi.classList.toggle("active", tab === "hagi");
+    elTabHagi.setAttribute("aria-selected", String(tab === "hagi"));
+  }
+  if (elTabMove) {
+    elTabMove.classList.toggle("active", tab === "move");
+    elTabMove.setAttribute("aria-selected", String(tab === "move"));
+  }
+  const isUnifiedTab = (tab === "watch" || tab === "fav");
+  if (elTabWatch) {
+    elTabWatch.classList.toggle("active", isUnifiedTab);
+    elTabWatch.setAttribute("aria-selected", String(isUnifiedTab));
+  }
+  if (elTabAc) {
+    elTabAc.classList.toggle("active", tab === "ac");
+    elTabAc.setAttribute("aria-selected", String(tab === "ac"));
+  }
+  if (elTabChecklist) {
+    elTabChecklist.classList.toggle("active", tab === "checklist");
+    elTabChecklist.setAttribute("aria-selected", String(tab === "checklist"));
+  }
+  if (elTabCafe) {
+    elTabCafe.classList.toggle("active", tab === "cafe");
+    elTabCafe.setAttribute("aria-selected", String(tab === "cafe"));
+  }
+  if (elTabRoute) {
+    elTabRoute.classList.toggle("active", tab === "route");
+    elTabRoute.setAttribute("aria-selected", String(tab === "route"));
+  }
+  if (elTabMemo) {
+    elTabMemo.classList.toggle("active", tab === "memo");
+    elTabMemo.setAttribute("aria-selected", String(tab === "memo"));
+  }
+  elSearchSection.style.display = (tab === "arr" || tab === "dep") ? "" : "none";
+  if (elRouteSection) elRouteSection.style.display = tab === "route" ? "" : "none";
+  if (elHagiSection) elHagiSection.style.display = tab === "hagi" ? "" : "none";
+  if (elMoveSection) elMoveSection.style.display = tab === "move" ? "" : "none";
+  if (elWatchSection) elWatchSection.style.display = isUnifiedTab ? "" : "none";
+  if (elFavSection) elFavSection.style.display = isUnifiedTab ? "" : "none";
+  if (elAcSection) elAcSection.style.display = tab === "ac" ? "" : "none";
+  if (elChecklistSection) elChecklistSection.style.display = tab === "checklist" ? "" : "none";
+  if (elCafeSection) elCafeSection.style.display = tab === "cafe" ? "" : "none";
+  const hideMain = (tab === "route" || tab === "hagi" || tab === "move" || tab === "ac" || tab === "checklist" || tab === "cafe" || isUnifiedTab);
+  if (elResultBar) elResultBar.style.display = hideMain ? "none" : "";
+  elList.style.display = hideMain ? "none" : "";
+  if (tab === "route") renderRouteTab();
+  else if (tab === "hagi") renderHagiTab();
+  else if (tab === "move") {
+    renderMoveTab();
+    if (trackArg) openTrackLookupFor(trackArg);
+  }
+  else if (tab === "ac") renderAc();
+  else if (tab === "checklist") renderChecklistTab();
+  else if (isUnifiedTab) {
+    renderWatchTab();
+    renderFavSection();
+    if (tab === "fav" && !keRestoringTab) scrollToFavSection();
+  }
+  else render();
+  if (tab === "cafe" && typeof window.__cafeOnTabOpen === "function") window.__cafeOnTabOpen();
+  updateJumpBackBar();
+  updateScrollNav();
+}
+
+function scrollToFavSection() {
+  const target = document.getElementById("favSection");
+  if (target && typeof target.scrollIntoView === "function") {
+    try { target.scrollIntoView({ behavior: "smooth", block: "start" }); }
+    catch (err) { try { target.scrollIntoView(); } catch (e2) {} }
+  }
+}
+
+// 검색 입력란: 모바일 키보드 돋보기/엔터 → 조회 즉시 실행 + 키보드 닫기
+function bindSearchEnter(input, runFn) {
+  if (!input) return;
+  let enterHandledAt = 0;
+  const run = () => {
+    try { runFn(); } finally {
+      try { input.blur(); } catch (err) {}
+    }
+  };
+  input.addEventListener("keydown", e => {
+    if (e.key === "Enter" || e.keyCode === 13) {
+      e.preventDefault();
+      enterHandledAt = Date.now();
+      run();
+    }
+  });
+  input.addEventListener("search", e => {
+    if (Date.now() - enterHandledAt < 500) return;
+    if (e && typeof e.preventDefault === "function") e.preventDefault();
+    run();
+  });
+}
+
+// Events
+elQ.addEventListener("input", render);
+bindSearchEnter(elQ, render);
+
+elClear.addEventListener("click", () => {
+  elQ.value = "";
+  elQ.focus();
+  render();
+});
+
+elSearchBtn.addEventListener("click", () => {
+  elQ.blur();
+  render();
+});
+
+if (elTabArr) elTabArr.addEventListener("click", () => switchTab(activeTab === "dep" ? "dep" : "arr"));
+if (elDirSwitchArr) elDirSwitchArr.addEventListener("click", () => switchTab("arr"));
+if (elDirSwitchDep) elDirSwitchDep.addEventListener("click", () => switchTab("dep"));
+const elTabHagiBtn = document.getElementById("tabHagi");
+if (elTabHagiBtn) elTabHagiBtn.addEventListener("click", () => switchTab("hagi"));
+const elTabMoveBtn = document.getElementById("tabMove");
+if (elTabMoveBtn) elTabMoveBtn.addEventListener("click", () => switchTab("move"));
+
+let moveDirFilter = "ALL"; // ALL | A | D
+let moveFilter = "ALL"; // ALL | MOVE | REMOTE
+let moveQuery = "";
+
+function isRemoteStand(st) {
+  return String(st || "").trim().toUpperCase().endsWith("R");
+}
+
+function getStandMove(it) {
+  if (!it) return null;
+  if (it._isPrevDay) return null; // 전날 도착 합성 카드에는 어제 주기장↔오늘 주기장 이동 배지를 붙이지 않는다
+  if (it.d === "A" && it.next) {
+    const aSt = String(it.st || it.g || "").trim();
+    const nSt = String(it.next.st || it.next.g || "").trim();
+    if (!aSt || !nSt || aSt === nSt) return null;
+    return {
+      dir: "next",
+      from: aSt,
+      to: nSt,
+      otherF: it.next.f,
+      otherDay: it.next.day || "",
+      otherTime: it.next.e || it.next.s || "",
+      nextF: it.next.f,
+      nextDay: it.next.day || "",
+      nextTime: it.next.e || it.next.s || ""
+    };
+  }
+  if (it.d === "D" && it.prev) {
+    const pSt = String(it.prev.st || it.prev.g || "").trim();
+    const dSt = String(it.st || it.g || "").trim();
+    if (!pSt || !dSt || pSt === dSt) return null;
+    return {
+      dir: "prev",
+      from: pSt,
+      to: dSt,
+      otherF: it.prev.f,
+      otherDay: it.prev.day || "",
+      otherTime: it.prev.e || it.prev.s || "",
+      nextF: "",
+      nextDay: "",
+      nextTime: ""
+    };
+  }
+  return null;
+}
+
+function renderMoveTab() {
+  const sumEl = document.getElementById("moveSummary");
+  const listEl = document.getElementById("moveList");
+  const clrEl = document.getElementById("moveSearchClear");
+  if (clrEl) clrEl.style.display = moveQuery ? "" : "none";
+  if (!sumEl || !listEl) return;
+  if (!liveData || !liveData.flights) {
+    sumEl.innerHTML = "";
+    listEl.innerHTML = `<div class="empty"><strong>실시간 운항 정보가 없어요</strong>상단의 갱신 요청을 눌러 먼저 불러와 주세요.</div>`;
+    return;
+  }
+  const qNorm = moveQuery.trim().toUpperCase().replace(/\s+/g, "");
+  const rows = [];
+  for (const it of Object.values(liveData.flights)) {
+    const st = String(it.st || it.g || "").trim();
+    const mv = getStandMove(it);
+    const rem = isRemoteStand(st);
+    if (!mv && !rem) continue;
+    if (moveDirFilter !== "ALL" && it.d !== moveDirFilter) continue;
+    if (moveFilter === "MOVE" && !mv) continue;
+    if (moveFilter === "REMOTE" && !rem) continue;
+    if (moveFilter === "BX" && !String(it.f || "").toUpperCase().startsWith("BX")) continue;
+    if (moveFilter === "RS" && !String(it.f || "").toUpperCase().startsWith("RS")) continue;
+    if (qNorm) {
+      const hay = [
+        it.f || "",
+        it.reg || "",
+        st,
+        it.t || "",
+        it.nm || "",
+        it.ap || "",
+        mv ? `${mv.from} ${mv.to} ${mv.otherF || ""}` : ""
+      ].join(" ").toUpperCase();
+      if (!hay.includes(qNorm)) continue;
+    }
+    const tStr = (it.e && /^\d{4}$/.test(it.e)) ? it.e : (it.s || "");
+    const tMin = /^\d{4}$/.test(tStr) ? (Number(tStr.slice(0, 2)) * 60 + Number(tStr.slice(2))) : 9999;
+    const rank = qNorm ? flightSearchRank(qNorm, [it.f]) : 0;
+    rows.push({ it, st, mv, rem, tStr, tMin, rank });
+  }
+  // 검색어가 있으면 편명 일치 우선(0 완전 · 1 접두/포함 · 2 그 외 필드), 없으면 기존 순수 시간순 그대로
+  if (qNorm) rows.sort((a, b) => a.rank - b.rank || a.tMin - b.tMin || String(a.it.f).localeCompare(String(b.it.f)));
+  else rows.sort((a, b) => a.tMin - b.tMin || String(a.it.f).localeCompare(String(b.it.f)));
+  const mvCnt = rows.filter(r => r.mv).length;
+  const rmCnt = rows.filter(r => r.rem).length;
+  sumEl.innerHTML = `<span>총 <strong>${rows.length}</strong>건 (이동 ${mvCnt} · 리모트 ${rmCnt})</span>`;
+  if (!rows.length) {
+    listEl.innerHTML = `<div class="empty"><strong>해당하는 이동·리모트 편명이 없어요</strong></div>`;
+    return;
+  }
+  listEl.innerHTML = rows.map(({ it, st, mv, rem, tStr }) => {
+    const isArr = it.d === "A";
+    const tFmt = /^\d{4}$/.test(tStr) ? `${tStr.slice(0, 2)}:${tStr.slice(2)}` : (tStr || "-");
+    const dayStr = (liveData && liveData.updated_at) ? fmtDayKo(String(liveData.updated_at).split(" ")[0]) : "";
+    const badges = [];
+    if (mv) badges.push(`<span class="badge badge-move">이동 ${esc(mv.from)}→${esc(mv.to)}</span>`);
+    if (rem) badges.push(`<span class="badge badge-remote">리모트</span>`);
+    const rawMf = String(it.f || "").toUpperCase();
+    const hagiB = rawMf.startsWith("BX")
+      ? `<span class="badge badge-bx">에어부산</span>`
+      : rawMf.startsWith("RS")
+        ? `<span class="badge badge-rs">에어서울</span>`
+        : "";
+    const subParts = [];
+    if (it.reg) subParts.push(it.reg);
+    if (it.t) subParts.push(it.t);
+    if (st && !mv) subParts.push(`주기장 ${st}`);
+    if (mv && mv.otherF) {
+      const nt = /^\d{4}$/.test(mv.otherTime) ? `${mv.otherTime.slice(0, 2)}:${mv.otherTime.slice(2)}` : mv.otherTime;
+      const nd = mv.otherDay ? `${fmtDayKo(mv.otherDay)} ` : "";
+      const when = (nd || nt) ? ` (${(nd + nt).trim()})` : "";
+      const lbl = mv.dir === "prev" ? "직전" : "다음";
+      subParts.push(`${lbl} ${fmtFid4(mv.otherF)}${when}`);
+    }
+    const rSt = String(it.r || "");
+    const stCls = /지연/.test(rSt) ? "warn" : /결항|회항/.test(rSt) ? "bad" : /도착|착륙|출발|탑승/.test(rSt) ? "ok" : "";
+    const trackTarget = String(it.f || it.reg || "").trim();
+    return `<div class="move-card ${getArrCardCls(it.f, isArr, it.ap, "")}">
+      <div class="move-card-main">
+        <div class="hagi-time-col">
+          ${dayStr ? `<div style="font-size:10px;color:var(--quiet);font-weight:700;line-height:1.1;margin-bottom:2px">${esc(dayStr)}</div>` : ""}
+          <div class="hagi-time${isArr ? " arr-time-red" : ""}">${esc(tFmt)}</div>
+          <div class="hagi-dir ${isArr ? "arr" : "dep"}">${isArr ? "도착" : "출발"}</div>
+        </div>
+        <div class="hagi-body">
+          <div class="hagi-top">
+            <span class="hagi-fid ${getArrFidCls(it.f, isArr, it.ap, "")}">${esc(fmtFid4(it.f))}</span>
+            ${badges.join("")}
+            ${getGalleySpecPill(it)}
+            ${hagiB}
+          </div>
+          <div class="hagi-sub">${esc(subParts.join(" · "))}</div>
+        </div>
+        ${rSt ? `<span class="hagi-st ${stCls}">${esc(rSt)}</span>` : ""}
+      </div>
+      <button class="move-track-btn" type="button" data-move-track="${esc(trackTarget)}" aria-label="${esc(fmtFid4(it.f))} 실시간 위치 보기">위치 보기</button>
+    </div>`;
+  }).join("");
+}
+
+document.getElementById("moveSearchInput")?.addEventListener("input", e => {
+  moveQuery = e.target.value || "";
+  renderMoveTab();
+});
+bindSearchEnter(document.getElementById("moveSearchInput"), renderMoveTab);
+document.getElementById("moveSearchClear")?.addEventListener("click", () => {
+  const inp = document.getElementById("moveSearchInput");
+  moveQuery = "";
+  if (inp) { inp.value = ""; inp.focus(); }
+  renderMoveTab();
+});
+document.getElementById("moveDirChips")?.addEventListener("click", e => {
+  const b = e.target.closest("[data-move-dir]");
+  if (!b) return;
+  moveDirFilter = b.dataset.moveDir;
+  document.querySelectorAll("[data-move-dir]").forEach(el => el.classList.toggle("active", el === b));
+  renderMoveTab();
+});
+document.getElementById("moveFilterChips")?.addEventListener("click", e => {
+  const b = e.target.closest("[data-move-filter]");
+  if (!b) return;
+  moveFilter = b.dataset.moveFilter;
+  document.querySelectorAll("[data-move-filter]").forEach(el => el.classList.toggle("active", el === b));
+  renderMoveTab();
+});
+document.getElementById("moveList")?.addEventListener("click", e => {
+  const tBtn = e.target.closest("[data-move-track]");
+  if (!tBtn) return;
+  e.preventDefault();
+  openTrackLookupFor(tBtn.dataset.moveTrack || "");
+});
+
+let hagiOwnerFilter = "ALL"; // ALL | GGK | KE | BX | RS
+let hagiWinFilter = "ALL";   // 60 | 120 | ALL
+let hagiDirFilter = "ALL";   // ALL | A | D
+let hagiQuery = "";
+/* ── 하기 탭 지역(권역) 필터 ──
+   · 분류: 도착·출발 탭과 같은 ROUTES 공항별 region(미주·유럽·대양주·괌·몽골·중앙아·동남아·일본·중국·중화권),
+     없으면 REGION_BY_IATA → "기타". 순서도 도착·출발 필터 드롭다운(지역)과 같은 순서를 쓴다.
+   · 선택 상태는 sessionStorage에만 기억한다(localStorage는 건드리지 않는다). */
+const HAGI_REGION_ORDER = ["미주", "유럽", "대양주·괌", "몽골·중앙아", "동남아", "일본", "중국·중화권"];
+const HAGI_REGION_STORE_KEY = "hagiRegionFilter";
+let hagiRegionFilter = "ALL";
+try {
+  const savedHagiRegion = sessionStorage.getItem(HAGI_REGION_STORE_KEY);
+  if (savedHagiRegion) hagiRegionFilter = savedHagiRegion;
+} catch (e) {}
+
+let _regionByIataMap = null;
+function getRegionByIata(iata) {
+  const code = String(iata || "").trim().toUpperCase();
+  if (!code) return "기타";
+  if (!_regionByIataMap) {
+    const m = Object.create(null);
+    if (typeof ROUTES !== "undefined" && Array.isArray(ROUTES)) {
+      for (const r of ROUTES) {
+        if (r && r.iata && r.region && !m[r.iata]) m[r.iata] = r.region;
+      }
+    }
+    _regionByIataMap = m;
+  }
+  return _regionByIataMap[code] || REGION_BY_IATA[code] || "기타";
+}
+
+/* 195편(KE_WEEK 도착편) 기준 지역별 건수 — 합은 항상 KE_WEEK.length(195) */
+function hagiRegionCounts() {
+  const cnt = Object.create(null);
+  for (const p of KE_WEEK) {
+    const rg = getRegionByIata(p.iata);
+    cnt[rg] = (cnt[rg] || 0) + 1;
+  }
+  return cnt;
+}
+function hagiRegionOrder(cnt) {
+  const order = HAGI_REGION_ORDER.filter(rg => cnt[rg] > 0);
+  for (const rg of Object.keys(cnt)) {
+    if (cnt[rg] > 0 && order.indexOf(rg) < 0) order.push(rg); // 순서 목록에 없는 지역도 빠뜨리지 않는다
+  }
+  return order;
+}
+let _hagiRegionChipBtns = [];
+function buildHagiRegionChips() {
+  const el = document.getElementById("hagiRegionChips");
+  if (!el) return;
+  const cnt = hagiRegionCounts();
+  const list = ["ALL"].concat(hagiRegionOrder(cnt));
+  if (list.indexOf(hagiRegionFilter) < 0) hagiRegionFilter = "ALL";
+  el.innerHTML = list.map(rg => {
+    const label = rg === "ALL" ? "전체" : rg;
+    const n = rg === "ALL" ? KE_WEEK.length : (cnt[rg] || 0);
+    const on = rg === hagiRegionFilter;
+    return `<button class="hagi-chip${on ? " active" : ""}" type="button" data-hagi-region="${esc(rg)}" aria-pressed="${on ? "true" : "false"}">${esc(label)} <span class="rcnt">(${n})</span></button>`;
+  }).join("");
+  _hagiRegionChipBtns = [];
+  try {
+    const btns = (el.querySelectorAll ? el.querySelectorAll("[data-hagi-region]") : null) || [];
+    for (let i = 0; i < btns.length; i++) _hagiRegionChipBtns.push(btns[i]);
+  } catch (e) { _hagiRegionChipBtns = []; }
+}
+function syncHagiRegionChips() {
+  if (!_hagiRegionChipBtns.length) { buildHagiRegionChips(); return; }
+  for (const b of _hagiRegionChipBtns) {
+    const on = ((b.dataset && b.dataset.hagiRegion) || "ALL") === hagiRegionFilter;
+    b.classList.toggle("active", on);
+    try { b.setAttribute("aria-pressed", on ? "true" : "false"); } catch (e) {}
+  }
+}
+
+function nowKSTMinutes() {
+  try {
+    const parts = new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Asia/Seoul",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false
+    }).formatToParts(new Date());
+    const hh = Number(parts.find(p => p.type === "hour")?.value || 0);
+    const mm = Number(parts.find(p => p.type === "minute")?.value || 0);
+    return hh * 60 + mm;
+  } catch (e) {
+    const d = new Date();
+    return d.getHours() * 60 + d.getMinutes();
+  }
+}
+
+function renderHagiTab() {
+  const sumEl = document.getElementById("hagiSummary");
+  const listEl = document.getElementById("hagiList");
+  const clrEl = document.getElementById("hagiSearchClear");
+  if (clrEl) clrEl.style.display = hagiQuery ? "" : "none";
+  syncHagiRegionChips();
+  if (!sumEl || !listEl) return;
+  if (!liveData || !liveData.flights) {
+    sumEl.innerHTML = "";
+    listEl.innerHTML = `<div class="empty"><strong>실시간 운항 정보가 없어요</strong>상단의 갱신 요청을 눌러 먼저 불러와 주세요.</div>`;
+    return;
+  }
+  const nowM = nowKSTMinutes();
+  const winM = hagiWinFilter === "ALL" ? null : Number(hagiWinFilter);
+  const qNorm = hagiQuery.trim().toUpperCase().replace(/\s+/g, "");
+  const todayDow = kstTodayDow();
+  const rows = [];
+  const liveSeen = Object.create(null);
+  // 1) 오늘 실시간 KE 도착편 — 기존과 똑같이 실시간 시각·상태·왕탑/편탑·ATLAS/KSSU 배지
+  for (const it of Object.values(liveData.flights)) {
+    if (it.d !== "A") continue;
+    const rawF = String(it.f || "").toUpperCase();
+    const fid = normKeFid(rawF);
+    if (!fid) continue;
+    liveSeen[fid] = true;
+    const isGgk = isGgkFlight(fid, it.ap, "");
+    if (hagiOwnerFilter === "GGK" && !isGgk) continue;
+    if (hagiOwnerFilter === "KE" && isGgk) continue;
+    if (hagiRegionFilter !== "ALL" && getRegionByIata(it.ap) !== hagiRegionFilter) continue;
+    if (qNorm) {
+      const acInfo = (it.reg && fid.startsWith("KE")) ? findAcByReg(it.reg) : null;
+      const acHay = acInfo ? `${acInfo.ac} ${acInfo.ver}` : "";
+      const oldOzF = oldOzFidFor(fid);
+      const hay = `${rawF} ${fid} ${oldOzF}${oldOzF ? " 구" + oldOzF : ""} ${it.reg || ""} ${it.sub || ""} ${acHay} ${it.ap || ""} ${it.nm || ""}`.toUpperCase();
+      if (!hay.includes(qNorm)) continue;
+    }
+    const tStr = (it.e && /^\d{4}$/.test(it.e)) ? it.e : (it.s || "");
+    const tMin = /^\d{4}$/.test(tStr) ? (Number(tStr.slice(0, 2)) * 60 + Number(tStr.slice(2))) : null;
+    if (winM !== null) {
+      if (tMin === null) continue;
+      const diff = diffMinWrap(tMin, nowM);
+      // Show slightly recent (-15m) up to +winM
+      if (diff < -15 || diff > winM) continue;
+    }
+    const rank = qNorm ? flightSearchRank(qNorm, [it.f, fid, oldOzFidFor(fid)]) : 0;
+    rows.push({ it, fid, isGgk, tStr, tMin: tMin ?? 9999, rank, live: true, off: false, days: "" });
+  }
+  // 2) 주간 예정 KE 도착 195편 중 오늘 실시간에 없는 편 — 오늘 미운항(요일 배지)으로 함께 표시
+  for (const p of KE_WEEK) {
+    const fid = normFid(p.in);
+    if (liveSeen[fid]) continue;
+    const dowInfo = getFlightDowInfo(fid, "A"); // liveData.dow_map(최신) 우선 → KE_WEEK 정적 기본값
+    const dowDays = dowInfo ? dowInfo.days : p.inDays;
+    const dowT = (dowInfo && /^\d{4}$/.test(dowInfo.t || "")) ? dowInfo.t : (p.inT || "");
+    const opToday = !!(todayDow && String(dowDays || "").indexOf(todayDow) >= 0);
+    // 시간대 필터(2시간 내·1시간 내)는 오늘 운항하는 편에만 적용 — 오늘 미운항 편은 '오늘 전체'에서만 보인다
+    if (winM !== null) continue;
+    const isGgk = isGgkFlight(fid, p.iata, "");
+    if (hagiOwnerFilter === "GGK" && !isGgk) continue;
+    if (hagiOwnerFilter === "KE" && isGgk) continue;
+    if (hagiRegionFilter !== "ALL" && getRegionByIata(p.iata) !== hagiRegionFilter) continue;
+    const apt = KE_AIRPORT_BY_IATA[p.iata] || null;
+    const cityTxt = apt ? routeCityLabel(apt) : p.iata;
+    const sub = p.sub || "";
+    if (qNorm) {
+      const aliasHay = apt ? `${apt.country || ""} ${apt.aptName || ""} ${(apt.alias || []).join(" ")}` : "";
+      const oldOzF = oldOzFidFor(fid);
+      const hay = `${fid} ${oldOzF}${oldOzF ? " 구" + oldOzF : ""} ${p.iata} ${cityTxt} ${sub} ${dowDays} ${aliasHay}`.toUpperCase();
+      if (!hay.includes(qNorm)) continue;
+    }
+    const tStr = dowT;
+    const tMin = /^\d{4}$/.test(tStr) ? (Number(tStr.slice(0, 2)) * 60 + Number(tStr.slice(2))) : null;
+    const it = { f: fid, d: "A", ap: p.iata, nm: cityTxt, sub: sub, s: tStr, e: tStr, r: "", reg: "", _weekOnly: true };
+    const rank = qNorm ? flightSearchRank(qNorm, [fid, oldOzFidFor(fid)]) : 0;
+    rows.push({ it, fid, isGgk, tStr, tMin: tMin ?? 9999, rank, live: false, off: !opToday, days: routeDaysLabel(dowDays) });
+  }
+  // 검색어가 있으면 편명 일치 우선(0 완전 · 1 접두/포함 · 2 그 외 필드), 없으면 기존 순수 시간순 그대로
+  if (qNorm) rows.sort((a, b) => a.rank - b.rank || a.tMin - b.tMin || a.fid.localeCompare(b.fid));
+  else rows.sort((a, b) => a.tMin - b.tMin || a.fid.localeCompare(b.fid));
+  const winLbl = hagiWinFilter === "ALL" ? "오늘 전체" : `${Number(hagiWinFilter) / 60}시간 내`;
+  const ownerMap = { ALL: "도착편 전체", GGK: "GGK 하기", KE: "KE 하기" };
+  const ownerLbl = ownerMap[hagiOwnerFilter] || hagiOwnerFilter;
+  const offCnt = rows.filter(r => r.off).length;
+  const liveCnt = rows.length - offCnt;
+  const cntNote = offCnt ? ` <span style="color:var(--quiet);font-weight:700">(오늘 운항 ${liveCnt} · 미운항 ${offCnt})</span>` : "";
+  const regPart = hagiRegionFilter === "ALL" ? "" : ` · ${esc(hagiRegionFilter)}`;
+  sumEl.innerHTML = `<span>${ownerLbl}${regPart} · ${winLbl} <strong>${rows.length}</strong>편${cntNote}</span>`;
+  if (!rows.length) {
+    listEl.innerHTML = `<div class="empty"><strong>해당 조건의 도착편이 없어요</strong>시간 범위를 <strong>오늘 전체</strong>로 넓혀 보세요.</div>`;
+    return;
+  }
+  listEl.innerHTML = rows.map(({ it, fid, isGgk, tStr, live, off, days }) => {
+    const tFmt = /^\d{4}$/.test(tStr) ? `${tStr.slice(0, 2)}:${tStr.slice(2)}` : (tStr || "-");
+    const dayStr = (live && liveData && liveData.updated_at) ? fmtDayKo(String(liveData.updated_at).split(" ")[0]) : "";
+    const hagiBadge = isGgk
+      ? `<span class="badge badge-hagi-ggk" style="font-size:14px;padding:6px 12px;border-radius:8px;font-weight:800">GGK 하기</span>`
+      : `<span class="badge badge-hagi-ke" style="font-size:14px;padding:6px 12px;border-radius:8px;font-weight:800">KE 하기</span>`;
+    const acMatch = (it.reg && fid.startsWith("KE")) ? findAcByReg(it.reg) : null;
+    const acText = acMatch ? `${acMatch.ac} (${acMatch.ver})` : (it.sub || "");
+    const regText = it.reg || "";
+    const fromCity = it.nm || "";
+    const metaParts = [];
+    if (fromCity || it.ap) {
+      const fromIata = it.ap ? ` <span class="iata">${esc(it.ap)}</span>` : "";
+      metaParts.push(`<span style="font-weight:800;color:#93C5FD">${esc(fromCity)}${fromIata} <svg class="glyph glyph-sm" aria-hidden="true" style="color:var(--faint);vertical-align:-2px"><use href="#glyph-plane"></use></svg> <span style="color:var(--quiet)">인천</span></span>`);
+    }
+    if (acText) metaParts.push(`<span style="font-weight:700;color:var(--ink)">${esc(acText)}</span>`);
+    if (regText) metaParts.push(`<span role="button" tabindex="0" class="hagi-reg-link" data-reg-open="${esc(regText)}" aria-label="${esc(regText)} 기체 운항 동선 보기" style="font-family:'JetBrains Mono',Pretendard,monospace;font-weight:800;color:#FDE68A;cursor:pointer;text-decoration:underline dotted">${esc(regText)}</span>`);
+    if (live && !/도착|착륙|결항|회항/.test(it.r || "") && /^\d{4}$/.test(tStr)) {
+      const rawDur = FLIGHT_DUR["인천|" + (it.ap || "")] || "";
+      const mRet = rawDur.match(/귀국\s*(약\s*[^·]+)/);
+      const arrDur = mRet ? mRet[1].trim() : rawDur.trim();
+      const mh = arrDur.match(/(\d+)\s*시간/);
+      const mm = arrDur.match(/(\d+)\s*분/);
+      const durMin = (mh ? Number(mh[1]) * 60 : 0) + (mm ? Number(mm[1]) : 0);
+      const etaMin = Number(tStr.slice(0, 2)) * 60 + Number(tStr.slice(2));
+      const remMin = diffMinWrap(etaMin, nowM);
+      if (remMin > 0 && (durMin === 0 || remMin <= durMin)) {
+        const rh = Math.floor(remMin / 60);
+        const rm = remMin % 60;
+        const remTxt = rh > 0 ? (rm > 0 ? `약 ${rh}시간 ${rm}분` : `약 ${rh}시간`) : `약 ${rm}분`;
+        metaParts.push(`<span style="display:inline-flex;align-items:center;padding:2px 8px;border-radius:6px;background:rgba(14,165,233,0.22);border:1.5px solid #FFFFFF;color:#E0F2FE;font-weight:800;font-size:12.5px">남은 비행시간 ${esc(remTxt)}</span>`);
+      }
+    }
+    const metaHtml = metaParts.length
+      ? `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px;font-size:13.5px">${metaParts.join(`<span style="color:var(--quiet)">·</span>`)}</div>`
+      : "";
+    const offBadge = off
+      ? `<div style="margin-top:7px"><span class="badge hagi-off-badge" style="font-size:12.5px;padding:4px 10px;border-radius:8px;font-weight:800">오늘 미운항${days ? " · " + esc(days) : ""}</span></div>`
+      : (live ? "" : `<div style="margin-top:7px"><span class="badge hagi-wait-badge" style="font-size:12.5px;padding:4px 10px;border-radius:8px;font-weight:800">오늘 운항 예정 · 실시간 정보 없음</span></div>`);
+    const jumpAttr = off
+      ? `data-hagi-off="${esc(fid)}" data-hagi-off-days="${esc(days)}"`
+      : `data-hagi-jump="${esc(it.f)}"`;
+    const copyText = buildCopyLineHagi(it, live, off, days);
+    return `<button class="hagi-card${off ? " hagi-off" : ""} ${isGgk ? "arr-card-ggk" : "arr-card-ke"}" type="button" ${jumpAttr} style="align-items:center;padding:14px 16px;gap:14px">
+      <div class="hagi-time-col" style="min-width:68px">
+        ${dayStr ? `<div style="font-size:12px;color:var(--quiet);font-weight:700;line-height:1.15;margin-bottom:2px">${esc(dayStr)}</div>` : ""}
+        <div class="hagi-time arr-time-red" style="font-size:20px;font-weight:800;line-height:1.15">${esc(tFmt)}</div>
+      </div>
+      <div class="hagi-body">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px 12px;flex-wrap:wrap">
+          <span style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0">
+            <span class="hagi-fid ${isGgk ? "arr-fid-ggk" : "arr-fid-ke"}" style="font-size:22px;font-weight:800;letter-spacing:-0.01em;padding:4px 10px">${esc(fmtFid4(it.f))}</span>
+            ${oldOzTagHtml(it.f)}
+          </span>
+          <span style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end">${getGalleySpecPill(it)}${getMealLoadPill(it)}${hagiBadge}${live ? getAdsbEstBadgeHtml(it) : ""}${galleyJumpBtnHtml({ fid: it.f, reg: it.reg || "", sub: it.sub || "", cls: "hagi-galley-jump", tag: "span" })}${copyBtnHtml(copyText, "copy-btn-sm", "span")}</span>
+        </div>
+        ${metaHtml}
+        ${offBadge}
+      </div>
+    </button>`;
+  }).join("");
+}
+
+document.getElementById("hagiSearchInput")?.addEventListener("input", e => {
+  hagiQuery = e.target.value || "";
+  renderHagiTab();
+});
+bindSearchEnter(document.getElementById("hagiSearchInput"), renderHagiTab);
+document.getElementById("hagiSearchClear")?.addEventListener("click", () => {
+  const inp = document.getElementById("hagiSearchInput");
+  hagiQuery = "";
+  if (inp) { inp.value = ""; inp.focus(); }
+  renderHagiTab();
+});
+document.getElementById("hagiOwnerChips")?.addEventListener("click", e => {
+  const b = e.target.closest("[data-hagi-owner]");
+  if (!b) return;
+  hagiOwnerFilter = b.dataset.hagiOwner;
+  document.querySelectorAll("[data-hagi-owner]").forEach(el => el.classList.toggle("active", el === b));
+  renderHagiTab();
+});
+document.getElementById("hagiTimeChips")?.addEventListener("click", e => {
+  const b = e.target.closest("[data-hagi-win]");
+  if (!b) return;
+  hagiWinFilter = b.dataset.hagiWin;
+  document.querySelectorAll("[data-hagi-win]").forEach(el => el.classList.toggle("active", el === b));
+  renderHagiTab();
+});
+document.getElementById("hagiRegionChips")?.addEventListener("click", e => {
+  const b = e.target.closest("[data-hagi-region]");
+  if (!b) return;
+  hagiRegionFilter = (b.dataset && b.dataset.hagiRegion) || "ALL";
+  try { sessionStorage.setItem(HAGI_REGION_STORE_KEY, hagiRegionFilter); } catch (err) {}
+  syncHagiRegionChips();
+  renderHagiTab();
+});
+buildHagiRegionChips();
+document.getElementById("hagiDirChips")?.addEventListener("click", e => {
+  const b = e.target.closest("[data-hagi-dir]");
+  if (!b) return;
+  hagiDirFilter = b.dataset.hagiDir;
+  document.querySelectorAll("[data-hagi-dir]").forEach(el => el.classList.toggle("active", el === b));
+  renderHagiTab();
+});
+document.getElementById("hagiList")?.addEventListener("click", e => {
+  const hagiCopy = e.target.closest("[data-copy-line]");
+  if (hagiCopy) {
+    e.stopPropagation();
+    copyFlightLine((hagiCopy.dataset && hagiCopy.dataset.copyLine) || hagiCopy.getAttribute("data-copy-line") || "", hagiCopy);
+    return;
+  }
+  const acJump = e.target.closest("[data-jump-ac]");
+  if (acJump) {
+    jumpToAcBySpec((acJump.dataset && acJump.dataset.jumpAcReg) || acJump.getAttribute("data-jump-ac-reg") || "", (acJump.dataset && acJump.dataset.jumpAcSub) || acJump.getAttribute("data-jump-ac-sub") || "");
+    return;
+  }
+  const regOpenBtn = e.target.closest("[data-reg-open]");
+  if (regOpenBtn) {
+    openRegModal((regOpenBtn.dataset && regOpenBtn.dataset.regOpen) || regOpenBtn.getAttribute("data-reg-open") || "");
+    return;
+  }
+  const offBtn = e.target.closest("[data-hagi-off]");
+  if (offBtn) {
+    const fid = offBtn.dataset.hagiOff || "";
+    const days = offBtn.dataset.hagiOffDays || "";
+    showToast(`${fmtFid4(fid)} · 오늘은 운항하지 않는 편이에요${days ? ` (${days})` : ""}`);
+    return;
+  }
+  const b = e.target.closest("[data-hagi-jump]");
+  if (!b) return;
+  jumpToSearchFid(b.dataset.hagiJump || "");
+});
+const elTabWatchBtn = document.getElementById("tabWatch");
+if (elTabWatchBtn) elTabWatchBtn.addEventListener("click", () => switchTab("watch"));
+const elWatchBarLeft = document.getElementById("watchBarText");
+if (elWatchBarLeft) elWatchBarLeft.addEventListener("click", () => switchTab("watch"));
+
+const elWatchAddBtn = document.getElementById("watchAddBtn");
+const elWatchAddInput = document.getElementById("watchAddInput");
+function handleQuickAddWatch() {
+  if (!elWatchAddInput) return;
+  const fid = resolveWatchFidInput(elWatchAddInput.value);
+  if (!fid) return;
+  const today = todayKST();
+  try {
+    localStorage.setItem(WATCH_PREFIX + fid, today);
+  } catch (e) {}
+  unlockAudio();
+  elWatchAddInput.value = "";
+  showToast(`${fid} 착륙·도착 알림 등록!`);
+  updateCounts();
+  checkWatchedFlights();
+}
+if (elWatchAddBtn) elWatchAddBtn.addEventListener("click", handleQuickAddWatch);
+if (elWatchAddInput) bindSearchEnter(elWatchAddInput, handleQuickAddWatch);
+const elWatchClearAll = document.getElementById("watchClearAllBtn");
+if (elWatchClearAll) {
+  elWatchClearAll.addEventListener("click", () => {
+    const fids = getWatchedFids();
+    try {
+      for (const f of fids) localStorage.removeItem(WATCH_PREFIX + f);
+    } catch (e) {}
+    showToast("알림 편명 전체 해제");
+    updateCounts();
+    render();
+  });
+}
+const elWatchListDiv = document.getElementById("watchList");
+if (elWatchListDiv) {
+  elWatchListDiv.addEventListener("click", e => {
+    const watchCopy = e.target.closest("[data-copy-line]");
+    if (watchCopy) {
+      e.stopPropagation();
+      copyFlightLine((watchCopy.dataset && watchCopy.dataset.copyLine) || watchCopy.getAttribute("data-copy-line") || "", watchCopy);
+      return;
+    }
+    const acJumpW = e.target.closest("[data-jump-ac]");
+    if (acJumpW) {
+      jumpToAcBySpec((acJumpW.dataset && acJumpW.dataset.jumpAcReg) || acJumpW.getAttribute("data-jump-ac-reg") || "", (acJumpW.dataset && acJumpW.dataset.jumpAcSub) || acJumpW.getAttribute("data-jump-ac-sub") || "");
+      return;
+    }
+    const regOpenW = e.target.closest("[data-reg-open]");
+    if (regOpenW) {
+      openRegModal((regOpenW.dataset && regOpenW.dataset.regOpen) || regOpenW.getAttribute("data-reg-open") || "");
+      return;
+    }
+    const delBtn = e.target.closest("[data-unwatch-fid]");
+    if (delBtn) {
+      toggleWatchFid(delBtn.dataset.unwatchFid);
+      return;
+    }
+    const watchFidBtn = e.target.closest("[data-watch-fid]");
+    if (watchFidBtn) {
+      toggleWatchFid(watchFidBtn.dataset.watchFid);
+      return;
+    }
+    const fidJump = e.target.closest("[data-jump-fid]");
+    if (fidJump) {
+      jumpToSearchFid(fidJump.dataset.jumpFid || "");
+      return;
+    }
+    const regJump = e.target.closest("[data-jump-reg]");
+    if (regJump) {
+      jumpToAcByRegText(regJump.dataset.jumpReg || "");
+    }
+  });
+}
+const elTabAcBtn = document.getElementById("tabAc");
+if (elTabAcBtn) elTabAcBtn.addEventListener("click", () => switchTab("ac"));
+if (elTabMemo) elTabMemo.addEventListener("click", () => switchTab("memo"));
+
+function handleResultListClick(e) {
+  const listCopy = e.target.closest("[data-copy-line]");
+  if (listCopy) {
+    e.stopPropagation();
+    copyFlightLine((listCopy.dataset && listCopy.dataset.copyLine) || listCopy.getAttribute("data-copy-line") || "", listCopy);
+    return;
+  }
+  const acJump = e.target.closest("[data-jump-ac]");
+  if (acJump) {
+    jumpToAcBySpec((acJump.dataset && acJump.dataset.jumpAcReg) || acJump.getAttribute("data-jump-ac-reg") || "", (acJump.dataset && acJump.dataset.jumpAcSub) || acJump.getAttribute("data-jump-ac-sub") || "");
+    return;
+  }
+  const regOpenBtn = e.target.closest("[data-reg-open]");
+  if (regOpenBtn) {
+    openRegModal((regOpenBtn.dataset && regOpenBtn.dataset.regOpen) || regOpenBtn.getAttribute("data-reg-open") || "");
+    return;
+  }
+  const fidJump = e.target.closest("[data-jump-fid]");
+  if (fidJump) {
+    jumpToSearchFid(fidJump.dataset.jumpFid || "");
+    return;
+  }
+  const regJump = e.target.closest("[data-jump-reg]");
+  if (regJump) {
+    const reg = regJump.dataset.jumpReg || "";
+    if (elGalleyChips) {
+      elGalleyChips.querySelectorAll(".chip").forEach(c => c.classList.remove("active", "active-atlas", "active-kssu"));
+      const allBtn = elGalleyChips.querySelector('[data-galley="ALL"]');
+      if (allBtn) allBtn.classList.add("active");
+    }
+    jumpToAcByRegText(reg);
+    return;
+  }
+  const watchFidBtn = e.target.closest("[data-watch-fid]");
+  if (watchFidBtn) {
+    toggleWatchFid(watchFidBtn.dataset.watchFid);
+    return;
+  }
+  const watchRouteBtn = e.target.closest("[data-watch-route]");
+  if (watchRouteBtn) {
+    toggleWatchRoute(watchRouteBtn.dataset.watchRoute);
+    return;
+  }
+  const favBtn = e.target.closest("[data-fav]");
+  if (favBtn) {
+    toggleFav(favBtn.dataset.fav);
+    return;
+  }
+  const openBtn = e.target.closest("[data-note-open]");
+  if (openBtn) {
+    const id = openBtn.dataset.noteOpen;
+    editingNoteId = editingNoteId === id ? null : id;
+    render();
+    return;
+  }
+  const saveBtn = e.target.closest("[data-note-save]");
+  if (saveBtn) {
+    const inp = document.getElementById("noteInput");
+    saveNote(saveBtn.dataset.noteSave, inp ? inp.value : "");
+    return;
+  }
+  const delBtn = e.target.closest("[data-note-del]");
+  if (delBtn) {
+    deleteNote(delBtn.dataset.noteDel);
+    return;
+  }
+  if (e.target.closest("[data-note-cancel]")) {
+    editingNoteId = null;
+    render();
+  }
+}
+elList.addEventListener("click", handleResultListClick);
+const elFavListDiv = document.getElementById("favList");
+if (elFavListDiv) elFavListDiv.addEventListener("click", handleResultListClick);
+
+elGuideToggle.addEventListener("click", () => {
+  const open = elGuideBox.classList.toggle("open");
+  elGuideToggle.setAttribute("aria-expanded", String(open));
+});
+
+const AC_CONFIG = [
+  {ac:"B747-8I",ver:"74HI",type:"74I",g:"A",at:true,reg:"7637/38/42/44(A/T)",red:[],fleet:"4",fr:"A",bc:"C",fc:"6",pr:"48(22/26)",py:"",ey:"314",ttl:"368"},
+  {ac:"B777-300ER",ver:"77WS",type:"77W",g:"A",at:true,reg:"7782/83/8208/09/10/17/18/50/74/75(A/T)",red:["8208","09","10","17","18","50","74","75"],fleet:"10",fr:"A",bc:"D",fc:"8",pr:"56(14/42)",py:"",ey:"227",ttl:"291"},
+  {ac:"B777-300ER",ver:"77WI",type:"77I",g:"A",at:true,reg:"8006/07/08/09/10/11/41/42/7202/03/04/05/8346/47(A/T)",red:["7202","03","04","05"],fleet:"14",fr:"A",bc:"C",fc:"8",pr:"42(6/36)",py:"",ey:"227",ttl:"277"},
+  {ac:"B777-300ER",ver:"77WP",type:"77P",g:"A",at:true,reg:"8216(A/T)",red:[],fleet:"1",fr:"",bc:"",fc:"",pr:"40",py:"40",ey:"248",ttl:"328"},
+  {ac:"B777-300ER",ver:"773Q",type:"77Q",g:"K",at:false,reg:"7532/33/34/73",red:[],fleet:"4",fr:"",bc:"D",fc:"",pr:"41(6/21/14)",py:"",ey:"297",ttl:"338"},
+  {ac:"B777-300",ver:"772R",type:"72R",g:"A",at:false,reg:"7775/7791",red:[],fleet:"2",fr:"",bc:"",fc:"",pr:"24",py:"",ey:"277",ttl:"301"},
+  {ac:"B777-300",ver:"772Q",type:"72Q",g:"A",at:false,reg:"8254/8284",red:[],fleet:"2",fr:"",bc:"",fc:"",pr:"24",py:"",ey:"278",ttl:"302"},
+  {ac:"B777-300",ver:"772T",type:"72T",g:"A",at:false,reg:"7700/7732",red:[],fleet:"2",fr:"",bc:"",fc:"",pr:"22",py:"",ey:"278",ttl:"300"},
+  {ac:"B777-300",ver:"77LP",type:"7LP",g:"A",at:false,reg:"7755/7756",red:[],fleet:"2",fr:"",bc:"",fc:"",pr:"24",py:"",ey:"278",ttl:"302"},
+  {ac:"B777-200",ver:"772K",type:"77K",g:"A",at:true,reg:"7751/52/64/65/66(A/T)",red:[],fleet:"5",fr:"",bc:"E",fc:"8",pr:"28",py:"",ey:"225",ttl:"261"},
+  {ac:"B787-10",ver:"781P",type:"781",g:"A",at:true,reg:"8515/35/36/37/38/8570/71/72/73/74/75/8732/8576(A/T)",red:["8570","71","72","73","74","75"],fleet:"13",fr:"",bc:"C",fc:"",pr:"36",py:"",ey:"289",ttl:"325"},
+  {ac:"A380-800",ver:"388S",type:"38S",g:"A",at:true,reg:"7615/19/21/22/27/28(A/T)",red:[],fleet:"6",fr:"A",bc:"",fc:"12",pr:"94",py:"",ey:"301",ttl:"407"},
+  {ac:"A380-800",ver:"388I",type:"38I",g:"A",at:false,reg:"7625/26/34/35/40/41",red:[],fleet:"6",fr:"",bc:"",fc:"",pr:"78",py:"",ey:"417",ttl:"795",note:"원본 표기 TTL 795 (PR+EY=495)"},
+  {ac:"A350-900",ver:"359P",type:"359",g:"A",at:true,reg:"8597/98(A/T)",red:[],fleet:"2",fr:"",bc:"E",fc:"",pr:"28",py:"",ey:"283",ttl:"311"},
+  {ac:"A350-900",ver:"359P",type:"359",g:"A",at:false,reg:"8746/8308/8359/60/61/62/81/82/83/8521/22/8078/79/7578/79/7771",red:[],fleet:"16",fr:"",bc:"",fc:"",pr:"22",py:"",ey:"278",ttl:"300"},
+  {ac:"A330-300",ver:"333Q",type:"33Q",g:"K",at:false,reg:"7525/40/53/54",red:[],fleet:"4",fr:"",bc:"D",fc:"",pr:"24(6/18)",py:"",ey:"252",ttl:"276"},
+  {ac:"A330-300",ver:"333Q",type:"33Q",g:"A",at:true,reg:"7701(A/T)",red:[],fleet:"1",fr:"",bc:"D",fc:"",pr:"24(6/18)",py:"",ey:"252",ttl:"276"},
+  {ac:"A330-300",ver:"333R",type:"33R",g:"K",at:false,reg:"7584/85/86/87",red:[],fleet:"4",fr:"",bc:"",fc:"",pr:"24(6/18)",py:"",ey:"260",ttl:"284"},
+  {ac:"A330-300",ver:"333R",type:"33R",g:"A",at:true,reg:"7702/09/10/20(A/T)",red:[],fleet:"4",fr:"",bc:"",fc:"",pr:"24(6/18)",py:"",ey:"260",ttl:"284"},
+  {ac:"A330-300EN",ver:"333E",type:"33E",g:"A",at:true,reg:"8001/02/03/25/26/27(A/T)",red:[],fleet:"6",fr:"",bc:"C",fc:"",pr:"24(6/18)",py:"",ey:"248",ttl:"272"},
+  {ac:"A330-300EN",ver:"333T",type:"33T",g:"A",at:false,reg:"7792/93/94/95/8258/59/82/86/93",red:[],fleet:"9",fr:"",bc:"",fc:"",pr:"30",py:"",ey:"268",ttl:"298"},
+  {ac:"A330-300EN",ver:"333U",type:"33U",g:"A",at:false,reg:"7740/41/46/47/54",red:[],fleet:"5",fr:"",bc:"",fc:"",pr:"30",py:"",ey:"260",ttl:"290"},
+  {ac:"A321",ver:"A321P",type:"31P",g:"A",at:false,reg:"8277/78/79/8018/38/39/59/60/71/74",red:[],fleet:"-",fr:"",bc:"",fc:"",pr:"12",py:"",ey:"162",ttl:"174"},
+  {ac:"A321NEO",ver:"A32QP",type:"3QP",g:"A",at:true,reg:"8505/06/09/8528/29/30/31/32/56/57/58/59/89(A/T) · 8590/91/8710/11/12(A/T)",red:[],fleet:"18",fr:"",bc:"C",fc:"",pr:"8",py:"",ey:"174",ttl:"182"},
+  {ac:"A321NEO",ver:"32QQ",type:"3QQ",g:"A",at:false,reg:"8356/98/99",red:[],fleet:"3",fr:"",bc:"C",fc:"",pr:"12",py:"",ey:"168",ttl:"180"},
+  {ac:"A321NEO",ver:"32QR",type:"3QR",g:"A",at:false,reg:"8364/71/8510/11/33/34/82/84/86/8705",red:[],fleet:"10",fr:"",bc:"C",fc:"",pr:"8",py:"",ey:"180",ttl:"188"},
+  {ac:"A220-300",ver:"223Q",type:"22Q",g:"A",at:true,reg:"7200/01/8091/92/93/8311/12/13/14/15(A/T)",red:["8091","92","93"],fleet:"10",fr:"",bc:"",fc:"",pr:"",py:"",ey:"140",ttl:"140"},
+  {ac:"B737-900",ver:"739P",type:"739",g:"K",at:false,reg:"7706/07/08/16/17/7725/26/27/28",red:["7725","26","27","28"],fleet:"9",fr:"",bc:"",fc:"",pr:"8",py:"",ey:"180",ttl:"188"},
+  {ac:"B737-900ER",ver:"73JQ",type:"7JQ",g:"A",at:true,reg:"8221/23/48/49/72/73(A/T)",red:[],fleet:"6",fr:"",bc:"",fc:"",pr:"8",py:"",ey:"165",ttl:"173"},
+  {ac:"B737-8",ver:"7MBR",type:"7MR",g:"A",at:true,reg:"8348/49/50/51/52/8567(A/T)",red:["8567"],fleet:"6",fr:"",bc:"A",fc:"",pr:"8",py:"",ey:"150",ttl:"158"},
+  {ac:"B737-800",ver:"73HT",type:"73T",g:"A",at:true,reg:"8240/41(A/T)",red:[],fleet:"2",fr:"",bc:"A",fc:"",pr:"12",py:"",ey:"126",ttl:"138"}
+];
+
+let selectedGalley = "ALL";
+let acExpandedIdx = new Set();
+const elAcQ = document.getElementById("acQ");
+const elAcClear = document.getElementById("acClearBtn");
+const elAcList = document.getElementById("acList");
+const elAcCount = document.getElementById("acCount");
+const elAcGalleyChip = document.getElementById("acGalleyChip");
+const elAcExtraWrap = document.getElementById("acExtraWrap");
+const elAcExtraList = document.getElementById("acExtraList");
+const elAcExtraCount = document.getElementById("acExtraCount");
+
+function expandRegTokens(regStr) {
+  const out = [];
+  const parts = regStr.replace(/\(A\/T\)/g, "").replace(/·/g, "/").split("/");
+  let prefix = "";
+  for (const raw of parts) {
+    const t = raw.trim();
+    if (!t) continue;
+    if (/^\d{4}$/.test(t)) { prefix = t.slice(0, 2); out.push(t, "HL" + t); }
+    else if (/^\d{2}$/.test(t) && prefix) { const full = prefix + t; out.push(full, "HL" + full); }
+  }
+  return out;
+}
+
+function renderRegHtml(regStr, redList) {
+  const redSet = new Set(redList || []);
+  return esc(regStr).split("/").map(tok => {
+    const clean = tok.replace(/\(A\/T\)/g, "").replace(/·/g, "").trim();
+    return redSet.has(clean) ? `<span class="hl-red">${tok}</span>` : tok;
+  }).join("/");
+}
+
+function syncAcChips() {
+  if (!elGalleyChips) return;
+  elGalleyChips.querySelectorAll(".chip").forEach(c => {
+    const v = c.dataset.galley;
+    c.classList.remove("active", "active-atlas", "active-kssu", "active-galley");
+    if (v !== selectedGalley) return;
+    if (v === "A") c.classList.add("active-atlas");
+    else if (v === "K") c.classList.add("active-kssu");
+    else if (v === "GALLEY") c.classList.add("active-galley");
+    else c.classList.add("active");
+  });
+}
+
+function buildAcHay(item, galley) {
+  const galleyWord = item.g === "A" ? "ATLAS" : "KSSU";
+  const parts = [item.ac, item.ver, item.type, item.g, galleyWord, item.reg, item.at ? "A/T AT" : "", ...expandRegTokens(item.reg)];
+  if (galley) parts.push(galley.code, galley.name, galley.fam, "갤리 도면", ...(galley.rows || []).map(r => r[0] + " " + r[1]));
+  return parts.join(" ").toUpperCase().replace(/\s+/g, "");
+}
+
+/* 기종·갤리 검색 순위 — 검색어가 있을 때만 사용
+   0: 기종·등록번호·갤리코드 완전 일치 / 1: 접두·포함 일치 / 2: 그 외(갤리 이름·행 텍스트 등) */
+function acSearchRank(rawQ, item, galley) {
+  const q = String(rawQ || "").trim().toUpperCase().replace(/\s+/g, "");
+  if (!q) return 0;
+  const keys = [item.ac, item.ver, item.type].concat(expandRegTokens(item.reg));
+  if (galley) keys.push(galley.code);
+  let best = 2;
+  for (const rawK of keys) {
+    const k = String(rawK || "").toUpperCase().replace(/\s+/g, "");
+    if (!k) continue;
+    if (k === q) return 0;
+    if (k.indexOf(q) >= 0) best = 1;
+  }
+  return best;
+}
+function galleySearchRank(rawQ, g) {
+  const q = String(rawQ || "").trim().toUpperCase().replace(/\s+/g, "");
+  if (!q) return 0;
+  const keys = [g.code, g.name || "", g.fam || ""].map(s => String(s).toUpperCase().replace(/\s+/g, ""));
+  let best = 2;
+  for (const k of keys) {
+    if (!k) continue;
+    if (k === q) return 0;
+    if (k.indexOf(q) >= 0) best = 1;
+  }
+  return best;
+}
+
+/* AC_CONFIG(expandRegTokens 기준 유효 4자리 등록번호)에서 총 기재·ATLAS·KSSU 대수를 실시간 계산 */
+function acFleetSummary() {
+  const total = new Set(), atlas = new Set(), kssu = new Set();
+  if (typeof AC_CONFIG === "undefined") return { total: 0, atlas: 0, kssu: 0 };
+  for (const item of AC_CONFIG) {
+    const toks = expandRegTokens(item.reg || "").filter(t => /^\d{4}$/.test(t));
+    for (const t of toks) {
+      total.add(t);
+      if (item.g === "A") atlas.add(t);
+      else if (item.g === "K") kssu.add(t);
+    }
+  }
+  return { total: total.size, atlas: atlas.size, kssu: kssu.size };
+}
+function syncAcSummary() {
+  const s = acFleetSummary();
+  const total = s.total || (s.atlas + s.kssu);
+  const pct = n => (total > 0 ? Math.round((n / total) * 100) : 0);
+  const setTxt = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
+  setTxt("acStatTotal", String(total));
+  setTxt("acStatAtlas", String(s.atlas));
+  setTxt("acStatKssu", String(s.kssu));
+  setTxt("acStatAtlasLbl", `ATLAS (${pct(s.atlas)}%)`);
+  setTxt("acStatKssuLbl", `KSSU (${pct(s.kssu)}%)`);
+}
+syncAcSummary();
+
+function renderAc() {
+  syncAcSummary();
+  const rawQ = (elAcQ ? elAcQ.value : "").trim().toUpperCase().replace(/\s+/g, "");
+  if (elAcClear) elAcClear.classList.toggle("show", rawQ.length > 0);
+  const galleyCardCount = AC_CONFIG.filter(item => getGalleyForAcItem(item)).length;
+  if (elAcGalleyChip) elAcGalleyChip.textContent = `도면 있음 (${galleyCardCount}종)`;
+  syncAcChips();
+
+  const galleyRows = [];
+  const plainRows = [];
+  AC_CONFIG.forEach((item, idx) => {
+    if (selectedGalley === "A" && item.g !== "A") return;
+    if (selectedGalley === "K" && item.g !== "K") return;
+    if (selectedGalley === "AT" && !item.at) return;
+    const galley = getGalleyForAcItem(item);
+    if (selectedGalley === "GALLEY" && !galley) return;
+    if (rawQ && !buildAcHay(item, galley).includes(rawQ)) return;
+    (galley ? galleyRows : plainRows).push({ item, idx, galley, rank: rawQ ? acSearchRank(rawQ, item, galley) : 0 });
+  });
+  // 갤리 도면이 있는 기종 카드를 항상 위로 (각 그룹은 AC_CONFIG 원래 순서 유지 = 안정 정렬)
+  // 검색어가 있으면 먼저 기종·등록번호 완전 일치(0) → 접두/포함(1) → 그 외(2) 순,
+  // 같은 순위 안에서는 기존처럼 도면 있는 카드 우선 → AC_CONFIG 순서.
+  const rows = galleyRows.concat(plainRows).sort((a, b) =>
+    (a.rank - b.rank) || ((a.galley ? 0 : 1) - (b.galley ? 0 : 1)) || (a.idx - b.idx));
+
+  const leftoverBase = getGalleyLeftoverItems().filter(g => !rawQ || galleySearchHay(g).includes(rawQ));
+  const leftover = rawQ
+    ? leftoverBase
+        .map((g, i) => ({ g, i, rank: galleySearchRank(rawQ, g) }))
+        .sort((a, b) => (a.rank - b.rank) || (a.i - b.i))
+        .map(x => x.g)
+    : leftoverBase;
+  const showLeftover = leftover.length > 0 && (selectedGalley === "ALL" || selectedGalley === "GALLEY" || rawQ.length > 0);
+
+  if (elAcCount) elAcCount.innerHTML = `기종 <strong>${rows.length}</strong>종`;
+  if (elAcList) {
+    if (!rows.length) {
+      elAcList.innerHTML = `<div class="empty"><strong>일치하는 기종·등록번호·갤리 도면이 없어요</strong>예: 7637, HL8216, 77W, 359, A321NEO, 77WP, 200NX, KSSU처럼 입력해 보세요.</div>`;
+    } else {
+      elAcList.innerHTML = rows.map(({ item, idx, galley }) => {
+        const gBadge = item.g === "A"
+          ? `<span class="badge badge-atlas">ATLAS (A)</span>`
+          : `<span class="badge badge-kssu">KSSU (K)</span>`;
+        const atBadge = item.at ? `<span class="badge badge-at">A/T</span>` : "";
+        const hpParts = [];
+        if (item.fr) hpParts.push(`<span>FR/CL <strong>${esc(item.fr)}</strong></span>`);
+        if (item.bc) hpParts.push(`<span>BC/CL <strong>${esc(item.bc)}</strong></span>`);
+        const isOpen = !!(galley && acExpandedIdx.has(idx));
+        const galleyBar = galley ? `
+      <div class="ac-galley-bar">
+        <span class="ac-galley-tag">갤리 도면 <strong>${esc(galley.code)}</strong></span>
+        <button type="button" class="ac-galley-btn${isOpen ? " open" : ""}" data-ac-galley-toggle="${idx}" aria-expanded="${isOpen}" aria-controls="acGalleyPanel${idx}" aria-label="${esc(item.ac)} ${esc(item.ver)} 갤리 도면 ${isOpen ? "닫기" : "보기"}">${isOpen ? "도면 닫기 ✕" : "도면 보기 ▾"}</button>
+      </div>` : "";
+        const galleyPanel = isOpen ? `
+      <div class="ac-galley-panel" id="acGalleyPanel${idx}">${galleyCardHtml(galley)}</div>` : "";
+        return `<article class="item${isOpen ? " galley-open" : ""}" data-ac-idx="${idx}">
+      <div class="item-top">
+        <div class="flight-main">
+          <div class="flight-row">
+            <span class="flight-code" style="font-size:18px">${esc(item.ac)}</span>
+            ${gBadge}
+            ${atBadge}
+          </div>
+          <div class="meta-line" style="font-size:12px">
+            <span>KE Ver <strong>${esc(item.ver)}</strong> · Type <strong>${esc(item.type)}</strong></span>
+            <span>Fleet <strong>${esc(item.fleet)}</strong></span>
+          </div>
+        </div>
+      </div>
+      <div class="ac-reg"><span class="ac-reg-label">Register Number (HL)</span>${renderRegHtml(item.reg, item.red)}</div>
+      <div class="ac-seats">
+        <div class="ac-seat-cell"><span>FC</span><strong>${esc(item.fc || "-")}</strong></div>
+        <div class="ac-seat-cell"><span>PR</span><strong>${esc(item.pr || "-")}</strong></div>
+        <div class="ac-seat-cell"><span>PY</span><strong>${esc(item.py || "-")}</strong></div>
+        <div class="ac-seat-cell"><span>EY</span><strong>${esc(item.ey || "-")}</strong></div>
+        <div class="ac-seat-cell ttl"><span>TTL</span><strong>${esc(item.ttl)}</strong></div>
+      </div>
+      ${hpParts.length ? `<div class="ac-hp-line">헤드폰: ${hpParts.join("")}</div>` : ""}
+      ${item.note ? `<div class="meta-line" style="color:#FCD34D;font-size:11.5px">※ ${esc(item.note)}</div>` : ""}
+      ${galleyBar}
+      ${galleyPanel}
+    </article>`;
+      }).join("");
+    }
+  }
+  if (elAcExtraWrap && elAcExtraList) {
+    elAcExtraWrap.style.display = showLeftover ? "" : "none";
+    if (elAcExtraCount) elAcExtraCount.textContent = String(leftover.length);
+    elAcExtraList.innerHTML = showLeftover ? leftover.map(g => galleyCardHtml(g)).join("") : "";
+  }
+}
+
+if (elAcQ) {
+  elAcQ.addEventListener("input", renderAc);
+  bindSearchEnter(elAcQ, renderAc);
+}
+if (elAcClear) elAcClear.addEventListener("click", () => { elAcQ.value = ""; elAcQ.focus(); renderAc(); });
+const elGalleyChips = document.getElementById("galleyChips");
+if (elGalleyChips) {
+  elGalleyChips.addEventListener("click", e => {
+    const btn = e.target.closest(".chip");
+    if (!btn) return;
+    selectedGalley = btn.dataset.galley || "ALL";
+    renderAc();
+  });
+}
+function handleGalleyPanelClick(e) {
+  const t = e && e.target;
+  const ob = t && t.closest ? t.closest("[data-gal-orig-open]") : null;
+  if (ob) {
+    const code = ob.getAttribute("data-gal-orig-open") || (ob.dataset && ob.dataset.galOrigOpen) || "";
+    if (code) openGalleyOrig(code);
+    return;
+  }
+  const btn = t && t.closest ? t.closest("[data-ac-galley-toggle]") : null;
+  if (!btn) return;
+  const idx = parseInt(btn.dataset.acGalleyToggle, 10);
+  if (isNaN(idx)) return;
+  if (acExpandedIdx.has(idx)) acExpandedIdx.delete(idx);
+  else acExpandedIdx.add(idx);
+  renderAc();
+}
+if (elAcList) elAcList.addEventListener("click", handleGalleyPanelClick);
+if (elAcExtraList) elAcExtraList.addEventListener("click", handleGalleyPanelClick);
+
+const elSoundTest = document.getElementById("soundTestBtn");
+if (elSoundTest) {
+  elSoundTest.addEventListener("click", () => {
+    const ok = playAlertChime();
+    showToast(ok ? "알림음 테스트 재생!" : "이 기기에서 알림음을 지원하지 않아요");
+  });
+}
+const elAlertReplay = document.getElementById("alertReplayBtn");
+if (elAlertReplay) {
+  elAlertReplay.addEventListener("click", () => playAlertChime());
+}
+const elAlertClose = document.getElementById("alertCloseBtn");
+if (elAlertClose) {
+  elAlertClose.addEventListener("click", () => {
+    const b = document.getElementById("alertBanner");
+    if (b) b.classList.remove("show");
+    alertBannerActive = false;
+  });
+}
+
+// Auto-reset expired watches at KST midnight even if page stays open
+let lastSeenKstDate = todayKST();
+setInterval(() => {
+  const cur = todayKST();
+  if (cur !== lastSeenKstDate) {
+    lastSeenKstDate = cur;
+    cleanupExpiredWatches();
+    updateCounts();
+    render();
+    showToast("자정이 지나 관심편 알림이 초기화됐어요");
+  }
+}, 30000);
+
+// ---- Simple Flight Position & Remaining Time Lookup (via api/track) ----
+function calcRemainingTimeText(it) {
+  if (!it) return "운항 정보 없음";
+  const rem = String(it.r || "");
+  if (rem.includes("도착")) return "도착 완료";
+  if (rem.includes("착륙")) return "착륙 완료";
+  if (rem.includes("결항")) return "결항";
+  const tStr = String(it.e || it.s || "");
+  const targetMin = hhmmToMin(tStr);
+  if (targetMin == null) return rem || "미정";
+  const nowKst = new Date(Date.now() + 9 * 3600 * 1000);
+  const nowMin = nowKst.getUTCHours() * 60 + nowKst.getUTCMinutes();
+  let diff = targetMin - nowMin;
+  if (diff < -720) diff += 1440;
+  if (diff > 720) diff -= 1440;
+  const label = it.d === "A" ? "도착까지" : "출발까지";
+  if (diff <= 0) {
+    if (it.d === "D" && rem.includes("출발")) return "출발 완료";
+    return `${label} 곧 (예정 ${fmtHhmm(tStr)})`;
+  }
+  const h = Math.floor(diff / 60);
+  const m = diff % 60;
+  const dur = h > 0 ? `${h}시간 ${m}분` : `${m}분`;
+  return `${label} ${dur}`;
+}
+
+function openTrackLookupFor(query) {
+  const input = document.getElementById("trackInput");
+  const area = document.getElementById("trackResultArea");
+  const panel = document.getElementById("trackPanel");
+  if (input) input.value = String(query || "").trim();
+  if (area) area.style.display = "";
+  runTrackLookup();
+  const target = panel || area;
+  if (target && typeof target.scrollIntoView === "function") {
+    try { target.scrollIntoView({ behavior: "smooth", block: "start" }); }
+    catch (err) { target.scrollIntoView(); }
+  }
+}
+
+async function runTrackLookup() {
+  const input = document.getElementById("trackInput");
+  const area = document.getElementById("trackResultArea");
+  if (!input || !area) return;
+  area.style.display = "";
+  const raw = input.value.trim();
+  if (!raw) {
+    area.innerHTML = `<div class="empty"><strong>편명을 입력해 주세요</strong>예: KE718, 718, CZ337, AM90</div>`;
+    return;
+  }
+  let fid = resolveWatchFidInput(raw);
+  let regFromInput = "";
+  if (/^HL\s*\d{3,4}$/i.test(raw)) {
+    // HL 기체번호 입력 — 오늘 편명을 찾아 함께 조회
+    regFromInput = raw.toUpperCase().replace(/\s+/g, "");
+    const flights = (liveData && liveData.flights) ? liveData.flights : null;
+    if (flights) {
+      for (const k of Object.keys(flights)) {
+        const rg = String(flights[k].reg || "").toUpperCase().replace(/[-\s]/g, "");
+        if (rg === regFromInput) { fid = k; break; }
+      }
+    }
+  }
+  const it = (liveData && liveData.flights && liveData.flights[fid]) ? liveData.flights[fid] : null;
+  const reg = it && it.reg ? it.reg : regFromInput;
+  const remText = calcRemainingTimeText(it);
+  const delayMin = calcDelayMinutes(it);
+  const isDelayed = (it && (/지연/.test(String(it.r || "")) || delayMin >= 5));
+
+  area.innerHTML = `<div class="track-result">
+    <div class="track-fid">${esc(fmtFid4(fid))}</div>
+    <div class="track-grid">
+      <div class="track-box pos"><span>현재 위치</span><strong>조회 중…</strong></div>
+      <div class="track-box ${isDelayed ? "delay" : "eta"}"><span>남은 시간</span><strong>${esc(remText)}</strong></div>
+    </div>
+  </div>`;
+
+  if (window.__KE_STANDALONE) {
+    const frCs = encodeURIComponent(String(fid).trim().toUpperCase());
+    const arrived = !!(it && /도착|착륙/.test(String(it.r || "")));
+    const posText = arrived ? "인천공항 도착" : "Flightradar24에서 확인";
+    area.innerHTML = `<div class="track-result">
+      <div class="track-fid">${esc(fmtFid4(fid))}</div>
+      <div class="track-grid">
+        <div class="track-box pos"><span>현재 위치</span><strong>${esc(posText)}</strong></div>
+        <div class="track-box ${isDelayed ? "delay" : "eta"}"><span>남은 시간</span><strong>${esc(remText)}</strong></div>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+        <a href="https://www.flightradar24.com/${frCs}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;justify-content:center;padding:9px 14px;border-radius:9px;background:#2563EB;color:#FFFFFF;font-size:13.5px;font-weight:700;text-decoration:none;flex:1;min-width:160px">Flightradar24에서 궤적·비행기 보기 ↗</a>
+      </div>
+    </div>`;
+    return;
+  }
+
+  const delayMsg = "위치 조회 일시 지연 — 잠시 후 다시 시도해 주세요";
+  try {
+    const resp = await fetch(`api/track?fid=${encodeURIComponent(fid)}&reg=${encodeURIComponent(reg)}`, { cache: "no-store" });
+    const d = await resp.json();
+    const respOk = !!resp.ok;
+    const hasErr = !respOk || !!(d && d.error);
+    const isStale = !!(d && d.stale === true);
+    let posText = "위치 신호 미수신";
+    let mapHtml = "";
+    let metaParts = [];
+    if (d && d.ok && d.found && d.pos_text) {
+      posText = d.pos_text;
+      const lat = Number(d.lat);
+      const lon = Number(d.lon);
+      if (Number.isFinite(lat) && Number.isFinite(lon)) {
+        const km = Number(d.km || 0);
+        const zoom = km <= 50 ? 10 : km <= 250 ? 8 : km <= 800 ? 6 : 5;
+        const mapSrc = `embed/googlemap/${lat.toFixed(6)},${lon.toFixed(6)},${zoom}`;
+        const frCs = encodeURIComponent(String(d.cs || fid).trim().toUpperCase());
+        mapHtml = `
+          <div style="margin-top:12px;border-radius:12px;overflow:hidden;border:1px solid rgba(148,163,184,0.28);background:#0F172A">
+            <iframe src="${mapSrc}" style="width:100%;height:260px;border:0;display:block"></iframe>
+          </div>
+          <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
+            <a href="https://www.flightradar24.com/${frCs}" style="display:inline-flex;align-items:center;justify-content:center;padding:9px 14px;border-radius:9px;background:#2563EB;color:#FFFFFF;font-size:13.5px;font-weight:700;text-decoration:none;flex:1;min-width:160px">Flightradar24에서 궤적·비행기 보기</a>
+          </div>`;
+      }
+      if (d.alt != null && !d.gnd) metaParts.push(`고도 ${Number(d.alt).toLocaleString()}ft`);
+      if (d.gs != null) metaParts.push(`속도 ${Number(d.gs).toLocaleString()}kt`);
+    } else if (hasErr) {
+      posText = "위치 조회 일시 지연";
+    } else if (it && /도착|착륙/.test(String(it.r || ""))) {
+      posText = "인천공항 도착";
+      mapHtml = `
+        <div style="margin-top:12px;border-radius:12px;overflow:hidden;border:1px solid rgba(148,163,184,0.28);background:#0F172A">
+          <iframe src="embed/googlemap/37.460200,126.440700,11" style="width:100%;height:260px;border:0;display:block"></iframe>
+        </div>`;
+    }
+    const updTime = (d && d.updated_at) ? String(d.updated_at) : "";
+    const upd = (updTime && !isStale) ? `기준 ${updTime}` : "";
+    const metaLine = [metaParts.join(" · "), upd].filter(Boolean).join(" · ");
+    const staleBadge = isStale
+      ? `<div class="track-stale-badge">이전 위치${updTime ? ` (기준 ${esc(updTime)})` : ""}</div>`
+      : "";
+    const noticeHtml = hasErr
+      ? `<div class="track-notice">${esc(delayMsg)}</div>`
+      : "";
+    area.innerHTML = `<div class="track-result">
+      <div class="track-fid">${esc(fmtFid4(fid))}</div>
+      ${staleBadge}
+      <div class="track-grid">
+        <div class="track-box pos"><span>${isStale ? "이전 위치" : "현재 위치"}</span><strong>${esc(posText)}</strong></div>
+        <div class="track-box ${isDelayed ? "delay" : "eta"}"><span>남은 시간</span><strong>${esc(remText)}</strong></div>
+      </div>
+      ${mapHtml}
+      ${metaLine ? `<div class="track-note">${esc(metaLine)}</div>` : ""}
+      ${noticeHtml}
+    </div>`;
+  } catch (err) {
+    area.innerHTML = `<div class="track-result">
+      <div class="track-fid">${esc(fmtFid4(fid))}</div>
+      <div class="track-grid">
+        <div class="track-box pos"><span>현재 위치</span><strong>위치 조회 일시 지연</strong></div>
+        <div class="track-box ${isDelayed ? "delay" : "eta"}"><span>남은 시간</span><strong>${esc(remText)}</strong></div>
+      </div>
+      <div class="track-notice">${esc(delayMsg)}</div>
+    </div>`;
+  }
+}
+
+document.getElementById("trackSearchBtn")?.addEventListener("click", () => {
+  document.getElementById("trackInput")?.blur();
+  runTrackLookup();
+});
+bindSearchEnter(document.getElementById("trackInput"), runTrackLookup);
+
+/* ==== GALLEY-JUMP-BLOCK-START ====
+   ③ 카드 → 기종·갤리 탭 1탭 점프 — 기종/서브타입이 확인된 대한항공 카드에 '📐 도면' 버튼.
+   · reg(HLxxxx)가 AC_CONFIG 에 있으면 그 기종 카드(유일) — 없으면 sub(예: 77W·333·32Q)로 기종 묶음 매칭
+   · 도면 있는 기종은 도면 패널 자동 열기(최대 3장), 도면 없는 기종은 기종 카드로 안전 이동, 매칭 없으면 버튼 숨김 */
+function acVerHasGalley(ver) {
+  return ["223Q","A32QP","32QQ","32QR","359P","333E","333Q","7MBR","73HT","73JQ","739P","77WI","77WP","77WS","773Q","772K"].indexOf(String(ver || "").toUpperCase()) >= 0;
+}
+function acIndicesBySub(subRaw) {
+  const SUB_MAP = {
+    "748": ["74HI"], "74H": ["74HI"],
+    "77W": ["77WS", "77WI", "77WP"],
+    "77I": ["77WI"], "77P": ["77WP"],
+    "773": ["773Q", "772R", "772Q", "772T", "77LP"],
+    "772": ["772K"],
+    "781": ["781P"],
+    "359": ["359P"],
+    "388": ["388S", "388I"],
+    "333": ["333Q", "333R", "333E", "333T", "333U"],
+    "32Q": ["A32QP", "32QQ", "32QR"],
+    "32N": ["A32QP"],
+    "321": ["A321P"],
+    "223": ["223Q"],
+    "739": ["739P"],
+    "73J": ["73JQ"],
+    "73H": ["73HT"], "738": ["73HT"],
+    "7M8": ["7MBR"]
+  };
+  const toks = String(subRaw || "").toUpperCase().split(/[\/,·\s]+/).filter(Boolean);
+  const out = [];
+  for (let k = 0; k < toks.length; k++) {
+    const vers = SUB_MAP[toks[k]];
+    if (!vers) continue;
+    for (let i = 0; i < AC_CONFIG.length; i++) {
+      if (vers.indexOf(AC_CONFIG[i].ver) >= 0 && out.indexOf(i) < 0) out.push(i);
+    }
+  }
+  return out;
+}
+function resolveAcJump(reg, sub) {
+  const out = { indices: [], acIdx: -1, exact: false, hasGalley: false };
+  const rIdx = reg ? findAcIndexByRegText(reg) : -1;
+  if (rIdx >= 0) {
+    out.indices = [rIdx]; out.acIdx = rIdx; out.exact = true;
+    out.hasGalley = acVerHasGalley(AC_CONFIG[rIdx].ver);
+    return out;
+  }
+  const idxs = acIndicesBySub(sub);
+  if (idxs.length) {
+    out.indices = idxs; out.acIdx = idxs[0];
+    out.hasGalley = idxs.some(function (i) { return acVerHasGalley(AC_CONFIG[i].ver); });
+  }
+  return out;
+}
+function galleyJumpBtnHtml(opts) {
+  opts = opts || {};
+  if (opts.fid && !normKeFid(opts.fid)) return ""; // 대한항공 기재만
+  const reg = opts.reg || "", sub = opts.sub || "";
+  const res = resolveAcJump(reg, sub);
+  if (!res.indices.length) return "";
+  const item = AC_CONFIG[res.acIdx];
+  const label = res.hasGalley ? "📐 도면" : "📐 기종";
+  const tip = res.hasGalley ? (item.ac + " " + item.ver + " 갤리 도면 보기") : (item.ac + " 기종 카드 보기(등록된 갤리 도면 없음)");
+  const attrs = `class="galley-jump-btn ${opts.cls || ""}" data-jump-ac="1" data-jump-ac-reg="${esc(reg)}" data-jump-ac-sub="${esc(sub)}" aria-label="${esc(tip)}" title="${esc(tip)}"`;
+  if (opts.tag === "span") return `<span role="button" tabindex="0" ${attrs}>${label}</span>`;
+  return `<button type="button" ${attrs}>${label}</button>`;
+}
+function routeGalleyJumpHtml(card) {
+  if (!card || !card.rt) return "";
+  const fid = String(card.fid || "");
+  if (!normKeFid(fid)) return "";
+  const it = routeDepItemFor(card.rt, fid);
+  const wi = keWeekInfo(fid);
+  const reg = (it && it.reg) || "";
+  const sub = (it && it.sub) || (wi && wi.sub) || "";
+  if (!reg && !sub) return "";
+  return galleyJumpBtnHtml({ fid: fid, reg: reg, sub: sub, cls: "route-galley-jump" });
+}
+/* 편명 점프(하기·관심편·도착/출발 카드의 연결편 버튼) → 도착/출발 검색 결과.
+   history에 점프 상태를 쌓아 안드로이드 뒤로가기로 보던 탭·스크롤로 돌아오게 한다. */
+function jumpToSearchFid(fidRaw) {
+  const fid = String(fidRaw || "");
+  // switchTab("search")가 방향(도착/출발)을 정하는 규칙과 동일하게 대상 탭을 미리 계산해 기록
+  const qv = fid.trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const found = qv ? getAllLiveItems().find(it => String(it.f || "").toUpperCase() === qv || String(it.f || "").toUpperCase().replace(/^KE0+/, "KE") === qv.replace(/^KE0+/, "KE")) : null;
+  const targetTab = (found && found.d === "D") ? "dep" : "arr";
+  keBeginTabJump(targetTab); // 점프 전 검색어·필터·스크롤 스냅샷을 먼저 저장
+  selectedKind = "ALL";
+  selectedRegion = "ALL";
+  if (elQ) elQ.value = fid;
+  try { updateClear(); } catch (e0) {}
+  try { syncFilterUI(); } catch (e1) {}
+  tabJumpBusy = true;
+  try { switchTab("search"); } finally { tabJumpBusy = false; }
+  try { render(); } catch (e2) {}
+  try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch (e3) {}
+  updateJumpBackBar();
+}
+/* 기종 번호(HLxxxx) 문자열 점프 → 기종·갤리 탭 (과거 data-jump-reg 호환) */
+function jumpToAcByRegText(regRaw) {
+  const reg = String(regRaw || "");
+  const m = reg.match(/(\d{4})$/);
+  selectedGalley = "ALL";
+  autoOpenGalleyByReg(reg);
+  if (elAcQ) elAcQ.value = m ? m[1] : reg;
+  keBeginTabJump("ac");
+  tabJumpBusy = true;
+  try { switchTab("ac"); } finally { tabJumpBusy = false; }
+  try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch (e) {}
+  updateJumpBackBar();
+}
+function jumpToAcBySpec(reg, sub, opts) {
+  opts = opts || {};
+  const res = resolveAcJump(reg, sub);
+  if (!res.indices.length) { showToast("일치하는 기종 정보를 찾지 못했어요"); return false; }
+  // #regModal(기체 동선) 위에서 점프하면 모달만 닫고, 그 히스토리 엔트리를 점프 엔트리로 바꿔 쓴다
+  const fromRegModal = modalIsOpen("regModal");
+  if (fromRegModal) closeRegModal(true, { keepHistory: true });
+  if (opts.jumpBack !== false) keBeginTabJump("ac", { replace: fromRegModal });
+  selectedGalley = "ALL";
+  if (elAcQ) elAcQ.value = (res.exact && reg) ? String(reg).toUpperCase() : "";
+  tabJumpBusy = true;
+  try { switchTab("ac"); } finally { tabJumpBusy = false; }
+  try { acExpandedIdx.clear(); } catch (e0) {} // 점프할 때 이전에 자동으로 열어 둔 도면 패널은 접고 대상 기종만 연다
+  let opened = 0, firstOpenIdx = -1;
+  for (let k = 0; k < res.indices.length; k++) {
+    const i = res.indices[k];
+    let hasG = false;
+    try { hasG = !!getGalleyForAcItem(AC_CONFIG[i]); } catch (e2) { hasG = false; }
+    if (hasG && opened < 3) {
+      acExpandedIdx.add(i);
+      if (firstOpenIdx < 0) firstOpenIdx = i;
+      opened++;
+    }
+  }
+  if (opened) renderAc();
+  const scrollIdx = (firstOpenIdx >= 0) ? firstOpenIdx : res.acIdx;
+  try {
+    const list = document.getElementById("acList");
+    const target = (list && list.querySelector) ? list.querySelector('[data-ac-idx="' + scrollIdx + '"]') : null;
+    if (target && target.scrollIntoView) target.scrollIntoView({ behavior: "smooth", block: "start" });
+    else if (typeof window !== "undefined" && window.scrollTo) { try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch (e3) {} }
+  } catch (e4) {}
+  if (!opened) showToast("이 기종은 등록된 갤리 도면이 없어 기종 카드로 이동했어요");
+  updateJumpBackBar();
+  return true;
+}
+(function bindRouteListGalleyJump() {
+  const rl = document.getElementById("routeList");
+  if (!rl) return;
+  rl.addEventListener("click", e => {
+    const t = e.target;
+    const acJump = (t && t.closest) ? t.closest("[data-jump-ac]") : null;
+    if (!acJump) return;
+    jumpToAcBySpec((acJump.dataset && acJump.dataset.jumpAcReg) || acJump.getAttribute("data-jump-ac-reg") || "", (acJump.dataset && acJump.dataset.jumpAcSub) || acJump.getAttribute("data-jump-ac-sub") || "");
+  });
+})();
+/* ==== GALLEY-JUMP-BLOCK-END ==== */
+
+/* ==== REG-MODAL-BLOCK-START ====
+   ② 기체번호(HLxxxx) → 같은 기체의 오늘 운항 동선 타임라인 모달(#regModal).
+   · liveData.flights 에서 같은 reg(끝 4자리) 편 전부 + prev/next 연결편(오늘 실시간에 없으면 prev/next 정보로 보완)
+   · day(전날 연결편 포함) → 시각순 정렬. live_preview(내일·모레)에는 기체번호가 없어 포함하지 않는다. */
+let regModalReg = "";
+function regDigits4(reg) {
+  const m = String(reg || "").toUpperCase().match(/(\d{4})$/);
+  return m ? m[1] : "";
+}
+function regTimeMin(it) {
+  if (!it) return 9999;
+  let raw = "";
+  if (it.d === "A") raw = (it.e && /^\d{4}$/.test(String(it.e))) ? String(it.e) : ((it.s && /^\d{4}$/.test(String(it.s))) ? String(it.s) : "");
+  else raw = (it.s && /^\d{4}$/.test(String(it.s))) ? String(it.s) : ((it.e && /^\d{4}$/.test(String(it.e))) ? String(it.e) : "");
+  if (!/^\d{4}$/.test(raw)) return 9999;
+  return Number(raw.slice(0, 2)) * 60 + Number(raw.slice(2));
+}
+function getRegTimeline(regRaw) {
+  const target = regDigits4(regRaw);
+  if (!target) return [];
+  const todayMd = gtTodayMmdd();
+  const flights = (liveData && liveData.flights) ? liveData.flights : {};
+  const liveByFid = {};
+  for (const k in flights) {
+    const it = flights[k];
+    if (!it) continue;
+    const nf = normFid(it.f || k);
+    if (nf) liveByFid[nf] = it;
+  }
+  const byKey = {};
+  const out = [];
+  const add = (it, day, src, linked) => {
+    if (!it || !it.f) return;
+    const fid = fmtFid4(normFid(it.f));
+    const d = (it.d === "D") ? "D" : "A";
+    const dayStr = gtDayStr({ day: day }) || todayMd;
+    const key = fid + "|" + d + "|" + dayStr;
+    if (byKey[key]) return;
+    byKey[key] = true;
+    out.push({ it: it, fid: fid, d: d, day: dayStr, dayNum: gtDayNum(dayStr), src: src, linked: !!linked });
+  };
+  for (const k2 in flights) {
+    const it = flights[k2];
+    if (!it || regDigits4(it.reg) !== target) continue;
+    add(it, (it.day && gtDayStr(it)) || todayMd, "live", false);
+    if (it.d === "D" && it.prev && it.prev.f) {
+      const p = it.prev;
+      const pf = normFid(p.f);
+      const pLive = liveByFid[pf] || null;
+      if (pLive && regDigits4(pLive.reg) === target) {
+        add(pLive, (p.day && gtDayStr(p)) || (pLive.day && gtDayStr(pLive)) || todayMd, "live", false);
+      } else if (!pLive || !pLive.reg) {
+        add({ f: pf, d: "A", s: p.s || "", e: p.e || p.s || "", g: p.g || "", st: p.st || "", t: p.t || "", r: pLive ? (pLive.r || "") : "", ap: p.ap || "", nm: p.nm || "", reg: it.reg || regRaw, sub: (pLive && pLive.sub) || it.sub || "" }, (p.day && gtDayStr(p)) || todayMd, "live", true);
+      }
+    }
+    if (it.d === "A" && it.next && it.next.f) {
+      const nx = it.next;
+      const nf2 = normFid(nx.f);
+      const nLive = liveByFid[nf2] || null;
+      if (nLive && regDigits4(nLive.reg) === target) {
+        add(nLive, (nx.day && gtDayStr(nx)) || (nLive.day && gtDayStr(nLive)) || todayMd, "live", false);
+      } else if (!nLive || !nLive.reg) {
+        add({ f: nf2, d: "D", s: nx.s || "", e: nx.e || nx.s || "", g: nx.g || "", st: nx.st || "", t: nx.t || "", r: nLive ? (nLive.r || "") : "", ap: nx.ap || "", nm: nx.nm || "", reg: it.reg || regRaw, sub: (nLive && nLive.sub) || it.sub || "" }, (nx.day && gtDayStr(nx)) || todayMd, "live", true);
+      }
+    }
+  }
+  out.sort((a, b) => {
+    const da = (a.dayNum == null) ? 999999 : a.dayNum, db = (b.dayNum == null) ? 999999 : b.dayNum;
+    if (da !== db) return da - db;
+    const ta = regTimeMin(a.it), tb = regTimeMin(b.it);
+    if (ta !== tb) return ta - tb;
+    return a.fid.localeCompare(b.fid);
+  });
+  return out;
+}
+function regRowHtml(e) {
+  const it = e.it;
+  const st = String(it.r || "");
+  const isArr = e.d === "A";
+  const stCls = /지연/.test(st) ? "warn" : (/결항|회항/.test(st) ? "bad" : (/도착|착륙|출발|탑승/.test(st) ? "ok" : ""));
+  const sched = fmtTime(it.s);
+  const est = fmtTime(it.e);
+  const hasChg = it.e && it.e !== it.s && /^\d{4}$/.test(String(it.e));
+  const timeHtml = hasChg
+    ? `<s class="reg-sched">${esc(sched)}</s><span class="reg-chg">${esc(est)}</span>`
+    : `<span class="reg-time-txt">${esc(sched || "-")}</span>`;
+  const todayNum = gtDayNum(gtTodayMmdd());
+  const dayTxt = (e.dayNum != null && todayNum != null && e.dayNum !== todayNum) ? fmtDayKo(e.day) : "오늘";
+  const dirBadge = isArr ? `<span class="chg-dir chg-dir-a">🛬 도착</span>` : `<span class="chg-dir chg-dir-d">🛫 출발</span>`;
+  const hagi = normKeFid(e.fid) ? getHagiBadgeHtml(e.fid, "", it.ap || "", "") : "";
+  const place = esc(it.ap || "") + (it.nm ? " " + esc(it.nm) : "");
+  const route = it.ap ? (isArr ? `${place} <span class="reg-arrow">✈</span> 인천` : `인천 <span class="reg-arrow">✈</span> ${place}`) : esc(it.nm || "");
+  const loc = [];
+  if (it.t) loc.push(`터미널 ${esc(it.t)}`);
+  if (it.g) loc.push(`탑승구 ${esc(it.g)}`);
+  if (it.st && it.st !== it.g) loc.push(`주기장 ${esc(it.st)}`);
+  if (it.sub) loc.push(`기종 ${esc(it.sub)}`);
+  /* 오늘 편만: 출발 90분 이하 출발편 또는 그 연결 도착편(다음 출발이 urgent) → 같은 빨간 깜빡이 */
+  let regUrgent = false;
+  let regUrgentTxt = "";
+  if (e.dayNum != null && todayNum != null && e.dayNum === todayNum) {
+    if (!isArr) { regUrgent = isDepUrgentLive(it); regUrgentTxt = "임박"; }
+    else { regUrgent = isNextDepUrgentLive(it.next); regUrgentTxt = "연결 임박"; }
+  }
+  return `<div class="reg-item ${isArr ? "reg-a" : "reg-d"}${regUrgent ? " card-dep-urgent" : ""}">
+    <div class="reg-item-top">
+      <span class="reg-day">${esc(dayTxt)}</span>
+      <span class="reg-time">${timeHtml}</span>
+      ${dirBadge}
+      <span class="reg-fid">${esc(e.fid)}</span>
+      ${hagi}
+      ${st ? `<span class="live-status ${stCls}">${esc(st)}</span>` : ""}
+      ${regUrgent ? `<span class="live-urgent-tag" title="${isArr ? "다음 연결 출발편이 90분 이내" : "출발 90분 이내"}">${regUrgentTxt}</span>` : ""}
+      ${e.linked ? `<span class="reg-tag">연결편</span>` : ""}
+    </div>
+    <div class="reg-route">${route}</div>
+    ${loc.length ? `<div class="reg-loc">${loc.join(" · ")}</div>` : ""}
+  </div>`;
+}
+function renderRegModal() {
+  const listEl = document.getElementById("regList");
+  const metaEl = document.getElementById("regMeta");
+  const toolsEl = document.getElementById("regToolRow");
+  const target = regDigits4(regModalReg);
+  const timeline = getRegTimeline(regModalReg);
+  const acIdx = target ? findAcIndexByRegText(target) : -1;
+  if (toolsEl) {
+    toolsEl.innerHTML = acIdx >= 0
+      ? `<button class="reg-tool-btn" type="button" data-reg-to-ac="${esc(regModalReg)}" aria-label="${esc(regModalReg)} 기종·갤리에서 보기">📐 기종·갤리에서 보기</button>`
+      : "";
+  }
+  if (metaEl) {
+    metaEl.textContent = timeline.length
+      ? `오늘 운항 ${timeline.length}편 · 시각순 · 예정→변경 · 연결편 포함 (내일·모레 미리보기는 기체번호 미제공)`
+      : "오늘 배정된 운항 정보가 없어요 (내일·모레 미리보기는 기체번호 미제공)";
+  }
+  if (!listEl) return;
+  if (!timeline.length) {
+    listEl.innerHTML = `<div class="empty"><strong>이 기체의 오늘 운항 정보가 없어요</strong>${esc(String(regModalReg || "").toUpperCase())} 편이 오늘 실시간 운항 정보에 아직 배정되지 않았어요.</div>`;
+    return;
+  }
+  listEl.innerHTML = timeline.map(regRowHtml).join("");
+}
+function openRegModal(regRaw) {
+  const modal = document.getElementById("regModal");
+  if (!modal) return;
+  regModalReg = String(regRaw || "").toUpperCase();
+  const target = regDigits4(regModalReg);
+  const titleEl = document.getElementById("regTitle");
+  if (titleEl) titleEl.textContent = (target ? "HL" + target : regModalReg) + " 기체 운항 동선";
+  renderRegModal();
+  modal.classList.add("open");
+  modal.setAttribute("aria-hidden", "false");
+  document.body.classList.add("reg-lock");
+  updateScrollNav();
+  pushModalHistory("regModal");
+}
+function closeRegModal(fromPopstate, opts) {
+  const modal = document.getElementById("regModal");
+  if (!modal || !modal.classList.contains("open")) return;
+  modal.classList.remove("open");
+  modal.setAttribute("aria-hidden", "true");
+  document.body.classList.remove("reg-lock");
+  updateScrollNav();
+  if (opts && opts.keepHistory) {
+    // 점프로 이어지는 닫기: history.back() 없이 모달 스택에서만 제거(호출자가 현재 엔트리를 점프 엔트리로 교체)
+    const at = modalHistoryStack.lastIndexOf("regModal");
+    if (at >= 0) modalHistoryStack.splice(at, 1);
+  } else if (fromPopstate !== true) {
+    backModalHistory("regModal");
+  }
+}
+(function bindRegModal() {
+  const modal = document.getElementById("regModal");
+  if (!modal) return;
+  const cl = document.getElementById("regClose");
+  if (cl) cl.addEventListener("click", () => closeRegModal(false));
+  const bb = document.getElementById("regBottomBack");
+  if (bb) bb.addEventListener("click", () => closeRegModal(false));
+  const tb = document.getElementById("regTopBack");
+  if (tb) tb.addEventListener("click", () => closeRegModal(false));
+  modal.addEventListener("click", ev => {
+    if (ev.target === ev.currentTarget) { closeRegModal(false); return; }
+    const t = ev.target;
+    const toAc = (t && t.closest) ? t.closest("[data-reg-to-ac]") : null;
+    if (toAc) {
+      const reg = (toAc.dataset && toAc.dataset.regToAc) || toAc.getAttribute("data-reg-to-ac") || regModalReg;
+      // jumpToAcBySpec이 #regModal을 감지해 모달을 닫고 그 히스토리 엔트리를 점프 엔트리로 교체한다
+      jumpToAcBySpec(reg, "");
+    }
+  });
+  document.addEventListener("keydown", ev => { if (ev && ev.key === "Escape") closeRegModal(false); });
+})();
+/* ==== REG-MODAL-BLOCK-END ==== */
+
+
+/* ==== RECENT-SEARCH-BLOCK-START ====
+   ⑤ 최근 검색어 최대 5개 — localStorage["ke_recent_searches"] (도착·출발·하기·노선 공용)
+   · 검색 실행(입력 후 디바운스 또는 Enter) 시 중복 제거 후 최신순 저장 · 칩 탭 시 입력+검색 · × / 전체 지우기 */
+const KE_RECENT_SEARCH_KEY = "ke_recent_searches";
+const KE_RECENT_MAX = 5;
+function getRecentSearches() {
+  try {
+    const raw = localStorage.getItem(KE_RECENT_SEARCH_KEY);
+    if (!raw) return [];
+    const arr = JSON.parse(raw);
+    if (!Array.isArray(arr)) return [];
+    const out = [];
+    for (let i = 0; i < arr.length; i++) {
+      const t = String(arr[i] == null ? "" : arr[i]).trim();
+      if (!t || out.length >= KE_RECENT_MAX) continue;
+      let dup = false;
+      for (let j = 0; j < out.length; j++) { if (out[j].toUpperCase() === t.toUpperCase()) { dup = true; break; } }
+      if (!dup) out.push(t);
+    }
+    return out;
+  } catch (e) { return []; }
+}
+function saveRecentSearches(list) {
+  try { localStorage.setItem(KE_RECENT_SEARCH_KEY, JSON.stringify(list.slice(0, KE_RECENT_MAX))); } catch (e) {}
+  renderRecentChips();
+}
+function recordRecentSearch(raw) {
+  const q = String(raw == null ? "" : raw).trim();
+  if (!q) return;
+  const cur = getRecentSearches();
+  const next = [q].concat(cur.filter(x => x.toUpperCase() !== q.toUpperCase())).slice(0, KE_RECENT_MAX);
+  let same = cur.length === next.length;
+  if (same) { for (let i = 0; i < cur.length; i++) { if (cur[i] !== next[i]) { same = false; break; } } }
+  if (same) return; // 변경 없으면 쓰기·재렌더 없음
+  saveRecentSearches(next);
+}
+function removeRecentSearch(raw) {
+  const q = String(raw || "").trim();
+  const cur = getRecentSearches();
+  saveRecentSearches(cur.filter(x => x.toUpperCase() !== q.toUpperCase()));
+}
+function clearRecentSearches() { saveRecentSearches([]); }
+function recentChipsHtml(scope) {
+  const list = getRecentSearches();
+  if (!list.length) return "";
+  const chips = list.map(q => `<span class="recent-chip"><button class="recent-chip-q" type="button" data-recent-q="${esc(q)}" data-recent-scope="${scope}" aria-label="최근 검색어 ${esc(q)} 다시 검색">${esc(q)}</button><button class="recent-chip-x" type="button" data-recent-del="${esc(q)}" aria-label="최근 검색어 ${esc(q)} 지우기">×</button></span>`).join("");
+  return `<span class="recent-label">최근</span>${chips}<button class="recent-clear" type="button" data-recent-clear="1">전체 지우기</button>`;
+}
+function renderRecentChips() {
+  const map = { main: "recentChipsMain", hagi: "recentChipsHagi", route: "recentChipsRoute" };
+  for (const scope in map) {
+    const el = document.getElementById(map[scope]);
+    if (!el) continue;
+    const html = recentChipsHtml(scope);
+    if (el.innerHTML !== html) el.innerHTML = html;
+    const hide = !html;
+    if (el.hidden !== hide) el.hidden = hide;
+  }
+}
+function applyRecentSearch(scope, qRaw) {
+  const q = String(qRaw == null ? "" : qRaw).trim();
+  if (!q) return;
+  recordRecentSearch(q);
+  if (scope === "hagi") {
+    const inp = document.getElementById("hagiSearchInput");
+    hagiQuery = q;
+    if (inp) inp.value = q;
+    renderHagiTab();
+  } else if (scope === "route") {
+    const inp = document.getElementById("routeQ");
+    routeQuery = q;
+    if (inp) inp.value = q;
+    renderRouteTab();
+  } else {
+    elQ.value = q;
+    updateClear();
+    render();
+  }
+}
+let recentSearchTimer = null;
+function scheduleRecentSearchRecord(scope, input, delay) {
+  if (recentSearchTimer) clearTimeout(recentSearchTimer);
+  recentSearchTimer = setTimeout(() => {
+    recentSearchTimer = null;
+    if (input) recordRecentSearch(input.value || "");
+  }, delay || 700);
+}
+(function bindRecentSearches() {
+  elQ.addEventListener("input", () => scheduleRecentSearchRecord("main", elQ));
+  bindSearchEnter(elQ, () => recordRecentSearch(elQ.value));
+  elSearchBtn.addEventListener("click", () => recordRecentSearch(elQ.value));
+  const hq = document.getElementById("hagiSearchInput");
+  if (hq) {
+    hq.addEventListener("input", () => scheduleRecentSearchRecord("hagi", hq));
+    bindSearchEnter(hq, () => recordRecentSearch(hq.value));
+  }
+  const rq = document.getElementById("routeQ");
+  if (rq) {
+    rq.addEventListener("input", () => scheduleRecentSearchRecord("route", rq));
+    bindSearchEnter(rq, () => recordRecentSearch(rq.value));
+  }
+  const rg = document.getElementById("routeGo");
+  if (rg) rg.addEventListener("click", () => { const i = document.getElementById("routeQ"); if (i) recordRecentSearch(i.value); });
+  ["recentChipsMain", "recentChipsHagi", "recentChipsRoute"].forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener("click", e => {
+      const t = e.target;
+      if (!t || !t.closest) return;
+      const qBtn = t.closest("[data-recent-q]");
+      if (qBtn) { applyRecentSearch((qBtn.dataset && qBtn.dataset.recentScope) || qBtn.getAttribute("data-recent-scope") || "main", (qBtn.dataset && qBtn.dataset.recentQ) || qBtn.getAttribute("data-recent-q") || ""); return; }
+      const xBtn = t.closest("[data-recent-del]");
+      if (xBtn) { removeRecentSearch((xBtn.dataset && xBtn.dataset.recentDel) || xBtn.getAttribute("data-recent-del") || ""); return; }
+      if (t.closest("[data-recent-clear]")) { clearRecentSearches(); return; }
+    });
+  });
+  renderRecentChips();
+})();
+/* ==== RECENT-SEARCH-BLOCK-END ==== */
+
+/* ==== DEP-URGENT-BLOCK-START ====
+   ⑦ 출발 90분 이하 빨간 깜빡이 — 단일 판정 소스
+   · isDepUrgentLive: 출발편(오늘, 상태 r 에 출발·결항·회항 없음)의 출발 예정/변경 시각(e||s)까지 남은 시간 -15분 ~ +90분
+   · isNextDepUrgentLive: 도착편의 다음 연결 출발편(next)이 '오늘' urgent 인지 — next.day 가 오늘과 다르면(내일 출발 등) 제외.
+     오늘 출발편(liveData.flights[nf], d==="D")이 있으면 그 편의 상태를 그대로 isDepUrgentLive 로 검사. */
+function isDepUrgentLive(it, nowMin) {
+  if (!it || it.d !== "D" || it._isPrevDay) return false;
+  const st = String(it.r || "");
+  if (/출발|결항|회항/.test(st)) return false;
+  const raw = (it.e && /^\d{4}$/.test(String(it.e))) ? String(it.e) : ((it.s && /^\d{4}$/.test(String(it.s))) ? String(it.s) : "");
+  if (!/^\d{4}$/.test(raw)) return false;
+  const tMin = Number(raw.slice(0, 2)) * 60 + Number(raw.slice(2));
+  const now = (nowMin === undefined || nowMin === null) ? nowKSTMinutes() : nowMin;
+  const diff = diffMinWrap(tMin, now);
+  return diff >= -15 && diff <= 90;
+}
+/* next(도착편의 다음 연결 출발편)가 오늘 편인지 — day 가 M/D 로 있으면 오늘(gtTodayMmdd)과 같아야 한다 */
+function isNextDepToday(nx) {
+  if (!nx || !nx.f) return false;
+  const nxDay = gtDayStr(nx);
+  if (!nxDay) return true;
+  return nxDay === gtTodayMmdd();
+}
+function isNextDepUrgentLive(nx, nowMin) {
+  if (!nx || !nx.f || !isNextDepToday(nx)) return false;
+  const nf = normFid(nx.f);
+  const liveDep = (liveData && liveData.flights && nf) ? liveData.flights[nf] : null;
+  const dep = (liveDep && liveDep.d === "D") ? liveDep : { d: "D", f: nf, s: nx.s || "", e: nx.e || "", r: "" };
+  return isDepUrgentLive(dep, nowMin);
+}
+function syncDepUrgentClasses() {
+  try {
+    const isDirTab = (activeTab === "arr" || activeTab === "dep");
+    if (isDirTab && pvIsPreview()) return;
+    if (!isDirTab && activeTab !== "watch" && activeTab !== "fav") return;
+    if (typeof document === "undefined" || !document.querySelectorAll) return;
+    const now = nowKSTMinutes();
+    const cards = document.querySelectorAll("article.item[data-dep-times], article.item[data-next-arr]");
+    for (let i = 0; i < cards.length; i++) {
+      const card = cards[i];
+      let urgent = false;
+      const times = String(card.getAttribute("data-dep-times") || "").split(",").filter(Boolean);
+      for (let j = 0; j < times.length; j++) {
+        const t = times[j];
+        if (!/^\d{4}$/.test(t)) continue;
+        const d = diffMinWrap(Number(t.slice(0, 2)) * 60 + Number(t.slice(2)), now);
+        if (d >= -15 && d <= 90) { urgent = true; break; }
+      }
+      if (!urgent) {
+        const fids = String(card.getAttribute("data-next-arr") || "").split(",").filter(Boolean);
+        for (let j = 0; j < fids.length; j++) {
+          const it = (liveData && liveData.flights) ? liveData.flights[fids[j]] : null;
+          if (it && it.d === "A" && isNextDepUrgentLive(it.next, now)) { urgent = true; break; }
+        }
+      }
+      card.classList.toggle("card-dep-urgent", urgent);
+    }
+    /* 도착 카드 '다음 연결편 임박' 라벨도 같은 판정으로 표시/숨김 */
+    const tags = document.querySelectorAll("[data-urgent-tag='next']");
+    for (let i = 0; i < tags.length; i++) {
+      const tag = tags[i];
+      const row = (tag.closest) ? tag.closest(".live-row") : tag.parentNode;
+      const fid = (row && row.getAttribute) ? normFid(row.getAttribute("data-live-fid") || "") : "";
+      const it = (liveData && liveData.flights && fid) ? liveData.flights[fid] : null;
+      tag.hidden = !(it && it.d === "A" && isNextDepUrgentLive(it.next, now));
+    }
+  } catch (e) {}
+}
+/* ==== DEP-URGENT-BLOCK-END ==== */
+
+cleanupExpiredWatches();
+updateLiveBar();
+updateCounts();
+/* 저장된 탭이 arr이면 여기서 바로 그린다. 다른 탭은 스크립트의 모든 선언(ROUTE·GALLEY_DATA·체크리스트 등)이
+   끝난 뒤 맨 아래 restoreSavedTabAndScroll()에서 한 번에 연다(중간 렌더 시 TDZ 오류·arr 깜빡임 방지). */
+if (activeTab === "arr") render();
+checkWatchedFlights();
+
+const GALLEY_DATA = [
+  {
+    code: "223Q", name: "A220", fam: "AB",
+    rows: [
+      ["1번 갤리", "G1", 0, 3, 0, 0],
+      ["2번 갤리", "G2A", 3, 0, 2, 2],
+      ["4번 갤리", "G4", 6, 0, 4, 4]
+    ],
+    total: [9, 3, 6, 6]
+  },
+  {
+    code: "200NX", name: "A321", fam: "AB",
+    rows: [
+      ["1번 갤리", "G1", 2, 4, 2, 2],
+      ["2번 갤리", "G2", 0, 4, 0, 8],
+      ["3번 갤리", "G3", 3, 0, 2, 1],
+      ["5번 갤리", "G5", 7, 0, 5, 4],
+      ["6번 갤리", "G6", 0, 0, 0, 1],
+      ["7번 갤리", "G7", 1, 0, 0, 1]
+    ],
+    total: [13, 8, 9, 17]
+  },
+  {
+    code: "A359", name: "A350-900", fam: "AB",
+    rows: [
+      ["1번 갤리", "G1FR+G1A+G1AL", 7, 4, 3, 7],
+      ["2번 갤리", "G2F+G2A+G2AL", 8, 3, 6, 15],
+      ["4번 갤리", "TC4M+G4F+G4AR+G4A+G4AL", 15, 5, 3, 18]
+    ],
+    total: [30, 12, 12, 40]
+  },
+  {
+    code: "333E", name: "A330", fam: "A330",
+    rows: [
+      ["1번 갤리", "1A+1B", 9, 0, 2, 7],
+      ["2번 갤리", "2A+2B", 8, 0, 4, 6],
+      ["4번 갤리", "4A+4R+4L", 18, 0, 8, 25]
+    ],
+    total: [35, 0, 14, 38]
+  },
+  {
+    code: "333Q-KSSU", name: "A330 (KSSU)", fam: "A330",
+    rows: [
+      ["1번 갤리", "1A+1B", 9, 0, 2, 6],
+      ["2번 갤리", "2A+2B", 8, 0, 4, 7],
+      ["4번 갤리", "4+4R+4L", 19, 0, 8, 19]
+    ],
+    total: [36, 0, 14, 32]
+  },
+  {
+    code: "333QA", name: "A330", fam: "A330",
+    rows: [
+      ["1번 갤리", "1A+1B", 9, 0, 2, 8],
+      ["2번 갤리", "2A+2B", 7, 0, 3, 10],
+      ["4번 갤리", "4+4R+4L", 19, 0, 9, 22]
+    ],
+    total: [35, 0, 14, 40]
+  },
+  {
+    code: "7M8R", name: "B737 MAX 8", fam: "B737_787",
+    rows: [
+      ["1번 갤리", "G1", 0, 1, 1, 2],
+      ["2번 갤리", "G2", 2, 1, 2, 0],
+      ["4번 갤리", "G4", 5, 0, 4, 4],
+      ["7번 갤리", "G7", 2, 0, 0, 2]
+    ],
+    total: [9, 2, 7, 8]
+  },
+  {
+    code: "73HT / 73JQ", name: "B737", fam: "B737_787",
+    rows: [
+      ["1번 갤리", "G1", 0, 1, 1, 2],
+      ["2번 갤리", "G2", 1, 2, 2, 0],
+      ["3번 갤리", "G3", 2, 0, 0, 1],
+      ["4번 갤리", "G4", 5, 0, 4, 4],
+      ["6번 갤리", "G6", 2, 0, 0, 1],
+      ["7번 갤리", "G7", 2, 0, 0, 2]
+    ],
+    total: [12, 3, 7, 10]
+  },
+  {
+    code: "739P", name: "B737-900", fam: "B737_787",
+    rows: [
+      ["1번 갤리", "G1A", 0, 1, 1, 2],
+      ["2번 갤리", "G2", 1, 2, 0, 2],
+      ["4번 갤리", "G4B", 4, 1, 4, 3],
+      ["7번 갤리", "G7", 2, 0, 0, 0]
+    ],
+    total: [7, 4, 5, 7]
+  },
+  {
+    code: "789P", name: "B787-9", fam: "B737_787",
+    note: "표 수량은 FM(전·중방) 도면 기준이고, A GLY(후방)는 원본 도면 보기 ↗에서 볼 수 있어요.",
+    rows: [
+      ["1번 갤리", "G1L+G1A+G1B", 7, 3, 2, 8],
+      ["2번 갤리", "G2A+G2B", 8, 0, 2, 7]
+    ],
+    total: [15, 3, 4, 15]
+  },
+  {
+    code: "773WI / 77WI", name: "B777-300", fam: "B777",
+    rows: [
+      ["1번 갤리", "1C+1L+1R", 6, 2, 2, 4],
+      ["2번 갤리", "2A+2B+2C+2R1+2R2", 15, 3, 5, 26],
+      ["4번 갤리", "4+4B", 7, 2, 3, 17],
+      ["5번 갤리", "5+5R+5L", 13, 2, 6, 14]
+    ],
+    total: [41, 9, 16, 61]
+  },
+  {
+    code: "77WP / 772WP", name: "B777-300", fam: "B777",
+    rows: [
+      ["1번 갤리", "1C+1R+1L", 6, 2, 2, 4],
+      ["2번 갤리", "2R+2A+2B+2C", 20, 0, 4, 30],
+      ["4번 갤리", "4+4B", 7, 2, 3, 17],
+      ["5번 갤리", "5+5R+5L", 13, 2, 6, 14]
+    ],
+    total: [46, 5, 15, 65]
+  },
+  {
+    code: "77WS", name: "B777-300", fam: "B777",
+    rows: [
+      ["1번 갤리", "1C+1R+1L", 6, 2, 2, 4],
+      ["2번 갤리", "2R+2A+2B+2C", 20, 0, 4, 30],
+      ["4번 갤리", "4+4B", 7, 2, 3, 17],
+      ["5번 갤리", "5+5R+5L", 13, 2, 6, 14]
+    ],
+    total: [46, 5, 15, 65]
+  },
+  {
+    code: "773Q-KSSU", name: "B777 (KSSU)", fam: "B777",
+    rows: [
+      ["1번 갤리", "1C+1R+1L", 7, 2, 2, 4],
+      ["2번 갤리", "2A+2B", 5, 0, 5, 16],
+      ["4번 갤리", "4A+4B", 8, 0, 5, 7],
+      ["5번 갤리", "5A+5L+5R+5C", 20, 0, 6, 31]
+    ],
+    total: [40, 2, 18, 58]
+  },
+  {
+    code: "772K", name: "B777-200", fam: "B777",
+    rows: [
+      ["1번 갤리", "1C+1R+1L", 6, 2, 2, 5],
+      ["2번 갤리", "2+2B", 8, 2, 4, 16],
+      ["3번 갤리", "G3", 4, 0, 3, 4],
+      ["4번 갤리", "4+4C+4L+4R", 19, 1, 6, 37]
+    ],
+    total: [37, 5, 15, 62]
+  }
+];
+
+const GALLEY_AC_MAP = {
+  "223Q": ["223Q"],
+  "200NX": ["A32QP", "32QQ", "32QR"],
+  "A359": ["359P"],
+  "333E": ["333E"],
+  "333Q-KSSU": ["333Q"],
+  "333QA": ["333Q"],
+  "7M8R": ["7MBR"],
+  "73HT / 73JQ": ["73HT", "73JQ"],
+  "739P": ["739P"],
+  "773WI / 77WI": ["77WI"],
+  "77WP / 772WP": ["77WP"],
+  "77WS": ["77WS"],
+  "773Q-KSSU": ["773Q"],
+  "772K": ["772K"],
+};
+function getGalleyAcList(code) {
+  const vers = GALLEY_AC_MAP[code];
+  if (!vers) return [];
+  const out = [];
+  for (const r of AC_CONFIG) {
+    if (vers.includes(r.ver) && r.reg) {
+      if (code === "333Q-KSSU" && r.g !== "K") continue;
+      if (code === "333QA" && r.g !== "A") continue;
+      out.push({ ver: r.ver, g: r.g, reg: r.reg });
+    }
+  }
+  return out;
+}
+
+function getGalleyForAcItem(item) {
+  if (!item || typeof GALLEY_DATA === "undefined") return null;
+  for (const g of GALLEY_DATA) {
+    const vers = GALLEY_AC_MAP[g.code];
+    if (!vers || !vers.includes(item.ver)) continue;
+    if (g.code === "333Q-KSSU" && item.g !== "K") continue;
+    if (g.code === "333QA" && item.g !== "A") continue;
+    return g;
+  }
+  return null;
+}
+
+function getGalleyLeftoverItems() {
+  if (typeof GALLEY_DATA === "undefined") return [];
+  const used = new Set();
+  for (const item of AC_CONFIG) {
+    const g = getGalleyForAcItem(item);
+    if (g) used.add(g.code);
+  }
+  return GALLEY_DATA.filter(g => !used.has(g.code));
+}
+
+const GALLEY_ORIG = {
+  "223Q": [
+    { file: "223Q.webp", label: "223Q (A220) 전체 도면" },
+  ],
+  "200NX": [
+    { file: "200NX.webp", label: "200NX (A321) 전체 도면" },
+  ],
+  "A359": [
+    { file: "A359_FM.webp", label: "FM GLY (전·중방)" },
+    { file: "A359_A.webp", label: "A GLY (후방)" },
+  ],
+  "333E": [
+    { file: "333E_FM_1.webp", label: "FM GLY ① 1·2번 갤리" },
+    { file: "333E_FM_2.webp", label: "FM GLY ② 4번 갤리" },
+  ],
+  "333Q-KSSU": [
+    { file: "333Q-KSSU_FM.webp", label: "FM GLY (전·중방)" },
+    { file: "333Q-KSSU_A.webp", label: "A GLY (후방)" },
+  ],
+  "333QA": [
+    { file: "333QA_FM.webp", label: "FM GLY (전·중방)" },
+    { file: "333QA_A.webp", label: "A GLY (후방)" },
+  ],
+  "7M8R": [
+    { file: "7M8R.webp", label: "7M8R (B737) 전체 도면" },
+  ],
+  "73HT / 73JQ": [
+    { file: "73HT-73JQ.webp", label: "73HT / 73JQ (B737) 전체 도면" },
+  ],
+  "739P": [
+    { file: "739P.webp", label: "739P (B737) 전체 도면" },
+  ],
+  "789P": [
+    { file: "789P_FM.webp", label: "FM GLY (전·중방)" },
+    { file: "789P_A.webp", label: "A GLY (후방)" },
+  ],
+  "773WI / 77WI": [
+    { file: "773WI_FM.webp", label: "773WI FM GLY (전·중방)" },
+    { file: "77WI_A.webp", label: "77WI A GLY (후방)" },
+  ],
+  "77WP / 772WP": [
+    { file: "77WP_FM.webp", label: "77WP FM GLY (전·중방)" },
+    { file: "772WP_A.webp", label: "772WP A GLY (후방)" },
+  ],
+  "77WS": [
+    { file: "77WS_FM.webp", label: "FM GLY (전·중방)" },
+    { file: "77WS_A.webp", label: "A GLY (후방)" },
+  ],
+  "773Q-KSSU": [
+    { file: "773Q-KSSU_FM.webp", label: "FM GLY (전·중방)" },
+    { file: "773Q-KSSU_A.webp", label: "A GLY (후방)" },
+  ],
+  "772K": [
+    { file: "772K_FM.webp", label: "FM GLY (전·중방)" },
+    { file: "772K_A.webp", label: "A GLY (후방)" },
+  ],
+};
+
+function galleySearchHay(g) {
+  const acInfos = getGalleyAcList(g.code);
+  const acText = g.code === "789P"
+    ? "ATLAS 7206 7208 7209 8081 8082 8083 8084 8085 8345 8390 8392 8393 789"
+    : acInfos.map(a => a.ver + " " + a.reg).join(" ");
+  return [g.code, g.name, g.fam, "갤리 도면", acText, (g.rows || []).map(r => r[0] + " " + r[1]).join(" ")].join(" ").toUpperCase().replace(/\s+/g, "");
+}
+
+function galleyCardHtml(g) {
+  const rowsHtml = g.rows.map(r => `
+      <tr>
+        <td>${esc(r[0])}<span class="g-sub">${esc(r[1])}</span></td>
+        <td>${r[2]}</td>
+        <td>${r[3]}</td>
+        <td>${r[4]}</td>
+        <td>${r[5]}</td>
+      </tr>
+    `).join("");
+  const acInfos = getGalleyAcList(g.code);
+  const acHtml = acInfos.length
+    ? `<div style="margin:6px 0 8px;padding:6px 9px;border-radius:8px;background:rgba(250,204,21,0.1);border:1px solid rgba(250,204,21,0.35);font-size:12px;line-height:1.45;color:#FEF08A"><strong>AC넘버</strong> ${acInfos.map(a => {
+      const gTag = a.g === "K" ? `<span style="color:#FDE047;font-weight:800">[KSSU]</span>` : `<span style="color:#93C5FD;font-weight:800">[ATLAS]</span>`;
+      return `${gTag} ${esc(a.reg)}`;
+    }).join(" &nbsp;·&nbsp; ")}</div>`
+    : (g.code === "789P"
+        ? `<div style="margin:6px 0 8px;padding:6px 9px;border-radius:8px;background:rgba(148,163,184,0.1);border:1px solid rgba(148,163,184,0.28);font-size:11.5px;color:#CBD5E1"><strong>AC넘버</strong> <span style="color:#93C5FD;font-weight:800">[ATLAS]</span> B787-9 전 기체 (HL7206·7208·7209·8081~8085·8345·8390·8392·8393 등)</div>`
+        : "");
+  const noteHtml = g.note ? `<div class="galley-note">※ ${esc(g.note)}</div>` : "";
+  const sumLbl = g.code === "789P" ? "FM 합계" : "합계";
+  const origPages = galleyOrigPages(g.code);
+  const origHtml = origPages.length ? `
+        <div class="gv-open-row">
+          <span class="gv-open-cap">원본 도면 ${origPages.length}장</span>
+          <button type="button" class="gv-open-btn" data-gal-orig-open="${esc(g.code)}" aria-label="${esc(g.code)} 원본 도면 보기${origPages.length > 1 ? ` (${origPages.length}장)` : ""}">원본 도면 보기 ↗</button>
+        </div>` : "";
+  return `
+      <div class="galley-card">${origHtml}
+        <div class="galley-head">
+          <div class="galley-title">${esc(g.code)}</div>
+          <span class="galley-fam">${esc(g.name)}</span>
+        </div>
+        ${acHtml}
+        ${noteHtml}
+        <table class="galley-table">
+          <thead>
+            <tr>
+              <th>갤리 위치</th>
+              <th>F</th>
+              <th>H</th>
+              <th>오븐</th>
+              <th>C/Box</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rowsHtml}
+            <tr class="g-total">
+              <td>${sumLbl}</td>
+              <td>${g.total[0]}</td>
+              <td>${g.total[1]}</td>
+              <td>${g.total[2]}</td>
+              <td>${g.total[3]}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    `;
+}
+
+function findAcIndexByRegText(regStr) {
+  const m = String(regStr || "").toUpperCase().match(/(\d{4})$/);
+  if (!m) return -1;
+  const target = m[1];
+  for (let i = 0; i < AC_CONFIG.length; i++) {
+    if (expandRegTokens(AC_CONFIG[i].reg).includes(target)) return i;
+  }
+  return -1;
+}
+
+function autoOpenGalleyByReg(reg) {
+  const idx = findAcIndexByRegText(reg);
+  if (idx >= 0 && getGalleyForAcItem(AC_CONFIG[idx])) acExpandedIdx.add(idx);
+}
+
+/* ================= 체크리스트 (Loading Checklist, VER 1222) ================= */
+let clQuery = "";
+let clSheet = "ALL";
+let clShown = 30;
+const CL_PAGE = 30;
+let CL_INDEX = null;
+const CL_SHEET_LABEL = {};
+const CL_SHEET_SRC = {};
+const CL_SHEET_COUNT = {};
+let clChipsLabeled = false;
+
+function clNorm(s) {
+  return String(s == null ? "" : s).toLowerCase().replace(/\s+/g, " ").trim();
+}
+
+function buildClIndex() {
+  const d = window.KE_CHECKLIST;
+  const out = [];
+  Object.keys(CL_SHEET_COUNT).forEach(k => { delete CL_SHEET_COUNT[k]; });
+  if (!d || !Array.isArray(d.entries)) return out;
+  (d.sheets || []).forEach(s => {
+    CL_SHEET_LABEL[s.key] = s.label || s.key;
+    if (s.src) CL_SHEET_SRC[s.key] = s.src;
+  });
+  for (const e of d.entries) {
+    const parts = [
+      e.al || "", e.flt || "", e.act || "", e.seat || "", e.hl || "", e.adesc || "", e.sub || "",
+      (e.names || []).join(" "), (e.fln || []).join(" "), (e.flx || []).join(" "), (e.codes || []).join(" "), e.s || ""
+    ];
+    for (const z of (e.zones || [])) {
+      parts.push(z.z || "", z.zs || "");
+      for (const kv of (z.row || [])) parts.push(kv[0] || "", kv[1] || "");
+      for (const kv of (z.items || [])) parts.push(kv[0] || "", kv[1] || "");
+      if (z.rem) parts.push.apply(parts, z.rem);
+      if (z.notes) parts.push.apply(parts, z.notes);
+    }
+    if (e.notes) parts.push.apply(parts, e.notes);
+    // airline-prefixed flight numbers so queries like KE101 / OZ351 match
+    const alLo = String(e.al || "").toLowerCase();
+    if (alLo) {
+      for (const n of (e.fln || [])) parts.push(alLo + n);
+      for (const n of (e.flx || [])) parts.push(alLo + n);
+    }
+    e._blob = clNorm(parts.join(" "));
+    CL_SHEET_COUNT[e.s] = (CL_SHEET_COUNT[e.s] || 0) + 1;
+    out.push(e);
+  }
+  return out;
+}
+
+function clTokScore(e, tok, tokUp) {
+  let s = 0;
+  const take = v => { if (v > s) s = v; };
+  const fln = e.fln || [];
+  const flx = e.flx || [];
+  const codes = e.codes || [];
+  const actUp = String(e.act || "").toUpperCase();
+  const names = e.names || [];
+  const mAir = tokUp.match(/^(KE|OZ)0*(\d{1,4})$/);
+  if (mAir) {
+    const num = String(parseInt(mAir[2], 10));
+    const hit = fln.indexOf(num) >= 0 || flx.indexOf(num) >= 0;
+    if (hit && e.al === mAir[1]) take(120);
+    else if (hit) take(95);
+    return s;
+  }
+  if (/^0*\d{1,4}$/.test(tok)) {
+    const num = String(parseInt(tok, 10));
+    if (fln.indexOf(num) >= 0) take(110);
+    else if (flx.indexOf(num) >= 0) take(100);
+    else if (fln.some(n => n.indexOf(num) === 0 || n.slice(-num.length) === num)) take(70);
+    else if (fln.some(n => n.indexOf(num) >= 0) || flx.some(n => n.indexOf(num) >= 0)) take(60);
+  }
+  if (codes.indexOf(tokUp) >= 0) take(108);
+  if (actUp && actUp === tokUp) take(106);
+  if (names.some(n => n === tok)) take(104);
+  else if (names.some(n => n.indexOf(tok) >= 0)) take(98);
+  if (!s && actUp && actUp.indexOf(tokUp) === 0 && tokUp.length >= 2) take(80);
+  return s;
+}
+
+function clSearchScore(e, q, qSquashUp, tokens) {
+  let s = 0;
+  for (const t of tokens) {
+    const sc = clTokScore(e, t, t.toUpperCase());
+    if (sc > s) s = sc;
+  }
+  // whole query squashed (e.g. "heathrow" style codes like "KE101", "기종")
+  if (!s && qSquashUp && e._blob.indexOf(qSquashUp.toLowerCase()) >= 0) s = 55;
+  if (!s && e._blob.indexOf(q) >= 0) s = 50;
+  return s;
+}
+
+function clCardHtml(e, idx) {
+  const alCls = e.al === "OZ" ? "oz" : "ke";
+  const sheetLabel = CL_SHEET_LABEL[e.s] || e.s;
+  const actTxt = (e.sub ? e.sub + " · " : "") + (e.act || "");
+  const city = (e.names || []).filter(Boolean).join(" · ");
+  const desc = String(e.adesc || "").replace(/\s*·\s*$/, "");
+  const isWangtap = /왕탑|왕복/.test(String(e.adesc || ""));
+  const isPyeontap = !isWangtap && /편탑|편도/.test(String(e.adesc || ""));
+  let html = '<article class="cl-card">';
+  html += `<button type="button" class="cl-head" data-clraw="${idx}" aria-label="${esc(String(e.flt || "").replace(/\s+/g, " ").trim())} 원본 Excel 표 보기"><span class="cl-air ${alCls}">${esc(e.al)}</span><span class="cl-flt">${esc(e.flt)}</span><span class="cl-head-right"><span class="cl-sheet">${esc(sheetLabel)}</span><span class="cl-raw-pill">원본 보기 ↗</span></span></button>`;
+  html += `<div class="cl-acline">${isWangtap ? `<span class="badge badge-wangtap">왕탑</span>` : (isPyeontap ? `<span class="badge badge-pyeontap">편탑</span>` : "")}${e.act ? `<span class="cl-act">${esc(actTxt)}</span>` : ""}${e.seat ? `<span class="cl-seat">${esc(e.seat)}</span>` : ""}${city ? `<span class="cl-city">${esc(city)}</span>` : ""}</div>`;
+  if (desc) html += `<div class="cl-desc">${esc(desc)}</div>`;
+  if (e.hl) html += `<div class="cl-desc">기재 ${esc(e.hl)}</div>`;
+  for (const z of (e.zones || [])) {
+    html += '<div class="cl-zone">';
+    html += `<div class="cl-zone-h"><span class="cl-zname">${esc(z.z)}</span>${z.zs ? `<span class="cl-zsub">${esc(z.zs)}</span>` : ""}</div>`;
+    if (z.row && z.row.length) {
+      html += '<div class="cl-grid">' + z.row.map(kv => `<div class="cl-k">${esc(kv[0])}</div><div class="cl-v">${esc(kv[1])}</div>`).join("") + '</div>';
+    }
+    if (z.items && z.items.length) {
+      html += '<div class="cl-items">' + z.items.map(kv => {
+        const hasV = kv[1] !== undefined && kv[1] !== "";
+        return `<span class="cl-item${hasV ? "" : " no-val"}"><span class="cl-ik">${esc(kv[0])}</span>${hasV ? `<span class="cl-iv">${esc(kv[1])}</span>` : ""}</span>`;
+      }).join("") + '</div>';
+    }
+    if (z.rem && z.rem.length) {
+      html += '<div class="cl-rem">' + z.rem.map(t => `<div class="cl-rem-line">${esc(t)}</div>`).join("") + '</div>';
+    }
+    if (z.notes && z.notes.length) {
+      html += '<div class="cl-rem">' + z.notes.map(t => `<div class="cl-note-line">${esc(t)}</div>`).join("") + '</div>';
+    }
+    html += '</div>';
+  }
+  html += '</article>';
+  return html;
+}
+
+function renderChecklistTab() {
+  const listEl = document.getElementById("clList");
+  const sumEl = document.getElementById("clSummary");
+  const moreEl = document.getElementById("clMoreBtn");
+  const clrEl = document.getElementById("clSearchClear");
+  const badgeEl = document.getElementById("clTotalBadge");
+  if (!listEl) return;
+  if (!CL_INDEX) CL_INDEX = buildClIndex();
+  if (!clChipsLabeled) {
+    clChipsLabeled = true;
+    document.querySelectorAll("#clSheetChips .hagi-chip").forEach(b => {
+      const k = b.dataset.clsheet || "ALL";
+      b.textContent = k === "ALL" ? `전체 ${CL_INDEX.length}` : `${CL_SHEET_LABEL[k] || k} ${CL_SHEET_COUNT[k] || 0}`;
+    });
+  }
+  if (badgeEl && !badgeEl.textContent) badgeEl.textContent = `전체 ${CL_INDEX.length}개`;
+  const raw = clQuery.trim();
+  const tokens = raw.toLowerCase().split(/\s+/).filter(Boolean);
+  if (clrEl) clrEl.style.display = raw ? "" : "none";
+
+  const rows = [];
+  if (!tokens.length) {
+    for (let i = 0; i < CL_INDEX.length; i++) {
+      const e = CL_INDEX[i];
+      if (clSheet !== "ALL" && e.s !== clSheet) continue;
+      rows.push({ e, idx: i, score: 0 });
+    }
+  } else {
+    const q = tokens.join(" ");
+    const qSquashUp = raw.toUpperCase().replace(/\s+/g, "");
+    for (let i = 0; i < CL_INDEX.length; i++) {
+      const e = CL_INDEX[i];
+      if (clSheet !== "ALL" && e.s !== clSheet) continue;
+      let ok = true;
+      for (const t of tokens) {
+        if (e._blob.indexOf(t) < 0) { ok = false; break; }
+      }
+      if (!ok) continue;
+      const sc = clSearchScore(e, q, qSquashUp, tokens);
+      if (!sc) continue;
+      const cFids = (e.fln || []).map(n => e.al + n).concat((e.flx || []).map(n => e.al + n));
+      rows.push({ e, idx: i, score: sc, rank: flightSearchRank(raw, cFids) });
+    }
+    // 공통 편명 순위(0 완전 · 1 접두/포함 · 2 그 외) → 기존 편명 점수 → 원본 순서
+    rows.sort((a, b) => (a.rank - b.rank) || (b.score - a.score) || (a.idx - b.idx));
+  }
+
+  if (sumEl) {
+    sumEl.innerHTML = tokens.length
+      ? `<div class="result-count">검색 결과 <strong>${rows.length}</strong>개</div><span style="font-size:11.5px;color:var(--faint)">편명 일치 우선</span>`
+      : `<div class="result-count">체크리스트 <strong>${rows.length}</strong>개</div><span style="font-size:11.5px;color:var(--faint)">VER 1222 · 2026-12-21</span>`;
+  }
+
+  if (!CL_INDEX.length) {
+    listEl.innerHTML = '<div class="empty"><strong>체크리스트 데이터를 불러오지 못했어요</strong>잠시 후 다시 열어 주세요.</div>';
+    if (moreEl) moreEl.style.display = "none";
+    return;
+  }
+  if (!rows.length) {
+    listEl.innerHTML = '<div class="empty"><strong>일치하는 체크리스트가 없어요</strong>편명·공항코드·기종으로 검색해 보세요. 예: 101, NKG, 73HT, LAX</div>';
+    if (moreEl) moreEl.style.display = "none";
+    return;
+  }
+
+  const slice = rows.slice(0, clShown);
+  listEl.innerHTML = slice.map(r => clCardHtml(r.e, r.idx)).join("");
+  if (moreEl) {
+    if (rows.length > clShown) {
+      moreEl.style.display = "";
+      moreEl.textContent = `더 보기 (${clShown} / ${rows.length})`;
+    } else {
+      moreEl.style.display = "none";
+    }
+  }
+}
+
+
+/* ================= 노선 통합 검색 탭 (EFF 2026.10.23) ================= */
+const ROUTE_CHIPS = [
+  { key: "ALL", label: "전체" },
+  { key: "KE-CN", label: "대한항공-중국" },
+  { key: "KE-MN", label: "대한항공-몽골" },
+  { key: "KE-EU", label: "대한항공-유럽" },
+  { key: "KE-JP", label: "대한항공-일본" },
+  { key: "KE-SEA", label: "대한항공-동남아" },
+  { key: "KE-AM", label: "대한항공-미주" },
+  { key: "KE-OC", label: "대한항공-대양주·괌" },
+  { key: "BX", label: "에어부산" },
+  { key: "CZ", label: "중국남방항공" },
+  { key: "RS", label: "에어서울" },
+  { key: "OTHER", label: "외항사" }
+];
+const ROUTE_WX_ICONS = { "01": "☀️", "02": "🌤️", "03": "⛅", "04": "☁️", "05": "🌧️", "06": "🌨️", "09": "🌦️", "10": "🌧️", "12": "❄️" };
+/* 인천(ICN) 출발 기준 공항별 직항 편도 표준 비행시간(분). 앱의 기존 FLIGHT_DUR 출발값 그대로 쓰고, 빠져 있던 YNT(옌타이)는 공개 직항 시간표 약 1시간 20분 기준. URC(우루무치)는 중국남방 CZ6100(옌타이 경유 동일 편명) 공개 시간표 기준 약 8시간 50분(530분). */
+const ROUTE_FLIGHT_MINS = {"CXR":315,"NRT":145,"KIX":110,"FUK":85,"CNX":355,"HKG":230,"CAN":235,"CSX":210,"SZX":235,"PVG":125,"PKX":135,"CGO":145,"YNJ":100,"WUH":180,"YNT":80,"CGQ":120,"HRB":135,"DAD":295,"YGJ":85,"DYG":215,"GUM":265,"DEL":495,"MEX":850,"AUH":580,"HAK":260,"CMB":500,"LHR":865,"KTI":335,"NKG":140,"HGH":145,"YNZ":120,"XMN":195,"FOC":170,"XIY":215,"HFE":145,"KMG":280,"TFU":250,"MFM":235,"TPE":160,"RMQ":165,"UBN":230,"TSN":120,"SHE":105,"TAO":90,"PEK":135,"DLC":80,"CDG":855,"MAD":870,"BCN":845,"LIS":915,"AMS":820,"MXP":820,"FCO":825,"VIE":795,"FRA":810,"IST":730,"BUD":780,"PRG":790,"URC":530,"AKL":680,"AOJ":140,"ATL":810,"BKK":350,"BNE":580,"BOS":795,"CEB":275,"CGK":430,"CRK":250,"CTS":165,"DFW":760,"DPS":435,"HAN":280,"HIJ":100,"HKT":400,"HND":135,"HNL":495,"IAD":805,"JFK":835,"KIJ":125,"KMI":95,"KMJ":90,"KMQ":115,"KOJ":100,"KTM":440,"KUL":395,"LAS":680,"LAX":670,"MEL":635,"MNL":255,"NGO":115,"NGS":85,"OIT":90,"OKA":145,"OKJ":105,"ORD":760,"PQC":350,"RGN":380,"SDJ":140,"SEA":600,"SFO":630,"SGN":330,"SIN":395,"SYD":615,"UKB":110,"YVR":585,"YYZ":780};
+function routeFlightDurText(iata) {
+  const mins = ROUTE_FLIGHT_MINS[String(iata || "").toUpperCase()];
+  if (!mins) return "";
+  const h = Math.floor(mins / 60), m = mins % 60;
+  if (h && m) return "약 " + h + "시간 " + m + "분";
+  if (h) return "약 " + h + "시간";
+  return "약 " + m + "분";
+}
+/* 오늘 실시간 편명(fid) 정확히 1:1 매칭 — rt.dir==="A"면 도착(d==="A") 편, 그 외에는 출발(d==="D") 편만 */
+function routeDepItemFor(rt, fid) {
+  if (!liveData || !liveData.flights) return null;
+  const it = liveData.flights[normFid(fid)];
+  const wantDir = (rt && rt.dir === "A") ? "A" : "D";
+  if (!it || it.d !== wantDir) return null;
+  const ap = String(it.ap || "").trim().toUpperCase();
+  if (ap && rt && rt.iata && ap !== String(rt.iata).trim().toUpperCase()) return null;
+  return it;
+}
+/* 오늘(KST) 요일 한 글자 — 월·화·수·목·금·토·일 */
+const KST_DOW_KO = ["일", "월", "화", "수", "목", "금", "토"];
+function kstTodayDow() {
+  try {
+    const kst = new Date(new Date().getTime() + 9 * 3600 * 1000);
+    return KST_DOW_KO[kst.getUTCDay()] || "";
+  } catch (e) {
+    return "";
+  }
+}
+function routeDaysLabel(days) {
+  const s = String(days || "");
+  if (s.length >= 7) return "매일";
+  return s.split("").join("·");
+}
+/* 편명 + 출발시간 1:1 칩 — 변경 시 '기존 → 변경'(변경 시간만 주황 강조), 결항/회항은 붉게 */
+function routeFidPairHtml(rt, fid) {
+  const fTxt = fmtFid4(fid);
+  const it = routeDepItemFor(rt, fid);
+  if (!it) {
+    const wi = getFlightDowInfo(fid, rt.dir || "");
+    if (wi && /^\d{4}$/.test(wi.t)) {
+      const tSched = fmtTime(wi.t);
+      return `<span class="route-pair route-pair-sched" title="${esc(fTxt + " " + tSched + " 예정")}"><span class="route-pfid">${esc(fTxt)}</span><span class="route-ptime">${esc(tSched)}</span></span>`;
+    }
+    return `<span class="route-pair route-pair-none"><span class="route-pfid">${esc(fTxt)}</span><span class="route-ptime">-</span></span>`;
+  }
+  const st = String(it.r || "");
+  const sTxt = fmtTime(it.s);
+  const nmTxt = it.nm ? ` · ${it.nm}` : "";
+  if (/결항|회항/.test(st)) {
+    const word = /결항/.test(st) ? "결항" : "회항";
+    return `<span class="route-pair route-pair-cancel" title="${esc(fTxt + " " + sTxt + " " + word + nmTxt)}"><span class="route-pfid">${esc(fTxt)}</span><span class="route-ptime">${esc(sTxt)} <span class="route-dep-cancel">${word}</span></span></span>`;
+  }
+  const eTxt = (it.e && /^\d{4}$/.test(String(it.e)) && String(it.e) !== String(it.s)) ? fmtTime(it.e) : "";
+  if (eTxt) {
+    return `<span class="route-pair route-pair-chg" title="${esc(fTxt + " " + sTxt + " → " + eTxt + nmTxt)}"><span class="route-pfid">${esc(fTxt)}</span><span class="route-ptime">${esc(sTxt)}<span class="route-dep-arrow">→</span><span class="route-dep-chg">${esc(eTxt)}</span></span></span>`;
+  }
+  return `<span class="route-pair" title="${esc(fTxt + " " + sTxt + nmTxt)}"><span class="route-pfid">${esc(fTxt)}</span><span class="route-ptime">${esc(sTxt)}</span></span>`;
+}
+function routeFidPairsHtml(rt) {
+  return rt.flights.map(fid => routeFidPairHtml(rt, fid)).join("");
+}
+/* 편명 카드 상태 배지 — 오늘 실운항 편의 r(remark)에 출발·도착(착륙)·지연·결항이 들어 있으면 각각 배지로. 해당 없음/오늘 미운항은 표시 안 함 */
+function routeStatusBadgesHtml(rt, fid) {
+  const it = routeDepItemFor(rt, fid);
+  if (!it) return "";
+  const st = String(it.r || "");
+  const fTxt = fmtFid4(fid);
+  const out = [];
+  if (it.d === "A") {
+    if (/도착/.test(st)) out.push(`<span class="route-st-badge arr" title="${esc(fTxt + " " + st)}">도착</span>`);
+    else if (/착륙/.test(st)) out.push(`<span class="route-st-badge arr" title="${esc(fTxt + " " + st)}">착륙</span>`);
+  } else if (/출발/.test(st)) out.push(`<span class="route-st-badge dep" title="${esc(fTxt + " " + st)}">출발</span>`);
+  if (/지연/.test(st)) out.push(`<span class="route-st-badge delay" title="${esc(fTxt + " " + st)}">지연</span>`);
+  if (/결항/.test(st)) out.push(`<span class="route-st-badge cancel" title="${esc(fTxt + " " + st)}">결항</span>`);
+  if (/회항/.test(st)) out.push(`<span class="route-st-badge divert" title="${esc(fTxt + " " + st)}">회항</span>`);
+  if (!out.length) return "";
+  return `<div class="route-st-badges">${out.join("")}</div>`;
+}
+/* 요약 카드 3번째 칸용 초간단 현지 기상: liveData.flights의 도착 공항 wx 재사용 */
+function routeQuickWxHtml(rt) {
+  let wx = null;
+  if (liveData && liveData.flights) {
+    const ap = String(rt.iata || "").toUpperCase();
+    for (const it of Object.values(liveData.flights)) {
+      if (it && String(it.ap || "").toUpperCase() === ap && it.wx) { wx = it.wx; break; }
+    }
+  }
+  const place = rt.aptName || rt.city || rt.iata || "";
+  if (!wx) {
+    return `<span class="route-qval route-qval-quiet route-qval-wx" title="${esc(place + " 현지 기상 정보 없음")}">정보 없음</span>`;
+  }
+  const tRaw = (wx.t !== undefined && wx.t !== null) ? wx.t : wx.temp;
+  const wRaw = (wx.w !== undefined && wx.w !== null) ? wx.w : wx.wind;
+  const tTxt = wxTrimNum(tRaw);
+  const wTxt = wxTrimNum(wRaw);
+  if (tTxt === "" && wTxt === "") {
+    return `<span class="route-qval route-qval-quiet route-qval-wx" title="${esc(place + " 현지 기상 정보 없음")}">정보 없음</span>`;
+  }
+  const tVal = tTxt === "" ? null : Number(tRaw);
+  const wVal = wTxt === "" ? null : Number(wRaw);
+  const belowZero = tVal !== null && tVal < 0;
+  const strongWind = wVal !== null && wVal >= 9;
+  const icRaw = String(wx.ic || "").trim();
+  const icKey = /^\d+$/.test(icRaw) ? icRaw.padStart(2, "0") : "";
+  let cls = "route-qval route-qval-wx";
+  let value = "";
+  if (strongWind) {
+    value = `⚠️ 강풍 ${wTxt}m/s`;
+    cls += " route-qval-wind";
+  } else if (belowZero) {
+    value = `❄️ ${tTxt}°C`;
+    cls += " route-qval-cold";
+  } else if (tTxt !== "") {
+    value = `${ROUTE_WX_ICONS[icKey] || "🌤️"} ${tTxt}°C`;
+  } else {
+    value = `💨 ${wTxt}m/s`;
+  }
+  const tip = [];
+  if (place) tip.push(place);
+  if (tTxt !== "") tip.push(`${tTxt}°C`);
+  const stTxt = wxTrimNum(wx.st);
+  if (stTxt !== "" && tTxt !== "") tip.push(`체감 ${stTxt}°C`);
+  if (wTxt !== "") tip.push(`${strongWind ? "강풍 " : "바람 "}${wTxt}m/s`);
+  if (wx.h !== undefined && wx.h !== null && wx.h !== "") tip.push(`습도 ${wxTrimNum(wx.h)}%`);
+  if (liveData && liveData.wx_updated_at) tip.push(`${liveData.wx_updated_at} 기준`);
+  return `<span class="${cls}" title="${esc("현지 기상 · " + tip.join(" · "))}">${esc(value)}</span>`;
+}
+
+function routeQuickBarHtml(rt, dayHtml) {
+  const dur = routeFlightDurText(rt.iata);
+  return `<div class="route-quickbar">
+      <div class="route-qcell"><span class="route-qlbl">⏱ 비행시간</span><span class="route-qval route-qval-dur${dur ? "" : " route-qval-quiet"}">${dur ? esc(dur) : "정보 없음"}</span></div>
+      <div class="route-qcell"><span class="route-qlbl">🌤 현지 기상</span><span class="route-qwx-line">${routeQuickWxHtml(rt)}${dayHtml || ""}</span></div>
+    </div>`;
+}
+let routeQuery = "";
+let routeChip = "ALL";
+let routeSortMode = "dep_asc";
+try {
+  const savedRouteSort = sessionStorage.getItem("routeSortMode");
+  if (savedRouteSort === "dep_asc" || savedRouteSort === "default" || savedRouteSort === "dur_asc" || savedRouteSort === "dur_desc" || savedRouteSort === "city_asc" || savedRouteSort === "fid_asc") {
+    routeSortMode = savedRouteSort;
+  }
+} catch (e) {}
+
+function routeNormQ(s) {
+  return String(s == null ? "" : s).toUpperCase().replace(/[\s\-_/.,()·]+/g, "");
+}
+
+function routeCityLabel(rt) {
+  return rt.city + (rt.branch ? " (" + rt.branch + ")" : "");
+}
+
+function routeChipCount(chipKey) {
+  if (chipKey === "ALL") return ROUTE_CARDS.length;
+  return ROUTE_CARDS.filter(c => c.rt.chip === chipKey).length;
+}
+
+/* ---- 노선 탭 [전체운항 / 오늘운항] 토글 — 오늘운항 = 오늘 liveData.flights에 실재하는 편만 ---- */
+let routeDayFilter = "ALL"; // ALL | TODAY
+try {
+  const savedRouteDay = sessionStorage.getItem("routeDayFilter");
+  if (savedRouteDay === "ALL" || savedRouteDay === "TODAY") routeDayFilter = savedRouteDay;
+} catch (e) {}
+function routeCardIsToday(card) {
+  return !!routeDepItemFor(card.rt, card.fid);
+}
+function routeDayCounts() {
+  let today = 0;
+  for (const c of ROUTE_CARDS) { if (routeCardIsToday(c)) today++; }
+  return { all: ROUTE_CARDS.length, today: today };
+}
+function syncRouteDayUI() {
+  const c = routeDayCounts();
+  const elAll = document.getElementById("routeDayCntAll");
+  const elToday = document.getElementById("routeDayCntToday");
+  if (elAll) elAll.textContent = String(c.all);
+  if (elToday) elToday.textContent = String(c.today);
+  document.querySelectorAll("#routeDayChips [data-route-day]").forEach(b => {
+    const on = (b.dataset.routeDay || "ALL") === routeDayFilter;
+    b.classList.toggle("active", on);
+    b.setAttribute("aria-pressed", String(on));
+  });
+}
+
+/* ---- 노선표 편명 ↔ 오늘 liveData 매칭 ---- */
+function routeLiveNum(fid) {
+  const m = normFid(fid).match(/^([A-Z]+)(\d+)$/);
+  return m ? parseInt(m[2], 10) : -1;
+}
+
+function routeMealPillHtml(rt) {
+  for (const f of rt.flights) {
+    const p = getMealLoadPill({ f: f, ap: rt.iata });
+    if (p) return p;
+  }
+  return "";
+}
+/* 편명 카드 1장의 배지(그 편명 자체 기준) */
+function routeMealPillForFlight(rt, fid) {
+  return getMealLoadPill({ f: fid, ap: rt.iata }) || "";
+}
+
+/* ---- 검색 점수 (편명 카드 기준: 편명 관련 일치는 그 편명 카드에만, 도시·공항·항공사는 노선 공통) ---- */
+function routeMatchToken(rt, rawTok, fid) {
+  const tokU = String(rawTok || "").toUpperCase().trim();
+  const tok = routeNormQ(tokU).replace(/^구(?=OZ\d)/, "");
+  if (!tok) return 0;
+  let best = 0;
+  const take = v => { if (v > best) best = v; };
+  const fids = fid ? [normFid(fid)] : rt.flights.map(f => normFid(f));
+  const fidsU = fid ? [String(fid).toUpperCase()] : rt.flights.map(f => String(f).toUpperCase());
+  /* 구 OZ 편명 (도착·출발 카드 old-route와 같은 ROUTES 매핑) — 'OZ102'·'구 OZ102'·숫자 '102' 모두 편명처럼 검색 */
+  const oldFids = (fid ? [oldOzFidFor(fid)] : rt.flights.map(f => oldOzFidFor(f))).filter(Boolean);
+
+  // 1) 편명 전체 (KE901, CZ314, BX103, OZ102 ...)
+  if (fids.includes(tok) || fidsU.includes(tok) || oldFids.includes(tok)) take(220);
+
+  // 2) 숫자만 (901 → KE901, 102 → 구 OZ102) — 구 OZ는 번호가 정확히 같을 때만(짧은 숫자 검색에 남의 옛 번이 섞이지 않게)
+  if (/^\d+$/.test(tok)) {
+    const n = String(parseInt(tok, 10));
+    const nums = (fid ? [fid] : rt.flights).map(f => String(routeLiveNum(f)));
+    if (nums.includes(n)) take(200);
+    else if (nums.some(x => x !== "-1" && (x.indexOf(n) === 0 || x.slice(-n.length) === n))) take(120);
+    for (const of of oldFids) {
+      if (String(routeLiveNum(of)) === n) { take(200); break; }
+    }
+  }
+
+  // 3) 공항코드 (CDG, NRT, LHR ...)
+  if (tok === rt.iata) take(210);
+  else if (tok.length >= 3 && rt.iata.indexOf(tok) === 0) take(90);
+
+  // 4) 도시 / 지점 / 국가 / 별칭
+  const cityN = routeNormQ(rt.city);
+  const branchN = routeNormQ(rt.branch || "");
+  const countryN = routeNormQ(rt.country);
+  const aliases = (rt.alias || []).map(routeNormQ).filter(Boolean);
+  if (cityN === tok) take(190);
+  else if (branchN && branchN === tok) take(185);
+  else if (countryN === tok) take(165);
+  else if (aliases.includes(tok)) take(175);
+  else if (tok.length >= 2 && aliases.some(a => a.indexOf(tok) >= 0 || tok.indexOf(a) >= 0)) take(110);
+
+  // 5) 항공사 (대한항공, 에어부산, 중국남방항공, KE ...)
+  const airN = routeNormQ(rt.airline);
+  const airAliases = (rt.airAlias || []).map(routeNormQ).filter(Boolean);
+  if (airN === tok || airAliases.includes(tok)) take(150);
+  else if (tok.length >= 2 && (airN.indexOf(tok) >= 0 || airAliases.some(a => a.indexOf(tok) >= 0))) take(100);
+
+  // 6) 도시·국가 부분 일치 (예: "상하" → 상하이)
+  if (best < 100 && tok.length >= 2) {
+    if (cityN.indexOf(tok) >= 0 || countryN.indexOf(tok) >= 0 || (branchN && branchN.indexOf(tok) >= 0)) take(80);
+  }
+  // 7) 편명 부분 일치 (구 OZ 편명은 'OZ10'처럼 OZ를 붙여 칠 때만)
+  if (tok.length >= 2) {
+    for (const ff of fidsU) { if (ff.indexOf(tok) >= 0) { take(70); break; } }
+    for (const ff of fids) { if (ff.indexOf(tok) >= 0) { take(70); break; } }
+    if (/^OZ/.test(tok)) { for (const of of oldFids) { if (of.indexOf(tok) >= 0) { take(70); break; } } }
+  }
+  return best;
+}
+
+function searchRouteCards(rawQuery) {
+  const raw = String(rawQuery || "").trim();
+  if (!raw) return ROUTE_CARDS.slice();
+  // '구 OZ102'처럼 띄어 쓴 검색도 한 토큰(구OZ102 → OZ102)으로 붙여 판정
+  const rawToks = raw.split(/\s+/).filter(Boolean);
+  const tokens = [];
+  for (let i = 0; i < rawToks.length; i++) {
+    if (/^구$/i.test(rawToks[i]) && i + 1 < rawToks.length && /^OZ\d+$/i.test(rawToks[i + 1])) { tokens.push("구" + rawToks[i + 1]); i++; }
+    else tokens.push(rawToks[i]);
+  }
+  const scored = [];
+  ROUTE_CARDS.forEach(card => {
+    let total = 0;
+    for (const t of tokens) {
+      let sc = routeMatchToken(card.rt, t, card.fid);
+      if (card.pairFid) sc = Math.max(sc, routeMatchToken(card.rt, t, card.pairFid));
+      if (!sc) { total = 0; break; }
+      total += sc;
+    }
+    if (total > 0) scored.push({ card, score: total, idx: card.idx });
+  });
+  scored.sort((a, b) => (b.score - a.score) || (a.idx - b.idx));
+  return scored.map(x => x.card);
+}
+
+/* KE 주간 편명 운항요일 배지(+ 오늘 미운항) — 매일 / 화·목·토 */
+function routeDayBadgesHtml(wi) {
+  if (!wi) return "";
+  const daysTxt = routeDaysLabel(wi.days);
+  const today = kstTodayDow();
+  const opToday = !!(today && String(wi.days || "").indexOf(today) >= 0);
+  let out = `<span class="route-day-badge" title="${esc("운항요일 · " + daysTxt)}">${esc(daysTxt)}</span>`;
+  if (!opToday) out += `<span class="route-off-badge" title="${esc("오늘(" + today + ")은 운항하지 않는 편")}">오늘 미운항</span>`;
+  return out;
+}
+/* 도시 줄 — KE 주간 편명은 방향(출발 인천 ✈ 도시 / 도착 도시 ✈ 인천)을 함께 표시 */
+function routeCityLineHtml(rt, fid) {
+  const wi = keWeekInfo(fid);
+  if (!wi) {
+    return `<div class="route-cityline">
+      <span class="route-iata-pill">${esc(rt.iata)}</span>
+      <span class="route-city">${esc(routeCityLabel(rt))}</span>
+      <span class="route-country">· ${esc(rt.country)}</span>
+      <span class="route-airline">${esc(rt.airline)} · ${esc(rt.region)}</span>
+    </div>`;
+  }
+  const isArr = wi.dir === "A";
+  const cityTxt = routeCityLabel(rt);
+  const pathHtml = isArr
+    ? `<span class="route-city">${esc(cityTxt)}</span><span class="route-arrow" aria-hidden="true">✈</span><span class="route-origin">인천</span>`
+    : `<span class="route-origin">인천</span><span class="route-arrow" aria-hidden="true">✈</span><span class="route-city">${esc(cityTxt)}</span>`;
+  return `<div class="route-cityline">
+      <span class="route-dir-pill ${isArr ? "arr" : "dep"}">${isArr ? "🛬 도착" : "🛫 출발"}</span>
+      ${pathHtml}
+      <span class="route-iata-pill">${esc(rt.iata)}</span>
+      <span class="route-country">· ${esc(rt.country)}</span>
+      <span class="route-airline">${esc(rt.airline)}</span>
+    </div>`;
+}
+/* ---- 노선 카드 (편명 1개 = 독립 카드 1장) ---- */
+function routeCardHtml(card) {
+  const rt = card.rt;
+  const fid = card.fid;
+  const pill = routeMealPillForFlight(rt, fid);
+  const wi = keWeekInfo(fid);
+  const isArr = !!(wi && wi.dir === "A");
+  const dowInfo = getFlightDowInfo(fid, wi ? wi.dir : (rt.dir || ""));
+  const dayHtml = routeDayBadgesHtml(dowInfo);
+  const pairFid = card.pairFid || "";
+  const pairOldOz = pairFid ? oldOzFidFor(pairFid) : "";
+  let mateHtml = "";
+  if (!isArr && pairFid) {
+    const pInfo = getFlightDowInfo(pairFid, "A");
+    const pTip = ["짝편 도착 " + fmtFid4(pairFid)];
+    if (pairOldOz) pTip.push("구 " + fmtFid4(pairOldOz));
+    if (pInfo && /^\d{4}$/.test(pInfo.t || "")) pTip.push(fmtTime(pInfo.t));
+    if (pInfo && pInfo.days) pTip.push(routeDaysLabel(pInfo.days));
+    mateHtml = `<span class="route-mate-badge" title="${esc(pTip.join(" · "))}">짝편 도착 ${esc(fmtFid4(pairFid))}${pairOldOz ? ` · 구 ${esc(fmtFid4(pairOldOz))}` : ""}</span>`;
+  }
+  /* ⑥ 운항요일 배지(dayHtml)는 날씨(현지 기상) 옆으로 이동(2026-12-30) — 카드 머리에는 짝편·탑재 배지만 */
+  const headBadges = mateHtml + (pill ? `<span class="route-meal">${pill}</span>` : "");
+  return `<article class="route-card${isArr ? " route-card-arr" : ""}" data-route-id="${esc(rt.id)}" data-flight-id="${esc(fid)}">
+    <div class="route-fidhead">
+      <span class="route-fidhead-lbl">${isArr ? "🛬 편명 · 도착시간" : "🛫 편명 · 출발시간"}</span>
+      ${headBadges ? `<span class="route-fidhead-badges">${headBadges}</span>` : ""}
+    </div>
+    <div class="route-card-top">
+      <div class="route-fidpairs">${routeFidPairHtml(rt, fid)}${oldOzTagHtml(fid)}</div>
+      ${routeStatusBadgesHtml(rt, fid)}
+      ${routeGalleyJumpHtml(card)}
+    </div>
+    ${routeCityLineHtml(rt, fid)}
+    ${routeQuickBarHtml(rt, dayHtml)}
+  </article>`;
+}
+
+/* ---- 노선 정렬 (기본 출발시간 빠른순 · 노선표순 · 비행시간 짧은순/긴순 · 도시명 가나다순 · 편명순) ---- */
+/* 카드의 시각(분): 오늘 실시간 편은 변경(e)이 있으면 변경 시각, 없으면 예정(s). 결항·회항은 표시대로 예정 시간.
+   오늘 실시간이 없으면 KE 주간 편명은 주간 예정시각(wi.t), 그 밖의 외항사 미운항(-)은 null → 맨 뒤 */
+function routeCardDepMins(card) {
+  const it = routeDepItemFor(card.rt, card.fid);
+  if (!it) {
+    const wi = getFlightDowInfo(card.fid, card.rt.dir || "");
+    if (wi && /^\d{4}$/.test(wi.t)) return parseInt(wi.t.slice(0, 2), 10) * 60 + parseInt(wi.t.slice(2, 4), 10);
+    return null;
+  }
+  const s = String(it.s || "").trim();
+  const e = String(it.e || "").trim();
+  const r = String(it.r || "");
+  const pick = (!/결항|회항/.test(r) && /^\d{4}$/.test(e) && e !== s) ? e : s;
+  if (!/^\d{4}$/.test(pick)) return null;
+  return parseInt(pick.slice(0, 2), 10) * 60 + parseInt(pick.slice(2, 4), 10);
+}
+function routeFidKey(card) {
+  const fid = String(card.fid || "").trim().toUpperCase();
+  const m = fid.match(/^([A-Z]+)0*(\d+)$/);
+  if (!m) return { pfx: fid, num: Number.MAX_SAFE_INTEGER };
+  return { pfx: m[1], num: parseInt(m[2], 10) };
+}
+function sortRouteCardList(list, mode) {
+  if (!list || list.length < 2) return list;
+  const m = mode || "dep_asc";
+  const rows = list.map((card, i) => ({ card: card, i: i }));
+  if (m === "dep_asc") {
+    rows.forEach(x => { x.k = routeCardDepMins(x.card); });
+    rows.sort((a, b) => {
+      const an = a.k === null ? 1 : 0, bn = b.k === null ? 1 : 0;
+      if (an !== bn) return an - bn;
+      if (an === 0 && a.k !== b.k) return a.k - b.k;
+      return a.i - b.i;
+    });
+  } else if (m === "default") {
+    rows.sort((a, b) => (a.card.idx - b.card.idx) || (a.i - b.i));
+  } else if (m === "dur_asc" || m === "dur_desc") {
+    rows.forEach(x => {
+      const mm = ROUTE_FLIGHT_MINS[String(x.card.rt.iata || "").toUpperCase()];
+      x.k = (typeof mm === "number" && mm > 0) ? mm : null;
+    });
+    const dir = m === "dur_asc" ? 1 : -1;
+    rows.sort((a, b) => {
+      const an = a.k === null ? 1 : 0, bn = b.k === null ? 1 : 0;
+      if (an !== bn) return an - bn;
+      if (an === 0 && a.k !== b.k) return (a.k - b.k) * dir;
+      return a.i - b.i;
+    });
+  } else if (m === "city_asc") {
+    rows.sort((a, b) => {
+      const c = String(a.card.rt.city || "").localeCompare(String(b.card.rt.city || ""), "ko");
+      return c || (a.i - b.i);
+    });
+  } else if (m === "fid_asc") {
+    rows.forEach(x => { x.k = routeFidKey(x.card); });
+    rows.sort((a, b) => {
+      if (a.k.pfx !== b.k.pfx) return a.k.pfx < b.k.pfx ? -1 : 1;
+      if (a.k.num !== b.k.num) return a.k.num - b.k.num;
+      return a.i - b.i;
+    });
+  } else {
+    return list;
+  }
+  return rows.map(x => x.card);
+}
+function syncRouteSortUI() {
+  const sel = document.getElementById("routeSortSelect");
+  if (!sel) return;
+  if (sel.value !== routeSortMode) sel.value = routeSortMode;
+  sel.classList.toggle("active", routeSortMode !== "dep_asc");
+}
+document.getElementById("routeSortSelect")?.addEventListener("change", e => {
+  const val = e.target.value || "dep_asc";
+  routeSortMode = val;
+  try { sessionStorage.setItem("routeSortMode", val); } catch (err) {}
+  syncRouteSortUI();
+  renderRouteTab();
+});
+
+function syncRouteChips() {
+  document.querySelectorAll("#routeChips .route-chip").forEach(b => {
+    b.classList.toggle("active", (b.dataset.routeChip || "ALL") === routeChip);
+  });
+}
+
+function renderRouteTab() {
+  const qEl = document.getElementById("routeQ");
+  const clearEl = document.getElementById("routeClear");
+  const sumEl = document.getElementById("routeSummary");
+  const listEl = document.getElementById("routeList");
+  if (!listEl) return;
+  if (qEl && qEl.value !== routeQuery) qEl.value = routeQuery;
+  if (clearEl) clearEl.classList.toggle("show", routeQuery.length > 0);
+  syncRouteChips();
+  syncRouteSortUI();
+  syncRouteDayUI();
+
+  const raw = routeQuery.trim();
+  const dayOk = c => routeDayFilter !== "TODAY" || routeCardIsToday(c);
+  let list;
+  if (raw) {
+    // 검색 결과도 공통 편명 순위(0 완전 · 1 접두/포함 · 2 그 외 필드)를 먼저 적용하고
+    // 같은 순위 안에서는 선택한 정렬 기준(dep_asc 등)을 그대로 따른다.
+    const matched = searchRouteCards(raw).filter(dayOk);
+    const buckets = [[], [], []];
+    // 도착 짝편 편명(예: KE156·156)으로 검색해도 인천 출발 짝편 카드가 최상단(0순위)에 오도록 pairFid까지 대조
+    // 구 OZ 편명(OZ102·구 OZ101)으로 검색해도 해당 편명 카드가 최상단에 오도록 oldOz 편명도 함께 대조
+    for (const c of matched) {
+      const rankFids = [c.fid];
+      if (c.pairFid) rankFids.push(c.pairFid);
+      const ozOwn = oldOzFidFor(c.fid); if (ozOwn) rankFids.push(ozOwn);
+      const ozPair = c.pairFid ? oldOzFidFor(c.pairFid) : ""; if (ozPair) rankFids.push(ozPair);
+      buckets[flightSearchRank(raw, rankFids)].push(c);
+    }
+    list = buckets.map(b => sortRouteCardList(b, routeSortMode)).reduce((acc, b) => acc.concat(b), []);
+  } else {
+    list = sortRouteCardList(ROUTE_CARDS.filter(c => (routeChip === "ALL" || c.rt.chip === routeChip) && dayOk(c)), routeSortMode);
+  }
+
+  if (sumEl) {
+    if (raw) {
+      sumEl.innerHTML = `<span class="result-count">노선 검색 <strong>${list.length}</strong>편 · “${esc(raw)}”</span><span class="route-summary-hint">EFF ${esc(ROUTE_EFF)}</span>`;
+    } else {
+      const chipTxt = routeChip === "ALL" ? "전체" : ((ROUTE_CHIPS.find(c => c.key === routeChip) || {}).label || routeChip);
+      const dayTxt = routeDayFilter === "TODAY" ? "오늘운항" : "전체운항";
+      sumEl.innerHTML = `<span class="result-count">노선 <strong>${list.length}</strong>편 <span style="color:var(--faint);font-weight:600">· ${esc(dayTxt)} · ${esc(chipTxt)}</span></span><span class="route-summary-hint">인천 출발 KE ${ROUTE_CARDS.filter(c => c.rt.prefix === "KE").length}편 · EFF ${esc(ROUTE_EFF)}</span>`;
+    }
+  }
+
+  if (!list.length) {
+    listEl.innerHTML = `<div class="empty"><strong>일치하는 노선이 없어요</strong>이 노선표(EFF ${esc(ROUTE_EFF)})에 없는 편명·공항·도시예요.<br>예: KE901, 파리, CDG, 일본, 상하이, 에어부산처럼 입력해 보세요.</div>`;
+    return;
+  }
+
+  listEl.innerHTML = list.map(card => routeCardHtml(card)).join("");
+}
+
+function onRouteQueryInput() {
+  const qEl = document.getElementById("routeQ");
+  routeQuery = qEl ? (qEl.value || "") : "";
+  renderRouteTab();
+}
+
+function routeSearchEnter() {
+  const qEl = document.getElementById("routeQ");
+  routeQuery = qEl ? (qEl.value || "") : "";
+  renderRouteTab();
+  if (qEl) { try { qEl.blur(); } catch (e) {} }
+}
+
+(function initRouteTab() {
+  const qEl = document.getElementById("routeQ");
+  const goBtn = document.getElementById("routeGo");
+  const clearEl = document.getElementById("routeClear");
+  const chipsEl = document.getElementById("routeChips");
+  const tabBtn = document.getElementById("tabRoute");
+  if (tabBtn) tabBtn.addEventListener("click", () => switchTab("route"));
+  if (qEl) {
+    qEl.addEventListener("input", onRouteQueryInput);
+    bindSearchEnter(qEl, routeSearchEnter);
+  }
+  if (goBtn) goBtn.addEventListener("click", routeSearchEnter);
+  if (clearEl) {
+    clearEl.addEventListener("click", () => {
+      routeQuery = "";
+      if (qEl) { qEl.value = ""; try { qEl.focus(); } catch (e) {} }
+      renderRouteTab();
+    });
+  }
+  const dayChipsEl = document.getElementById("routeDayChips");
+  if (dayChipsEl) {
+    dayChipsEl.addEventListener("click", e => {
+      const btn = e.target.closest("[data-route-day]");
+      if (!btn) return;
+      routeDayFilter = btn.dataset.routeDay === "TODAY" ? "TODAY" : "ALL";
+      try { sessionStorage.setItem("routeDayFilter", routeDayFilter); } catch (err) {}
+      renderRouteTab();
+    });
+  }
+  syncRouteDayUI();
+  if (chipsEl) {
+    chipsEl.innerHTML = ROUTE_CHIPS.map(c => `<button class="route-chip${c.key === routeChip ? " active" : ""}" type="button" data-route-chip="${esc(c.key)}">${esc(c.label)}<span class="rcnt">${routeChipCount(c.key)}</span></button>`).join("");
+    chipsEl.addEventListener("click", e => {
+      const btn = e.target.closest("[data-route-chip]");
+      if (!btn) return;
+      routeChip = btn.dataset.routeChip || "ALL";
+      routeQuery = "";
+      if (qEl) qEl.value = "";
+      renderRouteTab();
+    });
+  }
+})();
+
+document.getElementById("tabChecklist")?.addEventListener("click", () => switchTab("checklist"));
+document.getElementById("tabCafe")?.addEventListener("click", () => switchTab("cafe"));
+document.getElementById("clSearchInput")?.addEventListener("input", e => {
+  clQuery = e.target.value || "";
+  clShown = CL_PAGE;
+  renderChecklistTab();
+});
+bindSearchEnter(document.getElementById("clSearchInput"), renderChecklistTab);
+document.getElementById("clSearchClear")?.addEventListener("click", () => {
+  const inp = document.getElementById("clSearchInput");
+  clQuery = "";
+  if (inp) { inp.value = ""; inp.focus(); }
+  clShown = CL_PAGE;
+  renderChecklistTab();
+});
+document.getElementById("clMoreBtn")?.addEventListener("click", () => {
+  clShown += CL_PAGE;
+  renderChecklistTab();
+});
+document.querySelectorAll("#clSheetChips .hagi-chip").forEach(btn => {
+  btn.addEventListener("click", () => {
+    clSheet = btn.dataset.clsheet || "ALL";
+    clShown = CL_PAGE;
+    document.querySelectorAll("#clSheetChips .hagi-chip").forEach(b => b.classList.toggle("active", b === btn));
+    renderChecklistTab();
+  });
+});
+
+/* ---- 체크리스트 원본 Excel 표 보기 모달 ---- */
+const CL_RAW_ZOOMS = [0.7, 0.85, 1, 1.2, 1.4, 1.7, 2];
+let clRawIdx = -1;
+let clRawZoomI = 2;
+let clRawLoading = false;
+let clRawWaiters = [];
+
+function clRawEntryMeta(idx) {
+  const d = window.KE_CHECKLIST;
+  return (d && d.entries && d.entries[idx]) || null;
+}
+
+function clRawRangeText(ent) {
+  const rr = (ent && ent.r) || [];
+  if (!rr.length) return "";
+  if (rr.length === 1) return `${rr[0][0]}~${rr[0][1]}행`;
+  return `${rr[0][0]}~${rr[rr.length - 1][1]}행 · ${rr.length}블록`;
+}
+
+function clRawCellInfo(c) {
+  if (c == null) return { t: "", rs: 1, cs: 1, fl: "" };
+  if (typeof c === "string") return { t: c, rs: 1, cs: 1, fl: "" };
+  if (Array.isArray(c)) {
+    if (typeof c[1] === "number") return { t: c[0] || "", rs: c[1] || 1, cs: c[2] || 1, fl: c[3] || "" };
+    return { t: c[0] || "", rs: 1, cs: 1, fl: c[1] || "" };
+  }
+  return { t: String(c), rs: 1, cs: 1, fl: "" };
+}
+
+function clRawTableHtml(idx) {
+  const raw = window.KE_CHECKLIST_RAW;
+  const meta = clRawEntryMeta(idx);
+  if (!raw || !raw.e || !raw.e[idx] || !meta) return "";
+  const ent = raw.e[idx];
+  const rows = ent.g || [];
+  const n = ent.n || 12;
+  const widths = (raw.w && raw.w[meta.s]) || [];
+  const rowNums = [];
+  (ent.r || []).forEach(rg => { for (let r = rg[0]; r <= rg[1]; r++) rowNums.push(r); });
+  const blk = ent.b || [];
+  const RN_EM = 2.4;
+  let totalEm = RN_EM;
+  let cols = `<colgroup><col style="width:${RN_EM}em">`;
+  for (let c = 0; c < n; c++) {
+    const w = Math.max(3.2, Math.round((widths[c] || 8.5) * 0.8 * 10) / 10);
+    totalEm += w;
+    cols += `<col style="width:${w}em">`;
+  }
+  cols += "</colgroup>";
+  const occ = rows.map(() => new Array(n).fill(false));
+  let body = "";
+  for (let ri = 0; ri < rows.length; ri++) {
+    const row = rows[ri] || [];
+    const t0 = clRawCellInfo(row[0]).t.trim();
+    const t3 = clRawCellInfo(row[3]).t.trim();
+    let rtype = "data";
+    if (t0 === "FLT") rtype = "hdr";
+    else if (t3 === "CART") rtype = "zhdr";
+    else if (/^ITEM/i.test(t3)) rtype = "item";
+    else if (/^remark/i.test(t3)) rtype = "rem";
+    let hasText = false;
+    for (let c = 0; c < n; c++) {
+      if (clRawCellInfo(row[c]).t !== "") { hasText = true; break; }
+    }
+    const rn = rowNums[ri] != null ? rowNums[ri] : "";
+    const trCls = "clraw-tr" + (blk.indexOf(ri) > 0 ? " clraw-blkstart" : "") + (!hasText ? " clraw-trsp" : "");
+    let tr = `<tr class="${trCls}"><th class="clraw-rn" scope="row">${rn}</th>`;
+    for (let ci = 0; ci < n; ci++) {
+      if (occ[ri][ci]) continue;
+      const info = clRawCellInfo(row[ci]);
+      const rs = Math.max(1, Math.min(info.rs, rows.length - ri));
+      const cs = Math.max(1, Math.min(info.cs, n - ci));
+      for (let rr = ri; rr < ri + rs; rr++) {
+        for (let cc = ci; cc < ci + cs; cc++) {
+          if (rr !== ri || cc !== ci) occ[rr][cc] = true;
+        }
+      }
+      let cls = "clraw-td";
+      if (ci >= 12) cls += " clraw-note";
+      else if (rtype === "hdr") cls += " clraw-hdr";
+      else if (rtype === "zhdr") cls += " clraw-zhdr";
+      else if (rtype === "item") cls += " clraw-item";
+      else if (rtype === "rem") cls += " clraw-rem";
+      if (rtype !== "hdr" && rtype !== "zhdr") {
+        for (const ch of info.fl) {
+          if (ch === "o" || ch === "y" || ch === "b" || ch === "g") cls += " clraw-fill-" + ch;
+        }
+      }
+      if (info.fl.indexOf("r") >= 0) cls += " clraw-red";
+      if (ci > 1 && ci < 12 && (rtype === "rem" || info.t.length > 18)) cls += " clraw-left";
+      const attrs = (rs > 1 ? ` rowspan="${rs}"` : "") + (cs > 1 ? ` colspan="${cs}"` : "");
+      tr += `<td class="${cls}"${attrs}>${esc(info.t)}</td>`;
+    }
+    tr += "</tr>";
+    body += tr;
+  }
+  return `<table class="clraw-table" style="width:${Math.round(totalEm * 100) / 100}em">${cols}<tbody>${body}</tbody></table>`;
+}
+
+function clRawZoomBtn() {
+  const out = document.getElementById("clRawZoomOut");
+  const inn = document.getElementById("clRawZoomIn");
+  const lab = document.getElementById("clRawZoomVal");
+  const b = document.getElementById("clRawBody");
+  const z = CL_RAW_ZOOMS[clRawZoomI] || 1;
+  if (b) b.style.setProperty("--zs", String(z));
+  if (lab) lab.textContent = Math.round(z * 100) + "%";
+  if (out) out.disabled = clRawZoomI <= 0;
+  if (inn) inn.disabled = clRawZoomI >= CL_RAW_ZOOMS.length - 1;
+}
+
+function clRawStepZoom(delta) {
+  const ni = Math.min(CL_RAW_ZOOMS.length - 1, Math.max(0, clRawZoomI + delta));
+  if (ni === clRawZoomI) return;
+  const b = document.getElementById("clRawBody");
+  const oldZ = CL_RAW_ZOOMS[clRawZoomI];
+  const newZ = CL_RAW_ZOOMS[ni];
+  const ratio = newZ / oldZ;
+  const cx = b ? (b.scrollLeft + b.clientWidth / 2) : 0;
+  const cy = b ? (b.scrollTop + b.clientHeight / 2) : 0;
+  clRawZoomI = ni;
+  clRawZoomBtn();
+  if (b) {
+    b.scrollLeft = Math.max(0, cx * ratio - b.clientWidth / 2);
+    b.scrollTop = Math.max(0, cy * ratio - b.clientHeight / 2);
+  }
+}
+
+function clRawShowError(msg) {
+  const body = document.getElementById("clRawBody");
+  if (body) body.innerHTML = `<div class="clraw-loading">${esc(msg)}</div>`;
+}
+
+function renderClRaw(idx) {
+  const body = document.getElementById("clRawBody");
+  if (!body) return;
+  const html = clRawTableHtml(idx);
+  if (!html) { clRawShowError("원본 표 데이터를 찾지 못했어요."); return; }
+  body.innerHTML = html;
+  body.scrollTop = 0;
+  body.scrollLeft = 0;
+  clRawZoomBtn();
+}
+
+function ensureClRaw(onReady, onError) {
+  if (window.KE_CHECKLIST_RAW) { onReady(); return; }
+  clRawWaiters.push({ ok: onReady, fail: onError });
+  if (clRawLoading) return;
+  clRawLoading = true;
+  const sc = document.createElement("script");
+  sc.src = "checklist_raw.js";
+  sc.async = true;
+  sc.onload = () => {
+    clRawLoading = false;
+    const ws = clRawWaiters.splice(0);
+    if (window.KE_CHECKLIST_RAW) ws.forEach(w => w.ok());
+    else ws.forEach(w => w.fail());
+  };
+  sc.onerror = () => {
+    clRawLoading = false;
+    const ws = clRawWaiters.splice(0);
+    ws.forEach(w => w.fail());
+    try { if (sc.parentNode) sc.parentNode.removeChild(sc); } catch (e) {}
+  };
+  document.head.appendChild(sc);
+}
+
+function openClRaw(idx) {
+  const meta = clRawEntryMeta(idx);
+  const modal = document.getElementById("clRawModal");
+  if (!meta || !modal) return;
+  clRawIdx = idx;
+  const titleEl = document.getElementById("clRawTitle");
+  const badgeEl = document.getElementById("clRawSheetBadge");
+  const rangeEl = document.getElementById("clRawRange");
+  const bodyEl = document.getElementById("clRawBody");
+  const sheetLabel = CL_SHEET_LABEL[meta.s] || meta.s || "";
+  const sheetSrc = CL_SHEET_SRC[meta.s] || sheetLabel;
+  if (titleEl) titleEl.textContent = String(meta.flt || "").replace(/\s+/g, " ").trim();
+  if (badgeEl) badgeEl.textContent = sheetSrc;
+  if (rangeEl) rangeEl.textContent = "";
+  if (bodyEl) bodyEl.innerHTML = '<div class="clraw-loading">원본 표 불러오는 중…</div>';
+  modal.classList.add("open");
+  modal.setAttribute("aria-hidden", "false");
+  document.body.classList.add("clraw-lock");
+  updateScrollNav();
+  pushModalHistory("clRawModal");
+  clRawZoomBtn();
+  ensureClRaw(
+    () => {
+      if (clRawIdx !== idx) return;
+      const ent = window.KE_CHECKLIST_RAW && window.KE_CHECKLIST_RAW.e && window.KE_CHECKLIST_RAW.e[idx];
+      if (rangeEl && ent) rangeEl.textContent = clRawRangeText(ent);
+      renderClRaw(idx);
+    },
+    () => {
+      if (clRawIdx !== idx) return;
+      clRawShowError("원본 표를 불러오지 못했어요. 잠시 후 다시 눌러 주세요.");
+    }
+  );
+}
+
+function closeClRaw(fromPopstate) {
+  const modal = document.getElementById("clRawModal");
+  if (!modal || !modal.classList.contains("open")) return;
+  modal.classList.remove("open");
+  modal.setAttribute("aria-hidden", "true");
+  document.body.classList.remove("clraw-lock");
+  updateScrollNav();
+  clRawIdx = -1;
+  if (fromPopstate !== true) backModalHistory("clRawModal");
+}
+
+document.getElementById("clList")?.addEventListener("click", ev => {
+  const btn = ev.target && ev.target.closest ? ev.target.closest("[data-clraw]") : null;
+  if (!btn) return;
+  const idx = parseInt(btn.getAttribute("data-clraw"), 10);
+  if (!isNaN(idx)) openClRaw(idx);
+});
+document.getElementById("clRawClose")?.addEventListener("click", () => closeClRaw(false));
+document.getElementById("clRawBottomBack")?.addEventListener("click", () => closeClRaw(false));
+document.getElementById("clRawTopBack")?.addEventListener("click", () => closeClRaw(false));
+document.getElementById("clRawModal")?.addEventListener("click", ev => {
+  if (ev.target === ev.currentTarget) closeClRaw(false);
+});
+document.getElementById("clRawZoomOut")?.addEventListener("click", () => clRawStepZoom(-1));
+document.getElementById("clRawZoomIn")?.addEventListener("click", () => clRawStepZoom(1));
+document.addEventListener("keydown", ev => { if (ev.key === "Escape") closeClRaw(false); });
+
+/* ================= 갤리 원본 도면 모달 ================= */
+let gvCode = "";
+let gvPages = [];
+let gvIdx = 0;
+let gvStep = 0;
+let gvFitW = 0;
+const GV_STEPS = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8];
+
+function galleyOrigPages(code) {
+  return (typeof GALLEY_ORIG !== "undefined" && GALLEY_ORIG && GALLEY_ORIG[code]) || [];
+}
+
+function galleyOrigTitle(code) {
+  const list = typeof GALLEY_DATA !== "undefined" ? GALLEY_DATA : [];
+  const g = list.find(x => x.code === code);
+  return g ? `${g.code} · ${g.name}` : String(code);
+}
+
+function gvComputeFit() {
+  const body = document.getElementById("gvBody");
+  const img = document.getElementById("gvImg");
+  if (!body || !img) return;
+  const nw = img.naturalWidth || 1440;
+  const nh = img.naturalHeight || 1018;
+  const cw = Math.max(120, (body.clientWidth || 0) - 16);
+  const ch = Math.max(120, (body.clientHeight || 0) - 16);
+  gvFitW = Math.max(1, Math.round(nw * Math.min(cw / nw, ch / nh)));
+}
+
+function gvApplyZoom(keepCenter) {
+  const body = document.getElementById("gvBody");
+  const img = document.getElementById("gvImg");
+  if (!body || !img) return;
+  const cw = body.clientWidth || 0;
+  const ch = body.clientHeight || 0;
+  const prevSW = body.scrollWidth || 0;
+  const prevSH = body.scrollHeight || 0;
+  const rx = prevSW ? (body.scrollLeft + cw / 2) / prevSW : 0.5;
+  const ry = prevSH ? (body.scrollTop + ch / 2) / prevSH : 0.5;
+  img.style.width = Math.max(1, Math.round(gvFitW * GV_STEPS[gvStep])) + "px";
+  const zv = document.getElementById("gvZoomReset");
+  if (zv) zv.textContent = Math.round(GV_STEPS[gvStep] * 100) + "%";
+  const outBtn = document.getElementById("gvZoomOut");
+  const inBtn = document.getElementById("gvZoomIn");
+  if (outBtn) outBtn.disabled = gvStep <= 0;
+  if (inBtn) inBtn.disabled = gvStep >= GV_STEPS.length - 1;
+  const nsw = body.scrollWidth || 0;
+  const nsh = body.scrollHeight || 0;
+  if (keepCenter) {
+    body.scrollLeft = Math.max(0, Math.round(rx * nsw - cw / 2));
+    body.scrollTop = Math.max(0, Math.round(ry * nsh - ch / 2));
+  } else {
+    body.scrollLeft = Math.max(0, Math.round((nsw - cw) / 2));
+    body.scrollTop = Math.max(0, Math.round((nsh - ch) / 2));
+  }
+}
+
+function gvSyncPager() {
+  const pager = document.getElementById("gvPager");
+  const cnt = document.getElementById("gvCount");
+  if (pager) pager.style.display = gvPages.length > 1 ? "" : "none";
+  if (cnt) cnt.textContent = gvPages.length ? `${gvIdx + 1} / ${gvPages.length}` : "";
+}
+
+function gvShowPage(i) {
+  if (!gvPages.length) return;
+  gvIdx = ((i % gvPages.length) + gvPages.length) % gvPages.length;
+  const pg = gvPages[gvIdx];
+  gvStep = 0;
+  const img = document.getElementById("gvImg");
+  const load = document.getElementById("gvLoad");
+  const label = document.getElementById("gvLabel");
+  if (label) label.textContent = pg.label || "";
+  gvSyncPager();
+  if (load) { load.style.display = ""; load.textContent = "원본 도면 불러오는 중…"; }
+  if (img) {
+    img.style.visibility = "hidden";
+    img.alt = `${galleyOrigTitle(gvCode)} ${pg.label || ""} 원본 도면`;
+    img.setAttribute("data-file", pg.file);
+    img.src = "galley_orig/" + pg.file;
+  }
+  const zv = document.getElementById("gvZoomReset");
+  if (zv) zv.textContent = "100%";
+  const outBtn = document.getElementById("gvZoomOut");
+  const inBtn = document.getElementById("gvZoomIn");
+  if (outBtn) outBtn.disabled = true;
+  if (inBtn) inBtn.disabled = false;
+}
+
+function gvOnImgLoad() {
+  const img = document.getElementById("gvImg");
+  const load = document.getElementById("gvLoad");
+  if (!img || !gvPages.length) return;
+  const cur = gvPages[gvIdx];
+  if (!cur || img.getAttribute("data-file") !== cur.file) return;
+  if (load) load.style.display = "none";
+  img.style.visibility = "visible";
+  gvComputeFit();
+  gvStep = 0;
+  gvApplyZoom(false);
+}
+
+function gvOnImgError() {
+  const img = document.getElementById("gvImg");
+  const load = document.getElementById("gvLoad");
+  if (!img || !gvPages.length) return;
+  const cur = gvPages[gvIdx];
+  if (!cur || img.getAttribute("data-file") !== cur.file) return;
+  if (load) { load.style.display = ""; load.textContent = "원본 도면을 불러오지 못했어요. 잠시 후 다시 눌러 주세요."; }
+}
+
+function gvStepZoom(dir) {
+  gvStep = Math.max(0, Math.min(GV_STEPS.length - 1, gvStep + dir));
+  gvApplyZoom(true);
+}
+
+function openGalleyOrig(code) {
+  const pages = galleyOrigPages(code);
+  const modal = document.getElementById("galOrigModal");
+  if (!pages.length || !modal) return;
+  gvCode = code;
+  gvPages = pages;
+  const title = document.getElementById("gvTitle");
+  if (title) title.textContent = galleyOrigTitle(code);
+  modal.classList.add("open");
+  modal.setAttribute("aria-hidden", "false");
+  document.body.classList.add("gv-lock");
+  updateScrollNav();
+  pushModalHistory("galOrigModal");
+  gvShowPage(0);
+}
+
+function closeGalleyOrig(fromPopstate) {
+  const modal = document.getElementById("galOrigModal");
+  if (!modal || !modal.classList.contains("open")) return;
+  modal.classList.remove("open");
+  modal.setAttribute("aria-hidden", "true");
+  document.body.classList.remove("gv-lock");
+  updateScrollNav();
+  gvCode = "";
+  gvPages = [];
+  gvIdx = 0;
+  gvStep = 0;
+  if (fromPopstate !== true) backModalHistory("galOrigModal");
+}
+
+document.getElementById("gvClose")?.addEventListener("click", () => closeGalleyOrig(false));
+document.getElementById("gvBottomBack")?.addEventListener("click", () => closeGalleyOrig(false));
+document.getElementById("gvTopBack")?.addEventListener("click", () => closeGalleyOrig(false));
+document.getElementById("galOrigModal")?.addEventListener("click", ev => { if (ev.target === ev.currentTarget) closeGalleyOrig(false); });
+document.getElementById("gvZoomOut")?.addEventListener("click", () => gvStepZoom(-1));
+document.getElementById("gvZoomIn")?.addEventListener("click", () => gvStepZoom(1));
+document.getElementById("gvZoomReset")?.addEventListener("click", () => { gvStep = 0; gvApplyZoom(true); });
+document.getElementById("gvPrev")?.addEventListener("click", () => gvShowPage(gvIdx - 1));
+document.getElementById("gvNext")?.addEventListener("click", () => gvShowPage(gvIdx + 1));
+document.getElementById("gvImg")?.addEventListener("load", gvOnImgLoad);
+document.getElementById("gvImg")?.addEventListener("error", gvOnImgError);
+document.addEventListener("keydown", ev => { if (ev.key === "Escape") closeGalleyOrig(false); });
+window.addEventListener("resize", () => {
+  const modal = document.getElementById("galOrigModal");
+  if (!modal || !modal.classList.contains("open") || !gvPages.length) return;
+  gvComputeFit();
+  gvApplyZoom(false);
+});
+
+/* ================= 탭 점프 뒤로가기(history) 헬퍼 =================
+   · 카드의 📐 도면/📐 기종 점프, 편명 점프, #regModal의 📐 기종·갤리에서 보기처럼
+     다른 화면으로 건너뛴 경우 history에 상태를 하나 쌓아 두어, 안드로이드 뒤로가기(popstate)로
+     앱이 꺼지지 않고 보던 탭·스크롤 위치로 돌아오게 한다.
+   · 점프로 들어온 화면에는 하단 고정 48px '← 보던 화면으로' 버튼을 보여 준다.
+   · 탭을 직접 누르면 점프 복귀 상태를 깔끔히 해제하고 쌓아 둔 히스토리도 한 칸 되돌린다. */
+const KE_JUMP_STORE_KEY = "ke_tab_jump_stack";
+let tabJumpStack = [];
+let tabJumpPendingBack = 0;
+let tabJumpBusy = false;
+
+function keLoadJumpStack() {
+  try {
+    const raw = sessionStorage.getItem(KE_JUMP_STORE_KEY);
+    const arr = raw ? JSON.parse(raw) : [];
+    tabJumpStack = Array.isArray(arr) ? arr.filter(o => o && typeof o === "object" && o.prevTab) : [];
+  } catch (e) { tabJumpStack = []; }
+}
+function keSaveJumpStack() {
+  try {
+    if (tabJumpStack.length) sessionStorage.setItem(KE_JUMP_STORE_KEY, JSON.stringify(tabJumpStack));
+    else sessionStorage.removeItem(KE_JUMP_STORE_KEY);
+  } catch (e) {}
+}
+function keCurrentScrollY() {
+  try { return Math.max(0, Math.round(window.scrollY || window.pageYOffset || 0)); } catch (e) { return 0; }
+}
+function keScrollPageTo(y) {
+  const top = Math.max(0, Math.round(Number(y) || 0));
+  try { window.scrollTo(0, top); } catch (e) {}
+}
+function keBeginTabJump(targetTab, opts) {
+  opts = opts || {};
+  const snap = {
+    prevTab: activeTab,
+    prevScrollY: keCurrentScrollY(),
+    q: (elQ && typeof elQ.value === "string") ? elQ.value : "",
+    selectedKind: selectedKind,
+    selectedRegion: selectedRegion,
+    arrOnly1h: !!arrOnly1h,
+    delayedOnly: !!delayedOnly,
+    targetTab: targetTab,
+    ts: Date.now()
+  };
+  if (opts.replace) {
+    try { window.history.replaceState({ keJumpBack: true, targetTab: targetTab }, ""); } catch (e) {}
+  } else {
+    try { window.history.pushState({ keJumpBack: true, targetTab: targetTab }, ""); } catch (e) {}
+  }
+  tabJumpStack.push(snap);
+  keSaveJumpStack();
+  return snap;
+}
+function updateJumpBackBar() {
+  const bar = document.getElementById("jumpBackBar");
+  if (!bar) return;
+  const top = tabJumpStack.length ? tabJumpStack[tabJumpStack.length - 1] : null;
+  const show = !!(top && top.targetTab === activeTab);
+  bar.style.display = show ? "" : "none";
+  try { bar.setAttribute("aria-hidden", show ? "false" : "true"); } catch (e) {}
+  try { if (document.body && document.body.classList) document.body.classList.toggle("jump-bar-show", show); } catch (e2) {}
+  updateJumpTopBackBar(show, top);
+}
+function keTabLabel(tab) {
+  const labels = { arr: "도착", dep: "출발", cafe: "식당", hagi: "하기", move: "이동·위치", route: "노선", watch: "알림·별", fav: "알림·별", checklist: "체크", ac: "기종·갤리" };
+  return labels[tab] || "이전 화면";
+}
+function updateJumpTopBackBar(show, top) {
+  const topBar = document.getElementById("jumpBackTopBar");
+  if (topBar) {
+    topBar.style.display = show ? "" : "none";
+    try { topBar.setAttribute("aria-hidden", show ? "false" : "true"); } catch (e1) {}
+  }
+  if (show && top) {
+    const backLabel = keTabLabel(top.prevTab);
+    const tabNameEl = document.getElementById("jumpBackTopTabName");
+    if (tabNameEl) tabNameEl.textContent = backLabel;
+    const topBtn = document.getElementById("jumpBackTopBtn");
+    if (topBtn) { try { topBtn.setAttribute("aria-label", "← 보던 화면으로 · " + backLabel); } catch (e3) {} }
+  }
+  try { if (document.body && document.body.classList) document.body.classList.toggle("jump-topbar-show", show); } catch (e4) {}
+}
+function keRestoreJumpState(snap) {
+  if (!snap) return;
+  if (elQ && typeof snap.q === "string") elQ.value = snap.q;
+  if (typeof snap.selectedKind === "string") selectedKind = snap.selectedKind;
+  if (typeof snap.selectedRegion === "string") selectedRegion = snap.selectedRegion;
+  arrOnly1h = !!snap.arrOnly1h;
+  delayedOnly = !!snap.delayedOnly;
+  try { syncFilterUI(); } catch (e) {}
+  try { syncArr1hUI(); } catch (e1) {}
+  try { syncSortUI(); } catch (e2) {}
+  try { updateClear(); } catch (e3) {}
+  tabJumpBusy = true;
+  try { switchTab(snap.prevTab || "arr"); } finally { tabJumpBusy = false; }
+  keScrollPageTo(snap.prevScrollY || 0);
+  updateJumpBackBar();
+}
+function keRestoreLatestTabJump() {
+  if (!tabJumpStack.length) return false;
+  const snap = tabJumpStack.pop();
+  keSaveJumpStack();
+  keRestoreJumpState(snap);
+  return true;
+}
+function keClearTabJumpHistory() {
+  if (!tabJumpStack.length) { updateJumpBackBar(); return; }
+  tabJumpStack = [];
+  keSaveJumpStack();
+  updateJumpBackBar();
+  let st = null;
+  try { st = window.history.state; } catch (e) { st = null; }
+  if (st && st.keJumpBack) { // 점프 엔트리에 머물러 있으면 한 칸 되돌려 빈 스텝을 남기지 않는다
+    tabJumpPendingBack++;
+    try { window.history.back(); } catch (e2) { tabJumpPendingBack = Math.max(0, tabJumpPendingBack - 1); }
+  }
+}
+function keClickJumpBack() {
+  if (!tabJumpStack.length) { updateJumpBackBar(); return; }
+  let st = null;
+  try { st = window.history.state; } catch (e) { st = null; }
+  if (st && st.keJumpBack) { try { window.history.back(); return; } catch (e2) {} }
+  keRestoreLatestTabJump(); // 히스토리 상태가 없으면(리로드 등) 직접 복원
+}
+
+/* ================= 모달 뒤로가기(history) 헬퍼 ================= */
+/* 전체화면 모달(팝업)이 열려 있는 동안 history에 상태를 하나 쌓아 둔다.
+   · 안드로이드 뒤로가기(popstate): 열려 있는 모달만 닫는다(앱 화면은 그대로).
+   · 닫기 ✕·배경 클릭·Escape로 직접 닫을 때: 쌓아 둔 히스토리 엔트리를 history.back()으로 되돌려
+     다음 뒤로가기가 빈 스텝을 밟지 않게 한다. */
+const MODAL_IDS = ["clRawModal", "galOrigModal", "chgModal", "issueModal", "regModal"];
+const modalHistoryStack = [];
+let modalHistoryPendingBack = 0;
+
+function modalIsOpen(id) {
+  const el = document.getElementById(id);
+  return !!(el && el.classList.contains("open"));
+}
+
+function pushModalHistory(id) {
+  if (!id) return;
+  const top = modalHistoryStack[modalHistoryStack.length - 1];
+  if (top === id && modalIsOpen(id)) return; // 같은 모달이 이미 스택 맨 위 — 중복 push 금지
+  try {
+    window.history.pushState({ pickleModal: id }, "");
+    modalHistoryStack.push(id);
+  } catch (_) {}
+}
+
+function backModalHistory(id) {
+  const at = modalHistoryStack.lastIndexOf(id);
+  if (at < 0) return;
+  modalHistoryStack.splice(at, 1);
+  modalHistoryPendingBack++;
+  try {
+    window.history.back();
+  } catch (_) {
+    modalHistoryPendingBack = Math.max(0, modalHistoryPendingBack - 1);
+  }
+}
+
+window.addEventListener("popstate", () => {
+  if (modalHistoryPendingBack > 0) { // 직접 닫기로 인한 history.back()의 popstate
+    modalHistoryPendingBack--;
+    return;
+  }
+  if (tabJumpPendingBack > 0) { // 탭 직접 이동으로 점프 복귀 상태를 정리한 history.back()의 popstate
+    tabJumpPendingBack--;
+    return;
+  }
+  // 열려 있는 모달 중 가장 최근에 쌓인 것 하나만 닫는다(fromPopstate = true → history.back() 재호출 방지)
+  let openId = null;
+  for (let i = modalHistoryStack.length - 1; i >= 0; i--) {
+    if (modalIsOpen(modalHistoryStack[i])) { openId = modalHistoryStack[i]; break; }
+  }
+  if (!openId) {
+    for (let i = MODAL_IDS.length - 1; i >= 0; i--) {
+      if (modalIsOpen(MODAL_IDS[i])) { openId = MODAL_IDS[i]; break; }
+    }
+  }
+  if (openId) {
+    const at = modalHistoryStack.lastIndexOf(openId);
+    if (at >= 0) modalHistoryStack.splice(at, 1);
+    if (openId === "clRawModal") closeClRaw(true);
+    else if (openId === "galOrigModal") closeGalleyOrig(true);
+    else if (openId === "chgModal") closeChgModal(true);
+    else if (openId === "issueModal") closeIssueModal(true);
+    else if (openId === "regModal") closeRegModal(true);
+    return;
+  }
+  // 모달이 닫혀 있으면 탭 점프(도면·기종·편명) 복귀 — 앱이 꺼지지 않고 보던 탭·스크롤로 돌아간다
+  if (tabJumpStack.length) keRestoreLatestTabJump();
+});
+/* 점프 복귀 바 버튼 · 저장된 점프 스택 로드(자동 갱신 리로드 뒤에도 복귀 유지) */
+document.getElementById("jumpBackBtn")?.addEventListener("click", () => keClickJumpBack());
+document.getElementById("jumpBackTopBtn")?.addEventListener("click", () => keClickJumpBack());
+keLoadJumpStack();
+if (tabJumpStack.length) {
+  const topJump = tabJumpStack[tabJumpStack.length - 1];
+  if (!topJump || topJump.targetTab !== activeTab) { tabJumpStack = []; keSaveJumpStack(); }
+}
+updateJumpBackBar();
+(function(){
+  const body = document.getElementById("gvBody");
+  if (!body) return;
+  let drag = null;
+  body.addEventListener("pointerdown", ev => {
+    if (ev.pointerType && ev.pointerType !== "mouse") return;
+    if (ev.button !== undefined && ev.button !== 0) return;
+    drag = { x: ev.clientX || 0, y: ev.clientY || 0, l: body.scrollLeft || 0, t: body.scrollTop || 0 };
+    body.classList.add("dragging");
+    if (ev.preventDefault) ev.preventDefault();
+  });
+  body.addEventListener("pointermove", ev => {
+    if (!drag) return;
+    body.scrollLeft = drag.l - ((ev.clientX || 0) - drag.x);
+    body.scrollTop = drag.t - ((ev.clientY || 0) - drag.y);
+  });
+  const endDrag = () => { drag = null; body.classList.remove("dragging"); };
+  body.addEventListener("pointerup", endDrag);
+  body.addEventListener("pointercancel", endDrag);
+  body.addEventListener("pointerleave", endDrag);
+})();
+
+
+/* 식단 기준 날짜(YYYY-MM-DD, KST) — 매일 02:00 식당 자동 갱신이 새 메뉴와 함께 이 두 값을 갱신한다. */
+const cafeData = { today: "2026-12-30", tomorrow: "2026-12-31" };
+(function(){
+  // 블록 순서: 0 = #cafeDayToday(cafeData.today), 1 = #cafeDayTomorrow(cafeData.tomorrow)
+  // '오늘'은 위치(idx 0)가 아니라 실제 KST 날짜로 고른다 — 새벽 갱신 전이라 날짜가 밀려도 오늘 메뉴가 기본.
+  let cafeIdx = 0;
+  let cafeDayStamp = ""; // 마지막으로 기준 날짜를 맞춘 KST YYYY-MM-DD (자정 경과 감지)
+  const CAFE_WEEKDAY = ["일", "월", "화", "수", "목", "금", "토"];
+  function cafeIsoOf(idx) { return idx === 1 ? cafeData.tomorrow : cafeData.today; }
+  function cafeKstTodayMs() {
+    // 실행 기기 시간대와 무관하게 KST(UTC+9) 기준 오늘 날짜를 계산
+    const t = new Date(Date.now() + 9 * 3600 * 1000);
+    return Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate());
+  }
+  function cafeKstTodayIso() {
+    const t = new Date(Date.now() + 9 * 3600 * 1000);
+    const p2 = n => String(n).padStart(2, "0");
+    return `${t.getUTCFullYear()}-${p2(t.getUTCMonth() + 1)}-${p2(t.getUTCDate())}`;
+  }
+  function cafeDayInfo(iso) {
+    const m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) return null;
+    const ms = Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    const dt = new Date(ms);
+    return { ms: ms, md: `${Number(m[2])}월 ${Number(m[3])}일`, text: `${Number(m[2])}월 ${Number(m[3])}일(${CAFE_WEEKDAY[dt.getUTCDay()]})` };
+  }
+  function cafeRelWord(iso) {
+    const info = cafeDayInfo(iso);
+    if (!info) return "";
+    const diff = Math.round((info.ms - cafeKstTodayMs()) / 86400000);
+    if (diff === 0) return "오늘";
+    if (diff === 1) return "내일";
+    if (diff === -1) return "어제";
+    return "";
+  }
+  /* 오늘(KST) 날짜의 블록을 고른다.
+     · 오늘 날짜가 cafeData에 있으면(어느 칸이든) 그 블록을 무조건 선택.
+     · 오늘 날짜가 아직 없으면(새벽 갱신 전 등) 가장 가까운 미래 날짜, 미래도 없으면 가장 최신 날짜로 안전 fallback. */
+  function cafeResolveTodayIdx() {
+    const todayMs = cafeKstTodayMs();
+    const cands = [0, 1].map(idx => {
+      const info = cafeDayInfo(cafeIsoOf(idx));
+      return info ? { idx: idx, ms: info.ms } : null;
+    }).filter(Boolean);
+    const exact = cands.find(c => c.ms === todayMs);
+    if (exact) return exact.idx;
+    const future = cands.filter(c => c.ms > todayMs).sort((a, b) => a.ms - b.ms);
+    if (future.length) return future[0].idx;
+    const past = cands.filter(c => c.ms < todayMs).sort((a, b) => b.ms - a.ms);
+    if (past.length) return past[0].idx;
+    return 0;
+  }
+  /* 날짜가 바뀌면(자정 경과) 오늘 기준으로 초기화. force=true는 새 세션(페이지 로드)용. */
+  function cafeSyncToToday(force) {
+    const cur = cafeKstTodayIso();
+    if (force || cur !== cafeDayStamp) {
+      cafeDayStamp = cur;
+      cafeIdx = cafeResolveTodayIdx();
+      return true;
+    }
+    return false;
+  }
+  function cafeHasToday() {
+    const todayMs = cafeKstTodayMs();
+    return [0, 1].some(idx => { const info = cafeDayInfo(cafeIsoOf(idx)); return !!(info && info.ms === todayMs); });
+  }
+  function cafeTitleText(idx) {
+    const info = cafeDayInfo(cafeIsoOf(idx));
+    if (!info) return idx === 0 ? "오늘" : "내일";
+    const rel = cafeRelWord(cafeIsoOf(idx));
+    if (rel === "오늘") return `오늘 · ${info.text}`;    // 실제 오늘 날짜
+    if (rel === "내일") return `내일 · ${info.text}`;    // 실제 내일 날짜
+    if (rel) return `${rel} 식단 · ${info.text}`;        // 02:00 갱신 전 등 날짜가 어긋날 때 정직하게 표기
+    return `${info.text} 식단`;
+  }
+  function cafeSubText(idx) {
+    const iso = cafeIsoOf(idx);
+    const other = idx === 0 ? 1 : 0;
+    const oIso = cafeIsoOf(other);
+    const oInfo = cafeDayInfo(oIso);
+    const oRel = cafeRelWord(oIso);
+    const oName = oRel ? `${oRel}(${oInfo ? oInfo.md : oIso})` : (oInfo ? oInfo.text : "다른 날짜");
+    const otherHint = `${other > idx ? "오른쪽 ▶" : "왼쪽 ◀"} 누르면 ${oName} 식단`;
+    if (!cafeHasToday()) {
+      // 오늘 날짜가 cafeData에 아직 없음(새벽 갱신 전 등) → fallback 중임을 날짜와 함께 안내
+      const tInfo = cafeDayInfo(cafeKstTodayIso());
+      return `오늘(${tInfo ? tInfo.md : cafeKstTodayIso()}) 식단은 아직 없어요 · ${otherHint}`;
+    }
+    return otherHint;
+  }
+  function cafeCardDateText(idx) {
+    const iso = cafeIsoOf(idx);
+    const info = cafeDayInfo(iso);
+    if (!info) return "";
+    const rel = cafeRelWord(iso);
+    return rel ? `${rel} · ${info.md}` : info.md;
+  }
+  function applyCafeCardDates() {
+    const tEl = document.getElementById("cafeDayToday");
+    const mEl = document.getElementById("cafeDayTomorrow");
+    if (tEl) tEl.querySelectorAll(".live-time").forEach(el => { el.textContent = cafeCardDateText(0); });
+    if (mEl) mEl.querySelectorAll(".live-time").forEach(el => { el.textContent = cafeCardDateText(1); });
+  }
+  function renderCafeDay() {
+    const tEl = document.getElementById("cafeDayToday");
+    const mEl = document.getElementById("cafeDayTomorrow");
+    const titleEl = document.getElementById("cafeDayTitle");
+    const prevBtn = document.getElementById("cafePrevBtn");
+    const nextBtn = document.getElementById("cafeNextBtn");
+    if (!tEl || !mEl || !titleEl) return;
+    tEl.style.display = cafeIdx === 0 ? "" : "none";
+    mEl.style.display = cafeIdx === 1 ? "" : "none";
+    const titleTxt = cafeTitleText(cafeIdx);
+    const isToday = cafeRelWord(cafeIsoOf(cafeIdx)) === "오늘";
+    const titleColor = isToday ? "#F8FAFC" : "#FDE68A";
+    titleEl.innerHTML = `<div style="font-size:14.5px;font-weight:900;color:${titleColor}">${titleTxt}</div><div style="font-size:11px;color:#94A3B8">${cafeSubText(cafeIdx)}</div>`;
+    applyCafeCardDates();
+    if (prevBtn) prevBtn.style.opacity = cafeIdx === 0 ? "0.35" : "1";
+    if (nextBtn) nextBtn.style.opacity = cafeIdx === 1 ? "0.35" : "1";
+  }
+  /* 식당 탭이 열릴 때: 날짜가 바뀌었으면(자정 경과) 오늘 기준으로 초기화 후 다시 그림.
+     같은 세션에서 사용자가 ◀/▶로 고른 다른 날짜는 날짜가 바뀌기 전까지 유지한다. */
+  function cafeOnTabOpen() {
+    cafeSyncToToday(false);
+    renderCafeDay();
+  }
+  document.getElementById("cafePrevBtn")?.addEventListener("click", () => { if (cafeIdx > 0) { cafeIdx = 0; renderCafeDay(); } });
+  document.getElementById("cafeNextBtn")?.addEventListener("click", () => { if (cafeIdx < 1) { cafeIdx = 1; renderCafeDay(); } });
+  window.__cafeOnTabOpen = cafeOnTabOpen;
+  // 자정 경과 감지: 30초마다 + 앱으로 돌아올 때(visibilitychange) 날짜가 바뀌었으면 오늘 기준으로 되돌린다.
+  function cafeCheckDayRollover() {
+    if (cafeSyncToToday(false)) renderCafeDay();
+  }
+  setInterval(cafeCheckDayRollover, 30000);
+  if (typeof document !== "undefined" && document.addEventListener) {
+    document.addEventListener("visibilitychange", () => {
+      if (!document.visibilityState || document.visibilityState === "visible") cafeCheckDayRollover();
+    });
+  }
+  cafeSyncToToday(true); // 새 세션(페이지 로드) → 오늘(KST) 날짜 기본 선택
+  renderCafeDay();
+})();
+(function(){
+  const el = document.getElementById("liveClockBox");
+  if (!el) return;
+  const DAYS = ["일", "월", "화", "수", "목", "금", "토"];
+  function tick() {
+    const now = new Date();
+    const parts = new Intl.DateTimeFormat("ko-KR", {
+      timeZone: "Asia/Seoul",
+      year: "numeric",
+      month: "numeric",
+      day: "numeric",
+      weekday: "short",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hour12: false,
+    }).formatToParts(now);
+    const m = {};
+    for (const p of parts) m[p.type] = p.value;
+    const h = m.hour === "24" ? "00" : m.hour;
+    const w = (m.weekday || "").replace(/[^일월화수목금토]/g, "");
+    el.textContent = `${m.year}년 ${m.month}월 ${m.day}일 (${w}) ${h}:${m.minute}:${m.second}`;
+    if (m.second === "00") { try { syncDepUrgentClasses(); } catch (e2) {} }
+  }
+  tick();
+  setInterval(tick, 1000);
+})();
+
+// ==== ARR-LIVE-BLOCK-START ====
+// 1분 실시간 도착 상태 — 화면이 보일 때만 60초마다 GET api/arr-live(서버 캐시 55초)를
+// 조용히 불러, 메모리 안의 liveData.flights[fid](도착편 d==="A")의
+// r(상태) · e(예상시각) · g(탑승구) · c(수취대) · x(출구)만 in-place 패치한다.
+// localStorage 에는 쓰지 않고, 값이 실제로 바뀐 편이 있을 때만 화면을 다시 그린다.
+const ARR_LIVE_POLL_MS = 60000;
+const ARR_LIVE_MIN_GAP_MS = 55000;
+const ARR_LIVE_FIELDS = ["r", "e", "g", "c", "x"];
+let arrLiveLastTry = 0;
+let arrLiveBusy = false;
+let arrLiveStopped = false;
+let arrLiveIntervalId = null;
+let arrLiveTimeoutId = null;
+
+function stopArrLivePolling() {
+  arrLiveStopped = true;
+  if (arrLiveIntervalId != null) { clearInterval(arrLiveIntervalId); arrLiveIntervalId = null; }
+  if (arrLiveTimeoutId != null) { clearTimeout(arrLiveTimeoutId); arrLiveTimeoutId = null; }
+}
+
+function arrLiveStampNow(hhmmss) {
+  const el = document.getElementById("arrLiveStamp");
+  if (!el) return;
+  let t = String(hhmmss || "").trim();
+  if (!/^\d{2}:\d{2}:\d{2}$/.test(t)) {
+    const kst = new Date(Date.now() + 9 * 3600 * 1000);
+    const p2 = n => String(n).padStart(2, "0");
+    t = `${p2(kst.getUTCHours())}:${p2(kst.getUTCMinutes())}:${p2(kst.getUTCSeconds())}`;
+  }
+  el.textContent = `1분 실시간 ${t}`;
+  el.hidden = false;
+}
+
+function applyArrLivePatch(d) {
+  if (!liveData || !liveData.flights || !d || !d.items || typeof d.items !== "object") return 0;
+  let changedFlights = 0;
+  for (const rawFid of Object.keys(d.items)) {
+    const patch = d.items[rawFid];
+    if (!patch || typeof patch !== "object") continue;
+    const it = liveData.flights[normFid(rawFid)];
+    if (!it || it.d !== "A") continue; // 도착편만 — 출발편·연결편 정보는 건드리지 않는다
+    let changed = false;
+    for (const f of ARR_LIVE_FIELDS) {
+      if (!Object.prototype.hasOwnProperty.call(patch, f)) continue;
+      const nv = patch[f] == null ? "" : String(patch[f]).trim();
+      const ov = it[f] == null ? "" : String(it[f]).trim();
+      if (nv === ov) continue;
+      it[f] = nv; // prev · next · wx · reg · st · t 등 다른 필드는 그대로 둔다
+      changed = true;
+    }
+    if (changed) changedFlights++;
+  }
+  return changedFlights;
+}
+
+function refreshOpenViewAfterLivePatch() {
+  try { updateLiveBar(); } catch (e) {}
+  try { updateCounts(); } catch (e) {}
+  try { if (modalIsOpen("issueModal")) renderIssueList(); } catch (e) {}
+  if (editingNoteId) return; // 메모 입력 중에는 입력 칸을 지우지 않도록 다시 그리지 않는다
+  try {
+    if (activeTab === "arr" || activeTab === "dep" || activeTab === "memo") render();
+    else if (activeTab === "hagi") renderHagiTab();
+    else if (activeTab === "move") renderMoveTab();
+    else if (activeTab === "route") renderRouteTab();
+    else if (activeTab === "ac") renderAc();
+    else if (activeTab === "checklist") renderChecklistTab();
+  } catch (e) {}
+}
+
+async function pollArrLive() {
+  if (window.__KE_STANDALONE) { stopArrLivePolling(); return; }
+  if (arrLiveStopped) return;
+  if (typeof document !== "undefined" && document.visibilityState && document.visibilityState !== "visible") return;
+  if (arrLiveBusy) return;
+  const nowMs = Date.now();
+  if (arrLiveLastTry && (nowMs - arrLiveLastTry) < ARR_LIVE_MIN_GAP_MS) return;
+  arrLiveLastTry = nowMs;
+  arrLiveBusy = true;
+  try {
+    const resp = await fetch("api/arr-live", { cache: "no-store" });
+    if (!resp || !resp.ok) return;
+    let d = null;
+    try { d = await resp.json(); } catch (e) { return; }
+    if (!d || typeof d !== "object") return;
+    if (d.unavailable === true) {
+      // 이 백엔드에는 인증키가 없다(보기 전용·함께 쓰기 등) — 조용히 기존 liveData만 보여 주고
+      // 이 페이지 세션에서는 60초 폴링을 즉시 멈춘다.
+      stopArrLivePolling();
+      return;
+    }
+    if (d.ok !== true) return; // ok:false 는 조용히 무시
+    if (d.stale === true) return; // stale 도 조용히 무시 — 기존 liveData 그대로
+    const changed = applyArrLivePatch(d);
+    if (changed > 0) {
+      refreshOpenViewAfterLivePatch();
+      arrLiveStampNow(d.checked_at);
+    }
+  } catch (e) {
+    // 네트워크 오류 등도 조용히 무시 (오류 팝업·경고 금지)
+  } finally {
+    arrLiveBusy = false;
+  }
+}
+
+if (typeof document !== "undefined") {
+  arrLiveIntervalId = setInterval(pollArrLive, ARR_LIVE_POLL_MS);
+  document.addEventListener("visibilitychange", () => {
+    if (!arrLiveStopped && document.visibilityState === "visible") pollArrLive();
+  });
+  arrLiveTimeoutId = setTimeout(pollArrLive, 1500);
+}
+// ==== ARR-LIVE-BLOCK-END ====
+
+// ==== ADSB-GROUND-BLOCK-START ====
+// adsb.lol 인천공항 반경 12nm 지상 항공기 실시간 GPS(인증키 없음).
+// 화면이 보일 때만 60초마다 GET api/adsb-ground(서버 캐시 45초)를 조용히 불러
+// 메모리(adsbGroundData)에만 저장한다(localStorage 무쓰기).
+// 공식 liveData.flights[fid].r 는 절대 덮어쓰지 않고, 오류·stale·미매칭은 조용히 무시한다.
+const ADSB_EST_TITLE = "ADSB.lol 실시간 지상 GPS 추정 (공식 도착 아님)";
+const ADSB_EST_IATA_TO_ICAO = {
+  KE: "KAL", CZ: "CSN", AM: "AMX", BX: "ABL", RS: "ASV", AI: "AIC", UL: "ALK", HU: "CHH", EY: "ETD",
+  OZ: "AAR", "7C": "JJA", TW: "TWB", LJ: "SMA", ZE: "ESR"
+};
+const ADSB_EST_WINDOW_MIN = 30;
+const ADSB_GROUND_POLL_MS = 60000;
+const ADSB_GROUND_MIN_GAP_MS = 45000;
+let adsbGroundLastTry = 0;
+let adsbGroundBusy = false;
+let adsbGroundStopped = false;
+let adsbGroundIntervalId = null;
+let adsbGroundTimeoutId = null;
+
+function stopAdsbGroundPolling() {
+  adsbGroundStopped = true;
+  if (adsbGroundIntervalId != null) { clearInterval(adsbGroundIntervalId); adsbGroundIntervalId = null; }
+  if (adsbGroundTimeoutId != null) { clearTimeout(adsbGroundTimeoutId); adsbGroundTimeoutId = null; }
+}
+
+function adsbNormReg(reg) {
+  return String(reg || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+}
+
+function adsbCallsignCandidates(fid) {
+  const f = normFid(fid);
+  const m = f.match(/^([A-Z]{2,3})([0-9]+)([A-Z]*)$/);
+  if (!m) return f ? [f] : [];
+  const pfx = m[1], num = m[2], suf = m[3];
+  const out = [];
+  const add = (v) => { if (v && out.indexOf(v) < 0) out.push(v); };
+  const icao = ADSB_EST_IATA_TO_ICAO[pfx] || (pfx.length === 3 ? pfx : "");
+  if (icao) {
+    add(icao + num + suf);
+    if (num.length < 3) add(icao + num.padStart(3, "0") + suf);
+    if (num.length < 4) add(icao + num.padStart(4, "0") + suf);
+  }
+  add(pfx + num + suf);
+  return out;
+}
+
+function adsbMatchGround(it) {
+  if (!adsbGroundData || !it) return null;
+  const byReg = adsbGroundData.by_reg || {};
+  const byCs = adsbGroundData.by_cs || {};
+  const rk = adsbNormReg(it.reg);
+  if (rk && byReg[rk]) return byReg[rk];
+  for (const cs of adsbCallsignCandidates(it.f)) {
+    if (byCs[cs]) return byCs[cs];
+  }
+  return null;
+}
+
+function adsbEstEligible(it) {
+  if (!it || it._isPrevDay) return false;
+  if (it.d !== "A") return false; // 도착편만 — 출발편·연결편은 제외
+  const st = String(it.r || "");
+  if (/도착|결항|회항/.test(st)) return false; // 이미 공식 종료된 편은 표시하지 않는다
+  if (/착륙/.test(st)) return true; // 착륙 후 지상 이동/정지가 가장 잘 보이는 구간
+  const raw = (it.e && /^\d{4}$/.test(it.e)) ? it.e : (it.s && /^\d{4}$/.test(it.s) ? it.s : "");
+  if (!raw) return false;
+  const etaMin = Number(raw.slice(0, 2)) * 60 + Number(raw.slice(2));
+  const d = diffMinWrap(etaMin, nowKSTMinutes());
+  return d >= -ADSB_EST_WINDOW_MIN && d <= ADSB_EST_WINDOW_MIN;
+}
+
+function getAdsbEstBadgeHtml(it) {
+  try {
+    if (!adsbEstEligible(it)) return "";
+    const m = adsbMatchGround(it);
+    if (!m) return "";
+    if (m.state !== "stopped" && m.state !== "taxi") return ""; // air(공중)는 숨김
+    const ttl = ` title="${ADSB_EST_TITLE}"`;
+    if (m.state === "stopped") {
+      return `<span class="adsb-est-badge stopped"${ttl}><span class="adsb-est-dot" aria-hidden="true">●</span> 주기장 정지(추정)</span>`;
+    }
+    const kt = (typeof m.gs === "number" && isFinite(m.gs)) ? Math.max(1, Math.round(m.gs)) + "kt" : "";
+    return `<span class="adsb-est-badge taxi"${ttl}><span class="adsb-est-dot" aria-hidden="true">●</span> 지상 이동(추정)${kt ? " · " + esc(kt) : ""}</span>`;
+  } catch (e) {
+    return "";
+  }
+}
+
+function adsbGroundSignature(byReg, byCs) {
+  try {
+    const parts = [];
+    const regs = byReg && typeof byReg === "object" ? byReg : {};
+    for (const k of Object.keys(regs).sort()) {
+      const r = regs[k] || {};
+      parts.push("r:" + k + ":" + r.state + ":" + (r.gs == null ? "" : r.gs));
+    }
+    const css = byCs && typeof byCs === "object" ? byCs : {};
+    for (const k of Object.keys(css).sort()) {
+      const r = css[k] || {};
+      parts.push("c:" + k + ":" + r.state + ":" + (r.gs == null ? "" : r.gs));
+    }
+    return parts.join("|");
+  } catch (e) {
+    return "";
+  }
+}
+
+function refreshOpenViewAfterAdsbGround() {
+  if (editingNoteId) return; // 메모 입력 중에는 입력 칸을 지우지 않는다
+  try {
+    if (activeTab === "watch" || activeTab === "fav") { renderWatchTab(); renderFavSection(); }
+    else if (activeTab === "arr" || activeTab === "dep" || activeTab === "memo") render();
+    else if (activeTab === "hagi") renderHagiTab();
+    else if (activeTab === "move") renderMoveTab();
+    else if (activeTab === "route") renderRouteTab();
+    else if (activeTab === "ac") renderAc();
+    else if (activeTab === "checklist") renderChecklistTab();
+  } catch (e) {}
+}
+
+async function pollAdsbGround() {
+  if (window.__KE_STANDALONE) { stopAdsbGroundPolling(); return; }
+  if (adsbGroundStopped) return;
+  if (typeof document !== "undefined" && document.visibilityState && document.visibilityState !== "visible") return;
+  if (adsbGroundBusy) return;
+  const nowMs = Date.now();
+  if (adsbGroundLastTry && (nowMs - adsbGroundLastTry) < ADSB_GROUND_MIN_GAP_MS) return;
+  adsbGroundLastTry = nowMs;
+  adsbGroundBusy = true;
+  try {
+    const resp = await fetch("api/adsb-ground", { cache: "no-store" });
+    if (!resp || !resp.ok) return;
+    let d = null;
+    try { d = await resp.json(); } catch (e) { return; }
+    if (!d || typeof d !== "object") return;
+    if (d.ok !== true) return; // ok:false 는 조용히 무시
+    if (d.stale === true) return; // stale 도 조용히 무시 — 기존 메모리 값 유지
+    const byReg = (d.by_reg && typeof d.by_reg === "object") ? d.by_reg : {};
+    const byCs = (d.by_cs && typeof d.by_cs === "object") ? d.by_cs : {};
+    const sig = adsbGroundSignature(byReg, byCs);
+    const changed = sig !== adsbGroundSig;
+    adsbGroundData = { by_reg: byReg, by_cs: byCs, checked_at: String(d.checked_at || ""), count: Number(d.count || 0) };
+    adsbGroundSig = sig;
+    if (changed) refreshOpenViewAfterAdsbGround();
+  } catch (e) {
+    // 네트워크 오류 등도 조용히 무시 (오류 팝업·경고 금지)
+  } finally {
+    adsbGroundBusy = false;
+  }
+}
+
+if (typeof document !== "undefined") {
+  adsbGroundIntervalId = setInterval(pollAdsbGround, ADSB_GROUND_POLL_MS);
+  document.addEventListener("visibilitychange", () => {
+    if (!adsbGroundStopped && document.visibilityState === "visible") pollAdsbGround();
+  });
+  adsbGroundTimeoutId = setTimeout(pollAdsbGround, 2000);
+}
+// ==== ADSB-GROUND-BLOCK-END ====
+
+/* ==== SCROLL-NAV-3STEP-START ====
+   오른쪽 아래 3단 스크롤 점프 버튼(맨위·중간·아래) — 모든 탭 공통.
+   · 스크롤 가능 높이(scrollHeight - innerHeight)가 220px를 넘으면 묶음 표시 — 맨 위에서도 중간·아래로 바로 내려갈 수 있다.
+   · 맨 위(0)·맨 아래(max)에선 갈 곳 없는 버튼만 .at-edge로 연하게. 모달(gv-lock/clraw-lock) 열리면 숨김.
+   · 도착·출발 '오늘'에선 가운데 버튼이 '지금'(현재 시각에 가장 가까운 이착륙 편명 카드로 점프), 그 밖엔 '중간'(50%).
+   · scroll·resize 리스너는 passive + requestAnimationFrame, smooth 미지원 시 즉시 이동 폴백. */
+let scrollNavRaf = 0;
+function scrollNavMax() {
+  let sh = 0, ih = 0;
+  try { sh = Number(document.documentElement && document.documentElement.scrollHeight) || 0; } catch (e) { sh = 0; }
+  try { ih = Number(window.innerHeight) || 0; } catch (e2) { ih = 0; }
+  return Math.max(0, Math.round(sh - ih));
+}
+function updateScrollNav() {
+  const group = document.getElementById("scrollNavGroup");
+  if (!group) return;
+  let y = 0;
+  try { y = Math.max(0, window.scrollY || window.pageYOffset || 0); } catch (e) { y = 0; }
+  if (!isFinite(y)) y = 0;
+  let locked = false;
+  try {
+    const bc = document.body && document.body.classList;
+    locked = !!(bc && (bc.contains("gv-lock") || bc.contains("clraw-lock") || bc.contains("chg-lock") || bc.contains("issue-lock") || bc.contains("reg-lock")));
+  } catch (e2) { locked = false; }
+  const max = scrollNavMax();
+  const show = !locked && max > 220;
+  group.classList.toggle("show", show);
+  group.setAttribute("aria-hidden", show ? "false" : "true");
+  const topBtn = document.getElementById("scrollTopBtn");
+  const midBtn = document.getElementById("scrollMidBtn");
+  const botBtn = document.getElementById("scrollBotBtn");
+  if (topBtn) {
+    topBtn.tabIndex = show ? 0 : -1;
+    topBtn.classList.toggle("at-edge", y <= 2);
+  }
+  if (midBtn) {
+    midBtn.tabIndex = show ? 0 : -1;
+    const nowMode = syncScrollNavMidLabel();
+    /* '지금' 모드에선 max/2 지점에 와 있다고 연하게 만들지 않는다 — 지금 시간대 카드로는 언제든 갈 수 있다 */
+    midBtn.classList.toggle("at-edge", !nowMode && Math.abs(y - max / 2) <= 2);
+  }
+  if (botBtn) {
+    botBtn.tabIndex = show ? 0 : -1;
+    botBtn.classList.toggle("at-edge", max <= 0 || y >= max - 2);
+  }
+}
+function scrollNavTo(target) {
+  const top = Math.max(0, Math.round(Number(target) || 0));
+  let smooth = false;
+  try {
+    const ds = document.documentElement && document.documentElement.style;
+    smooth = !!(ds && typeof ds.scrollBehavior === "string");
+  } catch (e) { smooth = false; }
+  if (smooth) {
+    try { window.scrollTo({ top: top, behavior: "smooth" }); return; } catch (e) {}
+  }
+  try { window.scrollTo(0, top); } catch (e2) {}
+}
+/* ==== SCROLL-NOW-MID-START ====
+   도착·출발 탭이 '오늘'(과거·미래 미리보기 아님)일 때 가운데 버튼 = '지금' 점프.
+   · 카드마다 renderCard가 심어 둔 data-now-times(변경 e 우선, 없으면 예정 s HHMM)를 읽어
+     지금 KST 시각(nowKSTMinutes)에 가장 가까운 이착륙 시각의 카드로 이동한다.
+     - 직전 5분 이내에 막 도래한 시각이 있고 그 거리가 다가오는 시각보다 짧으면 그 카드(방금 도래),
+       아니면 지금 이상 첫 시각의 카드(임박), 모두 지났으면 가장 최근에 지난 카드(마지막).
+   · 카드가 없거나 시각 데이터가 없으면 null → 호출부(scrollPageToMid)가 기존 50% 이동으로 폴백.
+   · 다른 탭·1·2일전·1·2일후에서는 이 블록을 타지 않고 기존 50% 이동 그대로. */
+const SCROLL_NOW_GAP = 16;          // 목표 카드 위 여유(px) — 화면 맨 위에 딱 붙지 않게
+const SCROLL_NOW_GAP_TOPBAR = 64;   // 상단 노란 복귀 바(48px)가 떠 있을 때 그만큼 더
+const SCROLL_NOW_GRACE_MIN = 5;     // 방금 막 도래한 시각(지난 5분 이내)까지 '지금'으로 인정
+
+function scrollNowModeOn() {
+  if (activeTab !== "arr" && activeTab !== "dep") return false;
+  try {
+    if (typeof pvIsPreview === "function" && pvIsPreview()) return false;
+  } catch (e) { return false; }
+  return true;
+}
+function scrollNowCardTimes(raw) {
+  const out = [];
+  const parts = String(raw || "").split(",");
+  for (let i = 0; i < parts.length; i++) {
+    const s = parts[i].replace(/\s+/g, "");
+    if (!/^\d{4}$/.test(s)) continue;
+    const h = Number(s.slice(0, 2));
+    const m = Number(s.slice(2, 4));
+    if (h > 23 || m > 59) continue;
+    out.push(h * 60 + m);
+  }
+  return out;
+}
+/* nowMins에 가장 가까운 카드 고르기 — cardTimesList[i] = 카드 i의 KST 분 배열 */
+function scrollNowPick(nowMins, cardTimesList) {
+  if (!cardTimesList || !cardTimesList.length) return null;
+  let bestUp = null;   // 지금 이상 중 가장 가까운(최소) 시각
+  let bestDown = null; // 지금 미만 중 가장 가까운(최대) 시각
+  for (let i = 0; i < cardTimesList.length; i++) {
+    const arr = cardTimesList[i] || [];
+    for (let j = 0; j < arr.length; j++) {
+      const t = arr[j];
+      if (!(t >= 0 && t < 1440)) continue;
+      if (t >= nowMins) {
+        if (!bestUp || t < bestUp.minute) bestUp = { index: i, minute: t, side: "up", gap: t - nowMins };
+      } else {
+        if (!bestDown || t > bestDown.minute) bestDown = { index: i, minute: t, side: "down", gap: nowMins - t };
+      }
+    }
+  }
+  if (bestDown && bestUp) {
+    if (bestDown.gap <= SCROLL_NOW_GRACE_MIN && bestDown.gap < bestUp.gap) return bestDown;
+    return bestUp;
+  }
+  return bestUp || bestDown;
+}
+/* 지금 시간대 카드와 스크롤 목표(px) — 없으면 null */
+function scrollNowTarget() {
+  if (!scrollNowModeOn()) return null;
+  let nodes = [];
+  try { nodes = document.querySelectorAll("#resultList article.item") || []; } catch (e) { return null; }
+  const cards = [];
+  const timesList = [];
+  for (let i = 0; i < nodes.length; i++) {
+    const el = nodes[i];
+    let tms = [];
+    try { tms = scrollNowCardTimes(el && el.getAttribute ? el.getAttribute("data-now-times") : ""); } catch (e2) { tms = []; }
+    cards.push(el);
+    timesList.push(tms);
+  }
+  if (!cards.length) return null;
+  const pick = scrollNowPick(nowKSTMinutes(), timesList);
+  if (!pick || !cards[pick.index]) return null;
+  let docTop = NaN;
+  try {
+    const curY = Math.max(0, Number(window.scrollY || window.pageYOffset || 0) || 0);
+    const rect = cards[pick.index].getBoundingClientRect();
+    docTop = curY + Number(rect && rect.top !== undefined && rect.top !== null ? rect.top : NaN);
+  } catch (e3) { docTop = NaN; }
+  if (!isFinite(docTop)) return null;
+  let gap = SCROLL_NOW_GAP;
+  try {
+    if (document.body && document.body.classList && document.body.classList.contains("jump-topbar-show")) gap = SCROLL_NOW_GAP_TOPBAR;
+  } catch (e4) {}
+  const max = scrollNavMax();
+  let top = Math.max(0, Math.round(docTop - gap));
+  if (max > 0 && top > max) top = max;
+  return { top: top, index: pick.index, minute: pick.minute, side: pick.side, gap: pick.gap, el: cards[pick.index] };
+}
+let scrollNowFlashTimer = 0;
+let scrollNowFlashEl = null;
+function flashScrollNowCard(el) {
+  if (!el || !el.classList) return;
+  try {
+    if (scrollNowFlashTimer) { clearTimeout(scrollNowFlashTimer); scrollNowFlashTimer = 0; }
+    if (scrollNowFlashEl && scrollNowFlashEl.classList) scrollNowFlashEl.classList.remove("scroll-now-hit");
+    el.classList.remove("scroll-now-hit");
+    void el.offsetWidth; // 같은 카드를 다시 눌러도 애니메이션이 다시 시작되도록
+    el.classList.add("scroll-now-hit");
+    scrollNowFlashEl = el;
+    scrollNowFlashTimer = setTimeout(() => {
+      scrollNowFlashTimer = 0;
+      try { if (scrollNowFlashEl && scrollNowFlashEl.classList) scrollNowFlashEl.classList.remove("scroll-now-hit"); } catch (e) {}
+      scrollNowFlashEl = null;
+    }, 1500);
+  } catch (e) {}
+}
+/* 가운데 버튼 라벨 — 도착·출발 '오늘'은 '지금', 그 밖(다른 탭·과거·미래)은 기존 '중간' */
+function syncScrollNavMidLabel() {
+  const midBtn = document.getElementById("scrollMidBtn");
+  const nowMode = scrollNowModeOn();
+  if (!midBtn) return nowMode;
+  midBtn.classList.toggle("now-mode", nowMode);
+  const wantLabel = nowMode ? "지금" : "중간";
+  const wantAria = nowMode ? "지금 시간대 편명으로 이동" : "화면 중간으로 이동";
+  let lbl = null;
+  try { lbl = midBtn.querySelector ? midBtn.querySelector(".st-label") : null; } catch (e) { lbl = null; }
+  if (lbl && lbl.textContent !== wantLabel) lbl.textContent = wantLabel;
+  if (midBtn.getAttribute("aria-label") !== wantAria) midBtn.setAttribute("aria-label", wantAria);
+  if (midBtn.getAttribute("title") !== wantAria) midBtn.setAttribute("title", wantAria);
+  return nowMode;
+}
+/* ==== SCROLL-NOW-MID-END ==== */
+
+function scrollPageToTop() { scrollNavTo(0); }
+function scrollPageToMid() {
+  const nowT = scrollNowTarget();
+  if (nowT) {
+    scrollNavTo(nowT.top);
+    flashScrollNowCard(nowT.el);
+    return;
+  }
+  scrollNavTo(scrollNavMax() / 2);
+}
+function scrollPageToBottom() { scrollNavTo(scrollNavMax()); }
+(function initScrollNav() {
+  const topBtn = document.getElementById("scrollTopBtn");
+  const midBtn = document.getElementById("scrollMidBtn");
+  const botBtn = document.getElementById("scrollBotBtn");
+  if (topBtn) topBtn.addEventListener("click", scrollPageToTop);
+  if (midBtn) midBtn.addEventListener("click", scrollPageToMid);
+  if (botBtn) botBtn.addEventListener("click", scrollPageToBottom);
+  const scheduleScrollNav = () => {
+    if (scrollNavRaf) return;
+    if (typeof requestAnimationFrame === "function") {
+      scrollNavRaf = requestAnimationFrame(() => { scrollNavRaf = 0; updateScrollNav(); });
+    } else {
+      updateScrollNav();
+    }
+  };
+  window.addEventListener("scroll", scheduleScrollNav, { passive: true });
+  window.addEventListener("resize", scheduleScrollNav, { passive: true });
+  updateScrollNav();
+})();
+/* ==== SCROLL-NAV-3STEP-END ==== */
+
+/* ==== YJ-WX-BLOCK-START ====
+   영종구(영종2동) 날씨 — hero 헤더 안, 시계 바로 밑 초간소화 라인. state 키 live_yj_wx (5분 자동 갱신, 스크립트가 푸시).
+   · 날짜 화살표(‹ ›)로 오늘→내일→모레… 최대 저장 일수(오늘 포함 10일)까지 넘기고,
+     가운데 날짜를 탭하면 오늘로 복귀. 선택 날짜는 저장하지 않아 앱을 새로 열면 오늘부터.
+   · 오전(00~11시) / 오후(12~23시) 두 칸: 대표 아이콘 + 강수확률(시간대 max pop) + 대표기온(시간대 최고기온).
+   · 대표 아이콘: 강수(번개>진눈깨비>눈>소나기>비>이슬비)가 있으면 가장 심한 것, 없으면 가장 많이 나온 아이콘(동률은 더 흐린 쪽).
+   · 요약: 오늘은 '현재 N°' + '최저 N° / 최고 N°' (+ 미세·초미세 있을 때만), 다른 날은 '최저 / 최고' + 상태 (+ 미세·초미세). */
+const YJ_WX_KEY = "live_yj_wx";
+let yjWxData = null;
+try {
+  const rawYj = localStorage.getItem(YJ_WX_KEY);
+  if (rawYj) yjWxData = JSON.parse(rawYj);
+} catch (e) { yjWxData = null; }
+let yjWxIdx = 0;          // 0 = 오늘 기본
+const YJ_WX_DOW_KO = ["일", "월", "화", "수", "목", "금", "토"];
+const YJ_WX_ICON_CODES = ["clear", "mostly-clear", "partly-cloudy", "mostly-cloudy", "cloudy", "rain", "shower", "drizzle", "sleet", "snow", "fog", "thunder", "wind"];
+/* 강수 아이콘 심각도 — 숫자가 클수록 우선 */
+const YJ_WX_PRECIP_RANK = { thunder: 6, sleet: 5, snow: 4, shower: 3, rain: 2, drizzle: 1 };
+/* 강수가 없을 때 다수결 동률 처리 — 뒤에 있는(더 흐린) 아이콘 우선 */
+const YJ_WX_TIE_ORDER = ["clear", "mostly-clear", "partly-cloudy", "mostly-cloudy", "cloudy", "fog", "wind"];
+
+function yjKstNow() {
+  const t = new Date(Date.now() + 9 * 3600 * 1000);
+  const p2 = n => String(n).padStart(2, "0");
+  return {
+    iso: `${t.getUTCFullYear()}-${p2(t.getUTCMonth() + 1)}-${p2(t.getUTCDate())}`,
+    h: t.getUTCHours(), m: t.getUTCMinutes(), mins: t.getUTCHours() * 60 + t.getUTCMinutes()
+  };
+}
+function yjWxDays() { return (yjWxData && Array.isArray(yjWxData.d)) ? yjWxData.d : []; }
+function yjTodayIdx() {
+  const days = yjWxDays(); const iso = yjKstNow().iso;
+  for (let i = 0; i < days.length; i++) if (days[i] && days[i].date === iso) return i;
+  return 0;
+}
+function yjGradeColor(g) {
+  const s = String(g || "");
+  if (s.indexOf("매우") >= 0) return "#FCA5A5";
+  if (s.indexOf("나쁨") >= 0) return "#FCD34D";
+  if (s.indexOf("보통") >= 0) return "#34D399";
+  if (s.indexOf("좋음") >= 0) return "#7DD3FC";
+  return "";
+}
+function yjGradeChip(label, g) {
+  if (!g) return "";
+  const c = yjGradeColor(g);
+  return `<span class="yjwx-pm">${esc(label)} <b style="color:${c || "inherit"}">${esc(g)}</b></span>`;
+}
+function yjAttrSafeText(s) {
+  return String(s || "")
+    .replace(/&(?!#x?[0-9a-fA-F]+;)/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+function yjAttrLinkHtml(raw) {
+  const s = String(raw || "");
+  const m = s.match(/^\[([\s\S]+)\]\((https?:\/\/[^\s)]+)\)\s*$/);
+  if (m) {
+    const label = yjAttrSafeText(m[1]);
+    const url = m[2].replace(/"/g, "%22");
+    return `<a href="${url}" target="_blank" rel="noopener">${label}</a>`;
+  }
+  return yjAttrSafeText(s);
+}
+
+/* ── 인라인 SVG 날씨 그림 (32×32) ── */
+function yjSun(cx, cy, r, rays) {
+  let s = `<circle class="wy-sun-f" cx="${cx}" cy="${cy}" r="${r}"/>`;
+  if (rays) {
+    const inner = r + 2.2, outer = r + 4.9;
+    let l = "";
+    for (let i = 0; i < 8; i++) {
+      const a = i * Math.PI / 4;
+      const c = Math.cos(a), sn = Math.sin(a);
+      l += `<line x1="${(cx + c * inner).toFixed(2)}" y1="${(cy + sn * inner).toFixed(2)}" x2="${(cx + c * outer).toFixed(2)}" y2="${(cy + sn * outer).toFixed(2)}"/>`;
+    }
+    s += `<g class="wy-sun-s" stroke-width="2" stroke-linecap="round">${l}</g>`;
+  }
+  return s;
+}
+function yjMoon(cx, cy, k) {
+  return `<g transform="translate(${(cx - 12 * k).toFixed(2)} ${(cy - 12 * k).toFixed(2)}) scale(${k})"><path class="wy-moon-f" d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></g>`;
+}
+function yjStars() {
+  return `<circle class="wy-moon-f" cx="24.5" cy="7.5" r="1.25"/><circle class="wy-moon-f" cx="27" cy="13" r="0.9"/><circle class="wy-moon-f" cx="20.5" cy="3.8" r="0.8"/>`;
+}
+function yjCloud(x, y, s, cls) {
+  return `<g class="${cls || "wy-cl-f"}" transform="translate(${x} ${y}) scale(${s})"><path d="M7.8 24.5h16.4a5.3 5.3 0 0 0 .5-10.6A8.8 8.8 0 0 0 7.6 12.2 6.2 6.2 0 0 0 7.8 24.5Z"/></g>`;
+}
+function yjDrops(xs, y1, len) {
+  let s = "";
+  for (let i = 0; i < xs.length; i++) {
+    const x = xs[i];
+    s += `<line class="wy-rain-s" stroke-width="2.2" stroke-linecap="round" x1="${x}" y1="${y1}" x2="${(x - 1.3).toFixed(1)}" y2="${(y1 + len).toFixed(1)}"/>`;
+  }
+  return s;
+}
+function yjFlake(x, y, r) {
+  let s = "";
+  for (let i = 0; i < 3; i++) {
+    const a = i * Math.PI / 3;
+    const dx = Math.cos(a) * r, dy = Math.sin(a) * r;
+    s += `<line class="wy-snow-s" stroke-width="1.7" stroke-linecap="round" x1="${(x - dx).toFixed(2)}" y1="${(y - dy).toFixed(2)}" x2="${(x + dx).toFixed(2)}" y2="${(y + dy).toFixed(2)}"/>`;
+  }
+  return s;
+}
+const WY_ICON_JS = {
+  "clear": function (night) {
+    return night ? yjMoon(15, 15.5, 1.3) + yjStars() : yjSun(16, 16, 6.4, true);
+  },
+  "mostly-clear": function (night) {
+    return night ? yjMoon(12.5, 12.5, 1.0) + yjCloud(11, 12.5, 0.66, "wy-cl-f")
+                 : yjSun(13, 13, 5.6, true) + yjCloud(11, 12.5, 0.66, "wy-cl-f");
+  },
+  "partly-cloudy": function (night) {
+    return night ? yjMoon(10.5, 10.5, 0.85) + yjCloud(6, 8.5, 0.84, "wy-cl-f")
+                 : yjSun(10.5, 10.5, 4.6, true) + yjCloud(6, 8.5, 0.84, "wy-cl-f");
+  },
+  "mostly-cloudy": function (night) {
+    return (night ? yjMoon(9.5, 9.5, 0.8) : yjSun(9.5, 9.5, 4.2, true)) + yjCloud(2.5, 8, 0.92, "wy-cl-f");
+  },
+  "cloudy": function () {
+    return yjCloud(1, 6.5, 0.86, "wy-cl2-f") + yjCloud(4.5, 11, 0.86, "wy-cl-f");
+  },
+  "rain": function () {
+    return yjCloud(3, -1.5, 0.86, "wy-cl-f") + yjDrops([11, 16, 21], 22.5, 4.4);
+  },
+  "shower": function (night) {
+    return (night ? yjMoon(9.5, 9.5, 0.7) : yjSun(9.5, 9.5, 4.2, true)) + yjCloud(7.5, 4, 0.8, "wy-cl-f") + yjDrops([14, 19.5, 24], 23.2, 3.8);
+  },
+  "drizzle": function () {
+    return yjCloud(3, -1.5, 0.86, "wy-cl-f") + yjDrops([13, 19], 22.5, 3.2);
+  },
+  "sleet": function () {
+    return yjCloud(3, -1.5, 0.86, "wy-cl-f") + yjDrops([12], 22.5, 4.2) + yjFlake(18, 26.5, 2.3) + yjFlake(23.5, 23.2, 1.6);
+  },
+  "snow": function () {
+    return yjCloud(3, -1.5, 0.86, "wy-cl-f") + yjFlake(11, 26, 2.4) + yjFlake(19, 26, 2.4) + yjFlake(15, 29.6, 1.7);
+  },
+  "fog": function () {
+    return yjCloud(3, -1.5, 0.86, "wy-cl-f")
+      + `<line class="wy-fog-s" stroke-width="2.2" stroke-linecap="round" x1="7" y1="24.5" x2="21" y2="24.5"/>`
+      + `<line class="wy-fog-s" stroke-width="2.2" stroke-linecap="round" x1="12" y1="28" x2="25" y2="28"/>`;
+  },
+  "thunder": function () {
+    return yjCloud(3, -1.5, 0.86, "wy-cl-f") + `<path class="wy-bolt-f" d="M18.4 19.5l-5.6 7.3h3.5l-1.4 5 5.8-8h-3.6l1.7-4.3Z"/>`;
+  },
+  "wind": function () {
+    return `<g class="wy-wind-s" stroke-width="2.5" stroke-linecap="round">`
+      + `<path d="M5 12.5h12.5a3.3 3.3 0 1 0-3.2-4"/>`
+      + `<path d="M5 18.5h17.5a3.3 3.3 0 1 1-3.2 4"/>`
+      + `<path d="M8.5 24.5h7a2.6 2.6 0 1 1-2.5 3.1"/>`
+      + `</g>`;
+  }
+};
+function wyIconSvg(ic, night) {
+  const fn = WY_ICON_JS[ic] || WY_ICON_JS.cloudy;
+  return `<svg class="wy-svg" viewBox="0 0 32 32" aria-hidden="true" focusable="false">${fn(!!night)}</svg>`;
+}
+
+/* ── 날짜 라벨 ── */
+function yjWxDd(iso) {
+  const m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return String(iso || "");
+  const dt = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+  return `${m[2]}.${m[3]}.(${YJ_WX_DOW_KO[dt.getUTCDay()]})`;
+}
+function yjWxDateLabel(idx) {
+  const days = yjWxDays();
+  const day = days[idx] || {};
+  const diff = idx - yjTodayIdx();
+  let prefix = "";
+  if (diff === 0) prefix = "오늘 ";
+  else if (diff === 1) prefix = "내일 ";
+  else if (diff === 2) prefix = "모레 ";
+  return `${prefix}${yjWxDd(day.date)}`;
+}
+
+/* ── 오전(00~11시) / 오후(12~23시) 대표값 계산 ── */
+function yjWxPeriod(day, fromH, toH) {
+  const hours = (day && Array.isArray(day.h)) ? day.h : [];
+  const counts = {};
+  let n = 0, pop = null, peak = null, worstIc = "", worstRank = 0;
+  for (let i = 0; i < hours.length; i++) {
+    const h = hours[i] || {};
+    const hh = Number(h.h);
+    if (!(hh >= fromH && hh <= toH)) continue;
+    n++;
+    const code = h.ic || "";
+    if (code) counts[code] = (counts[code] || 0) + 1;
+    const r = YJ_WX_PRECIP_RANK[code] || 0;
+    if (r > worstRank) { worstRank = r; worstIc = code; }
+    if (h.pop !== undefined && h.pop !== null && isFinite(Number(h.pop))) {
+      const p = Number(h.pop);
+      pop = (pop === null) ? p : Math.max(pop, p);
+    }
+    if (h.t !== undefined && h.t !== null && isFinite(Number(h.t))) {
+      const t = Number(h.t);
+      peak = (peak === null) ? t : Math.max(peak, t);
+    }
+  }
+  if (!n) return null;
+  let ic = worstIc;
+  if (!ic) {
+    let best = "", bestN = -1, bestTie = -2;
+    for (const code in counts) {
+      if (!Object.prototype.hasOwnProperty.call(counts, code)) continue;
+      const cnt = counts[code];
+      const tie = YJ_WX_TIE_ORDER.indexOf(code);
+      if (cnt > bestN || (cnt === bestN && tie > bestTie)) { best = code; bestN = cnt; bestTie = tie; }
+    }
+    ic = best || "cloudy";
+  }
+  return { ic: ic, pop: pop, temp: (peak === null ? null : Math.round(peak)) };
+}
+function yjWxHalfHtml(day, period) {
+  const isAm = period === "am";
+  const label = isAm ? "오전" : "오후";
+  const s = yjWxPeriod(day, isAm ? 0 : 12, isAm ? 11 : 23) || { ic: "", pop: null, temp: null };
+  const tempTxt = (s.temp !== null && s.temp !== undefined) ? `${s.temp}°` : "–";
+  const popTxt = (s.pop !== null && s.pop !== undefined) ? `${Math.round(s.pop)}%` : "–";
+  const ic = s.ic || "cloudy";
+  const on = (s.pop !== null && s.pop !== undefined && Number(s.pop) > 0);
+  const aria = `${label} 날씨 · 강수확률 ${popTxt} · 대표기온 ${tempTxt}`;
+  return `<div class="yjwx-half" data-yj-period="${period}" data-yj-ic="${esc(ic)}" role="group" aria-label="${esc(aria)}">`
+    + `<span class="yjwx-ic">${wyIconSvg(ic, false)}</span>`
+    + `<span class="yjwx-lbl">${label}</span>`
+    + `<span class="yjwx-pop${on ? " on" : ""}">${esc(popTxt)}</span>`
+    + `<span class="yjwx-ptemp">${esc(tempTxt)}</span>`
+    + `</div>`;
+}
+function yjWxRangeHtml(day) {
+  day = day || {};
+  const loT = (day.lo !== undefined && day.lo !== null) ? `${Math.round(day.lo)}°` : "–";
+  const hiT = (day.hi !== undefined && day.hi !== null) ? `${Math.round(day.hi)}°` : "–";
+  return `<span class="yjwx-range"><span class="yjwx-lo">최저 ${esc(loT)}</span> <span class="yjwx-slash">/</span> <span class="yjwx-hi">최고 ${esc(hiT)}</span></span>`;
+}
+function yjPmChipsHtml(src) {
+  let out = "";
+  if (src && src.pm10) out += yjGradeChip("미세", src.pm10);
+  if (src && src.pm25) out += yjGradeChip("초미세", src.pm25);
+  return out;
+}
+function yjWxSumHtml(idx) {
+  const days = yjWxDays();
+  const day = days[idx] || {};
+  const now = (yjWxData && yjWxData.now) || {};
+  const isTodayIdx = idx === yjTodayIdx();
+  let html = "";
+  if (isTodayIdx && now.t !== undefined && now.t !== null) {
+    html += `<span class="yjwx-now"><span class="yjwx-now-lb">현재</span><span class="yjwx-nowtemp">${esc(Math.round(now.t))}°</span></span>`;
+    html += yjWxRangeHtml(day);
+    html += yjPmChipsHtml(now);
+  } else {
+    html += yjWxRangeHtml(day);
+    if (day.cond) html += `<span class="yjwx-cond">${esc(day.cond)}</span>`;
+    html += yjPmChipsHtml(day);
+  }
+  return html;
+}
+
+function renderYjWx() {
+  const card = document.getElementById("yjWxCard");
+  if (!card) return;
+  const days = yjWxDays();
+  if (!yjWxData || !days.length) {
+    card.hidden = true;
+    try { card.style.display = "none"; } catch (e0) {}
+    return;
+  }
+  card.hidden = false;
+  try { card.style.display = ""; } catch (e1) {}
+  const tIdx = yjTodayIdx();
+  if (yjWxIdx < 0) yjWxIdx = 0;
+  if (yjWxIdx >= days.length) yjWxIdx = days.length - 1;
+  const idx = yjWxIdx;
+  const day = days[idx] || {};
+  const dateEl = document.getElementById("yjWxDate");
+  if (dateEl) dateEl.textContent = yjWxDateLabel(idx);
+  const prevBtn = document.getElementById("yjWxPrev");
+  const nextBtn = document.getElementById("yjWxNext");
+  const todayBtn = document.getElementById("yjWxToday");
+  if (prevBtn) { prevBtn.disabled = idx <= 0; prevBtn.setAttribute("aria-disabled", idx <= 0 ? "true" : "false"); }
+  if (nextBtn) { nextBtn.disabled = idx >= days.length - 1; nextBtn.setAttribute("aria-disabled", idx >= days.length - 1 ? "true" : "false"); }
+  if (todayBtn) {
+    if (idx === tIdx) todayBtn.classList.add("is-today"); else todayBtn.classList.remove("is-today");
+  }
+  const sumBox = document.getElementById("yjWxSum");
+  if (sumBox) sumBox.innerHTML = yjWxSumHtml(idx);
+  const halves = document.getElementById("yjWxHalves");
+  if (halves) halves.innerHTML = yjWxHalfHtml(day, "am") + yjWxHalfHtml(day, "pm");
+  const attrEl = document.getElementById("yjWxAttr");
+  if (attrEl) {
+    const ap = [];
+    if (yjWxData.attr) ap.push(yjAttrLinkHtml(yjWxData.attr));
+    if (yjWxData.aq_attr) ap.push(yjAttrLinkHtml(yjWxData.aq_attr));
+    attrEl.innerHTML = ap.join('<span class="yjwx-attr-sep"> · </span>');
+  }
+}
+function yjWxStep(delta) {
+  const days = yjWxDays();
+  if (!days.length) return;
+  const next = Math.max(0, Math.min(days.length - 1, yjWxIdx + delta));
+  if (next === yjWxIdx) return;
+  yjWxIdx = next;
+  renderYjWx();
+}
+(function initYjWx() {
+  const prev = document.getElementById("yjWxPrev");
+  const next = document.getElementById("yjWxNext");
+  const today = document.getElementById("yjWxToday");
+  if (prev) prev.addEventListener("click", function () { yjWxStep(-1); });
+  if (next) next.addEventListener("click", function () { yjWxStep(1); });
+  if (today) today.addEventListener("click", function () {
+    const t = yjTodayIdx();
+    if (yjWxIdx !== t) yjWxIdx = t;
+    renderYjWx();
+  });
+  renderYjWx();
+  /* 스크립트 앞쪽(updateLiveBar)에서 이미 인천공항 한 줄 날씨를 그렸을 수 있어, 영종구 위젯이 있으면 중복 줄을 다시 정리한다 */
+  try { updateWeatherBar(); } catch (e4) {}
+})();
+/* ==== YJ-WX-BLOCK-END ==== */
+
+/* ==== SAVED-TAB-RESTORE-START ====
+   보던 탭(ke_active_tab)과 스크롤 위치(ke_scroll_y) 복원 — 스크립트 맨 끝, 모든 선언이 준비된 뒤 한 번에 실행.
+   다른 탭일 때 첫 페인트 전에 switchTab으로 그려서 도착 화면이 깜빡이지 않는다. */
+(function restoreSavedTabAndScroll() {
+  if (activeTab !== "arr") {
+    keRestoringTab = true;
+    try { switchTab(activeTab); } finally { keRestoringTab = false; }
+  }
+  /* 저장된 스크롤 위치는 첫 렌더 직후 한 번만 복원 — 그 뒤엔 정상 스크롤 */
+  let savedY = 0;
+  try { savedY = Number(keSessionGet(KE_SCROLL_STORE_KEY) || "0"); } catch (e) { savedY = 0; }
+  if (isFinite(savedY) && savedY > 0) {
+    const applyScroll = () => { try { window.scrollTo(0, savedY); } catch (e) {} };
+    if (typeof requestAnimationFrame === "function") requestAnimationFrame(applyScroll);
+    else setTimeout(applyScroll, 0);
+  }
+})();
+window.addEventListener("scroll", keScheduleScrollSave, { passive: true });
+window.addEventListener("pagehide", keSaveScrollNow);
+window.addEventListener("beforeunload", keSaveScrollNow);
+/* ==== SAVED-TAB-RESTORE-END ==== */
+
+
+/* ==== STANDALONE-LIVE-START (GitHub Pages: 2분마다 data/*.json 자동 재적용) ====
+   Actions가 5분마다 data/*.json을 갱신·커밋한다. 페이지를 열어 두면 120초마다 조용히 재-fetch해서
+   내용이 바뀐 파일만 메모리(liveData·preview/past 캐시·yjWxData)와 localStorage에 반영하고
+   보던 탭·스크롤 위치를 유지한 채 다시 그린다. 개인 설정(즐겨찾기·별·메모·테마·알림음)은 건드리지 않는다. */
+(function keStandaloneRefresh() {
+  if (!window.__KE_STANDALONE) return;
+  const S_URLS = {
+    live_icn: "data/live_icn.json",
+    live_preview: "data/live_preview.json",
+    live_past: "data/live_past.json",
+    live_yj_wx: "data/live_yj_wx.json"
+  };
+  const S_POLL_MS = 120000;
+  const boot = (window.__KE_BOOT_TEXTS && typeof window.__KE_BOOT_TEXTS === "object") ? window.__KE_BOOT_TEXTS : {};
+  const lastText = {
+    live_icn: (typeof boot.live_icn === "string") ? boot.live_icn : null,
+    live_preview: (typeof boot.live_preview === "string") ? boot.live_preview : null,
+    live_past: (typeof boot.live_past === "string") ? boot.live_past : null,
+    live_yj_wx: (typeof boot.live_yj_wx === "string") ? boot.live_yj_wx : null
+  };
+  let busy = false;
+
+  function fetchText(url) {
+    return fetch(url + "?t=" + Date.now(), { cache: "no-store" })
+      .then(function (r) { return r.ok ? r.text() : null; })
+      .catch(function () { return null; });
+  }
+  function rerenderOpenTab() {
+    try { updateLiveBar(); } catch (e) {}
+    try { updateCounts(); } catch (e) {}
+    if (editingNoteId) return;
+    try {
+      if (activeTab === "arr" || activeTab === "dep" || activeTab === "memo") render();
+      else if (activeTab === "hagi") renderHagiTab();
+      else if (activeTab === "move") renderMoveTab();
+      else if (activeTab === "route") renderRouteTab();
+      else if (activeTab === "ac") renderAc();
+      else if (activeTab === "checklist") renderChecklistTab();
+      else if (activeTab === "watch") { renderWatchTab(); renderFavSection(); }
+      else if (activeTab === "fav") { renderFavSection(); }
+    } catch (e) {}
+  }
+  function applyIcn(text) {
+    let obj = null;
+    try { obj = JSON.parse(text); } catch (e) { return false; }
+    if (!obj || !obj.flights) return false;
+    liveData = obj;
+    try { localStorage.setItem("live_icn", text); } catch (e) {}
+    rerenderOpenTab();
+    return true;
+  }
+  function applyPreview(text) {
+    try { JSON.parse(text); } catch (e) { return false; }
+    previewRawCache = null; previewObjCache = null;
+    try { localStorage.setItem("live_preview", text); } catch (e) {}
+    if ((activeTab === "arr" || activeTab === "dep") && (previewDay === "p1" || previewDay === "p2")) { try { render(); } catch (e) {} }
+    return true;
+  }
+  function applyPast(text) {
+    try { JSON.parse(text); } catch (e) { return false; }
+    pastRawCache = null; pastObjCache = null;
+    try { localStorage.setItem("live_past", text); } catch (e) {}
+    if ((activeTab === "arr" || activeTab === "dep") && (previewDay === "m1" || previewDay === "m2")) { try { render(); } catch (e) {} }
+    return true;
+  }
+  function applyYjWx(text) {
+    let obj = null;
+    try { obj = JSON.parse(text); } catch (e) { return false; }
+    if (!obj) return false;
+    yjWxData = obj;
+    try { localStorage.setItem("live_yj_wx", text); } catch (e) {}
+    try { renderYjWx(); } catch (e) {}
+    try { updateWeatherBar(); } catch (e) {}
+    return true;
+  }
+
+  async function refresh(manual) {
+    if (busy) return 0;
+    busy = true;
+    let changed = 0;
+    try {
+      const icnText = await fetchText(S_URLS.live_icn);
+      let icnChanged = false;
+      if (icnText && icnText !== lastText.live_icn) {
+        if (applyIcn(icnText)) { lastText.live_icn = icnText; icnChanged = true; changed++; }
+      }
+      if (icnChanged || manual || !icnText) {
+        const rest = await Promise.all([fetchText(S_URLS.live_preview), fetchText(S_URLS.live_past), fetchText(S_URLS.live_yj_wx)]);
+        if (rest[0] && rest[0] !== lastText.live_preview) { if (applyPreview(rest[0])) { lastText.live_preview = rest[0]; changed++; } }
+        if (rest[1] && rest[1] !== lastText.live_past) { if (applyPast(rest[1])) { lastText.live_past = rest[1]; changed++; } }
+        if (rest[2] && rest[2] !== lastText.live_yj_wx) { if (applyYjWx(rest[2])) { lastText.live_yj_wx = rest[2]; changed++; } }
+      }
+    } finally { busy = false; }
+    if (manual && typeof showToast === "function") showToast(changed ? "최신 데이터를 불러왔어요" : "이미 최신 데이터예요");
+    return changed;
+  }
+
+  window.__keStandaloneRefresh = refresh;
+  const lr = document.getElementById("liveRefreshLink");
+  if (lr) lr.addEventListener("click", function (ev) { ev.preventDefault(); refresh(true); });
+  setInterval(function () {
+    if (document.visibilityState && document.visibilityState !== "visible") return;
+    refresh(false);
+  }, S_POLL_MS);
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState === "visible") refresh(false);
+  });
+})();
+/* ==== STANDALONE-LIVE-END ==== */

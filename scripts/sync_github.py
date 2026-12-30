@@ -1,0 +1,1587 @@
+#!/usr/bin/env python3
+"""GitHub Actions 독립 웹앱용 동기화 스크립트 (인천공항 편명 조회 · GitHub Pages).
+
+· 공공데이터포털(statusOfAllFltDeOdp 등)에서 오늘·전날·다음날·모레·어제·그제 운항 데이터를 받아
+  data/live_icn.json · data/live_preview.json · data/live_past.json 을 갱신한다.
+· 영종구 날씨/인천공항 날씨는 무료·무키 Open-Meteo API로 받아 data/live_yj_wx.json 에 저장한다.
+· DATA_GO_KR_SERVICE_KEY 는 오직 환경변수(os.environ)로만 읽고 절대 출력·저장하지 않는다.
+"""
+import hashlib
+import json
+import os
+import re
+import time
+import sys
+import urllib.parse
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from contextlib import contextmanager
+from datetime import datetime, timedelta, timezone
+
+import requests
+
+try:
+    import fcntl
+except ImportError:  # pragma: no cover - POSIX가 아닌 환경
+    fcntl = None
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DATA_DIR = os.path.join(ROOT, "data")
+CACHE_DIR = os.path.join(ROOT, "cache")
+STATE_KEY = "live_icn"
+OUT_PATH = os.path.join(DATA_DIR, "live_icn.json")
+DOW_CACHE_PATH = os.path.join(DATA_DIR, "dow_map_cache.json")
+DOW_CACHE_TTL_SECONDS = 20 * 3600       # 20시간 이상 오래됐거나 날짜가 바뀌면 7일 스캔 재실행
+DOW_SCAN_OFFSETS = (-3, -2, -1, 0, 1, 2, 3)  # data.go.kr 제공 7일 범위(요일 7개가 정확히 1번씩)
+DOW_WEEKDAYS = "월화수목금토일"
+DOW_SCAN_ROWS = 2000                   # 2000건/페이지 허용 확인(12/30) → 7일×2방향=14콜로 1일 스캔
+CACHE_TTL_SECONDS = 25 * 60            # 운영계정(100,000건/일) 기준 D-3~D+3 캐시 25분 TTL
+PREVIEW_PATH = os.path.join(DATA_DIR, "live_preview.json")   # 1일후(D+1)·2일후(D+2) 예정편 요약
+PAST_PATH = os.path.join(DATA_DIR, "live_past.json")         # 1일전(D-1)·2일전(D-2) 도착·출발 요약
+CACHE_FLIGHTS_V = 2                    # compact flights 스키마 버전(v2: 상태 r·수취대 c 포함)
+CHANGE_KEYS = ("g", "st", "e", "r", "c", "x")  # 변경 로그 대상 필드
+CHANGE_MAX = 120
+_CACHED_FLIGHTS = {}                   # date_str -> 간결 예정편 목록(TTL 캐시에서 읽거나 새로 받을 때 채움)
+TERM = {"P01": "T1", "P02": "탑승동", "P03": "T2"}
+
+COND_KO = {
+    "Clear": "맑음",
+    "MostlyClear": "대체로 맑음",
+    "PartlyCloudy": "구름 조금",
+    "MostlyCloudy": "구름 많음",
+    "Cloudy": "흐림",
+    "Foggy": "안개",
+    "Haze": "연무",
+    "Breezy": "바람",
+    "Windy": "강풍",
+    "Drizzle": "이슬비",
+    "Rain": "비",
+    "HeavyRain": "강한 비",
+    "Sleet": "진눈깨비",
+    "FreezingDrizzle": "어는 비",
+    "FreezingRain": "어는 비",
+    "Snow": "눈",
+    "HeavySnow": "폭설",
+    "Flurries": "눈발",
+    "BlowingSnow": "눈보라",
+    "Thunderstorms": "뇌우",
+    "WintryMix": "진눈깨비",
+    "Wintry Mix": "진눈깨비",
+    "RainShowers": "소나기",
+    "Rain Showers": "소나기",
+    "ScatteredShowers": "소나기",
+    "Scattered Showers": "소나기",
+    "IsolatedThunderstorms": "뇌우",
+    "Isolated Thunderstorms": "뇌우",
+    "ScatteredThunderstorms": "뇌우",
+    "Scattered Thunderstorms": "뇌우",
+}
+COND_KO_NORM = {re.sub(r"[^a-z]", "", k.lower()): v for k, v in COND_KO.items()}
+
+# 공용 파일 잠금 (로컬 테스트 시 동시 실행 대비 — cache/ 는 커밋하지 않는다)
+LIVE_LOCK_PATH = os.path.join(CACHE_DIR, ".live_icn.lock")
+
+RETRY_DELAYS = (0.6, 1.2)  # 503/타임아웃/연결오류 시 짧은 백오프 재시도(최대 2회)
+_SECRET_KEY = ""
+_HTTP_STATS = {"calls": 0, "quota": {}}  # 응답 헤더 X-RateLimit-Limit/Remaining 실측용(한도별 최신 잔여량)
+
+
+class UpstreamError(Exception):
+    """상위 API 오류 — 상태코드/결과코드만 담고 URL·쿼리스트링(serviceKey)은 절대 포함하지 않는다."""
+
+
+def _register_service_key(key: str) -> None:
+    global _SECRET_KEY
+    _SECRET_KEY = (key or "").strip()
+
+
+def _strip_url_query(m):
+    u = m.group(0)
+    base, sep, _q = u.partition("?")
+    return base + ("?***" if sep else "")
+
+
+def safe_err(exc, limit: int = 200) -> str:
+    """예외를 로그에 남겨도 안전한 문자열로 정제한다.
+    URL 쿼리스트링, serviceKey=..., 등록된 키 원문(URL 인코딩 포함)을 모두 마스킹한다."""
+    name = type(exc).__name__
+    text = str(exc or "")
+    text = re.sub(r"https?://[^\s'\"<>]+", _strip_url_query, text)
+    text = re.sub(r"(?i)(serviceKey|ServiceKey)\s*[=:]\s*[^&\s'\",}]+", lambda m: m.group(1) + "=***", text)
+    key = _SECRET_KEY or os.environ.get("DATA_GO_KR_SERVICE_KEY", "").strip()
+    if key:
+        variants = {key, urllib.parse.quote(key, safe=""), urllib.parse.quote_plus(key)}
+        for v in variants:
+            if v and len(v) >= 4:
+                text = text.replace(v, "***")
+    text = re.sub(r"\s+", " ", text).strip()
+    return f"{name}: {text[:limit]}"
+
+
+@contextmanager
+def file_lock(lock_path: str, timeout: float = 30.0):
+    """fcntl.flock 공용 파일 잠금(배타). 같은 lock 파일을 쓰는 스크립트끼리 직렬화한다."""
+    os.makedirs(os.path.dirname(lock_path) or ".", exist_ok=True)
+    fh = open(lock_path, "a+")
+    if fcntl is not None:
+        deadline = time.time() + timeout
+        while True:
+            try:
+                fcntl.flock(fh.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except BlockingIOError:
+                if time.time() >= deadline:
+                    fh.close()
+                    raise TimeoutError(f"lock timeout: {os.path.basename(lock_path)}")
+                time.sleep(0.1)
+    try:
+        yield
+    finally:
+        try:
+            if fcntl is not None:
+                fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
+        finally:
+            fh.close()
+
+
+def write_text_atomic(path: str, text: str) -> None:
+    """tmp + flush + fsync + os.replace 원자적 파일 쓰기 (동시 읽기 시 반쪽 JSON 방지)."""
+    os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+    tmp = f"{path}.tmp.{os.getpid()}"
+    with open(tmp, "w", encoding="utf-8") as f:
+        f.write(text)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(tmp, path)
+
+
+def http_get_json(url: str, params: dict, timeout: int = 20, max_retries: int = 2, what: str = "api"):
+    """GET → JSON. 429는 재시도 없이 즉시 중단, 5xx/타임아웃/연결오류만 짧은 백오프로 1~2회 재시도.
+    어떤 실패도 URL·서비스키가 담기지 않은 UpstreamError로만 올린다."""
+    last_exc = None
+    for attempt in range(max_retries + 1):
+        try:
+            r = requests.get(url, params=params, timeout=timeout)
+            try:
+                _HTTP_STATS["calls"] += 1
+                _lim = r.headers.get("X-RateLimit-Limit")
+                _rem = r.headers.get("X-RateLimit-Remaining")
+                if _lim is not None:
+                    _HTTP_STATS["quota"][str(_lim)] = _rem
+            except Exception:
+                pass
+            code = getattr(r, "status_code", 200)
+            try:
+                code = int(code or 0)
+            except Exception:
+                code = 200
+            if code == 429:
+                raise UpstreamError(f"HTTP 429 ({what})")
+            if code >= 500:
+                last_exc = UpstreamError(f"HTTP {code} ({what})")
+                if attempt < max_retries:
+                    if attempt < len(RETRY_DELAYS):
+                        time.sleep(RETRY_DELAYS[attempt])
+                    continue
+                raise last_exc
+            if code != 200:
+                raise UpstreamError(f"HTTP {code} ({what})")
+            try:
+                return r.json()
+            except Exception as exc:
+                raise UpstreamError(f"invalid JSON ({what}): {type(exc).__name__}")
+        except UpstreamError:
+            raise
+        except requests.exceptions.RequestException as exc:
+            # requests 예외 문자열에는 요청 URL(serviceKey 포함)이 들어가므로 원문을 보관하지 않는다.
+            last_exc = UpstreamError(f"{type(exc).__name__} ({what})")
+            if attempt < max_retries:
+                if attempt < len(RETRY_DELAYS):
+                    time.sleep(RETRY_DELAYS[attempt])
+                continue
+            raise last_exc
+    raise last_exc or UpstreamError(f"request failed ({what})")
+
+
+def cond_to_ko(cond) -> str:
+    """기상 condition(예: 'Mostly Clear', 'Partly Cloudy', 'Clear')을 한글 표기로 변환.
+    공백·대소문자 차이를 정규화해 조회하고, 모르는 값은 원문을 그대로 돌려준다."""
+    s = str(cond or "").strip()
+    if not s:
+        return ""
+    key = re.sub(r"[^a-z]", "", s.lower())
+    return COND_KO_NORM.get(key, s)
+
+
+def fetch_icn_weather(now_dt):
+    """인천공항(ICN) 현재 날씨 — Open-Meteo(무료·무키). 기존 liveData.weather 스키마 유지."""
+    try:
+        d = http_get_json(
+            OPEN_METEO_FORECAST,
+            params={
+                "latitude": 37.4602,
+                "longitude": 126.4407,
+                "timezone": "Asia/Seoul",
+                "current": "temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,wind_direction_10m,weather_code",
+                "hourly": "weather_code,wind_speed_10m",
+                "forecast_hours": 7,
+                "wind_speed_unit": "kmh",
+            },
+            timeout=15,
+            max_retries=1,
+            what="open-meteo-icn",
+        )
+        cur = d.get("current") or {}
+        if not cur:
+            return None
+        cond, ko, _ic = wmo_info(cur.get("weather_code"))
+        snow_until = ""
+        max_wind = cur.get("wind_speed_10m") or 0
+        h = d.get("hourly") or {}
+        ht = h.get("time") or []
+        hc = h.get("weather_code") or []
+        hw = h.get("wind_speed_10m") or []
+        for i in range(min(len(ht), 7)):
+            code = hc[i] if i < len(hc) else None
+            en = wmo_info(code)[0]
+            if any(k in en for k in ("Snow", "Sleet", "Flurr", "Freezing")):
+                ts = str(ht[i] or "")
+                if len(ts) >= 16:
+                    snow_until = ts[11:16]
+            wk = hw[i] if i < len(hw) and hw[i] is not None else 0
+            if wk and wk > max_wind:
+                max_wind = wk
+        wd = deg_to_compass(cur.get("wind_direction_10m"))
+        def _r(v):
+            return round(v) if v is not None else None
+        return {
+            "cond": cond,
+            "cond_ko": ko,
+            "temp_c": _r(cur.get("temperature_2m")),
+            "feels_c": _r(cur.get("apparent_temperature")),
+            "wind_kmh": _r(cur.get("wind_speed_10m")),
+            "wind_dir": wd,
+            "hum": _r(cur.get("relative_humidity_2m")),
+            "snow_until": snow_until,
+            "max_wind": _r(max_wind) or 0,
+            "updated_at": now_dt.strftime("%H:%M"),
+            "attr_url": OPEN_METEO_ATTR_URL,
+        }
+    except Exception as exc:
+        print(f"WARN icn weather skipped: {safe_err(exc, 120)}", file=sys.stderr)
+        return None
+
+
+# ── 영종구(영종2동) 날씨 위젯: Open-Meteo(무료·무키) + Open-Meteo Air Quality → data/live_yj_wx.json ──
+YJ_WX_PATH = os.path.join(DATA_DIR, "live_yj_wx.json")
+YJ_WX_STATE_KEY = "live_yj_wx"
+YJ_LAT = 37.4926
+YJ_LON = 126.5579                            # 인천광역시 영종구 영종2동
+YJ_WX_PLACE = "영종구 영종2동"
+YJ_WX_MAX_FORWARD_DAYS = 9                   # 오늘 포함 최대 10일(Open-Meteo forecast_days 상한 내)
+OPEN_METEO_FORECAST = "https://api.open-meteo.com/v1/forecast"
+OPEN_METEO_AIR = "https://air-quality-api.open-meteo.com/v1/air-quality"
+OPEN_METEO_ATTR_URL = "https://open-meteo.com/"
+YJ_WX_ATTR = "[Open-Meteo](https://open-meteo.com/)"
+YJ_WX_AQ_ATTR = "[Open-Meteo Air Quality](https://open-meteo.com/en/docs/air-quality-api)"
+WIND_DIR_KO = {
+    "N": "북", "NNE": "북북동", "NE": "북동", "ENE": "동북동",
+    "E": "동", "ESE": "동남동", "SE": "남동", "SSE": "남남동",
+    "S": "남", "SSW": "남남서", "SW": "남서", "WSW": "서남서",
+    "W": "서", "WNW": "서북서", "NW": "북서", "NNW": "북북서",
+}
+WIND_DIRS_16 = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"]
+
+# WMO weather code → (영문 condition(기존 cond_to_ko/아이콘 규칙 호환), 한글, 위젯 아이콘 코드)
+WMO_CODES = {
+    0: ("Clear", "맑음", "clear"),
+    1: ("MostlyClear", "대체로 맑음", "mostly-clear"),
+    2: ("PartlyCloudy", "구름 조금", "partly-cloudy"),
+    3: ("Cloudy", "흐림", "cloudy"),
+    45: ("Foggy", "안개", "fog"), 48: ("Foggy", "안개", "fog"),
+    51: ("Drizzle", "이슬비", "drizzle"), 53: ("Drizzle", "이슬비", "drizzle"), 55: ("Drizzle", "이슬비", "drizzle"),
+    56: ("FreezingDrizzle", "어는 비", "sleet"), 57: ("FreezingDrizzle", "어는 비", "sleet"),
+    61: ("Rain", "비", "rain"), 63: ("Rain", "비", "rain"), 65: ("HeavyRain", "강한 비", "rain"),
+    66: ("FreezingRain", "어는 비", "sleet"), 67: ("FreezingRain", "어는 비", "sleet"),
+    71: ("Snow", "눈", "snow"), 73: ("Snow", "눈", "snow"), 75: ("HeavySnow", "폭설", "snow"), 77: ("Flurries", "눈발", "snow"),
+    80: ("RainShowers", "소나기", "shower"), 81: ("RainShowers", "소나기", "shower"), 82: ("HeavyRain", "강한 비", "shower"),
+    85: ("Snow", "눈", "snow"), 86: ("HeavySnow", "폭설", "snow"),
+    95: ("Thunderstorms", "뇌우", "thunder"), 96: ("Thunderstorms", "뇌우", "thunder"), 99: ("Thunderstorms", "뇌우", "thunder"),
+}
+
+
+def wmo_info(code):
+    try:
+        return WMO_CODES[int(code)]
+    except Exception:
+        return ("Cloudy", "흐림", "cloudy")
+
+
+def deg_to_compass(deg):
+    try:
+        v = float(deg)
+    except Exception:
+        return ""
+    return WIND_DIRS_16[int((v % 360) / 22.5 + 0.5) % 16]
+
+
+def pm_grade(pol, v):
+    """농도(µg/m³) → 한국 환경부 기준 등급(좋음/보통/나쁨/매우나쁨)."""
+    try:
+        x = float(v)
+    except Exception:
+        return ""
+    if pol == "pm10":
+        return "좋음" if x <= 30 else ("보통" if x <= 80 else ("나쁨" if x <= 150 else "매우나쁨"))
+    return "좋음" if x <= 15 else ("보통" if x <= 35 else ("나쁨" if x <= 75 else "매우나쁨"))
+
+
+def cond_to_icon(cond) -> str:
+    """condition 문자열 → 위젯 SVG 아이콘 코드(기존 규칙 유지)."""
+    key = re.sub(r"[^a-z]", "", str(cond or "").lower())
+    if not key:
+        return "cloudy"
+    if "thunder" in key or "tstorm" in key:
+        return "thunder"
+    if "sleet" in key or "wintry" in key or "mix" in key:
+        return "sleet"
+    if "snow" in key or "flurr" in key:
+        return "snow"
+    if "shower" in key:
+        return "shower"
+    if "freezingrain" in key or "rain" in key:
+        return "rain"
+    if "drizzle" in key:
+        return "drizzle"
+    if key in ("foggy", "fog", "haze", "smoky", "smoke"):
+        return "fog"
+    if key in ("windy", "breezy"):
+        return "wind"
+    if key == "clear":
+        return "clear"
+    if key == "mostlyclear":
+        return "mostly-clear"
+    if key == "partlycloudy":
+        return "partly-cloudy"
+    if key == "mostlycloudy":
+        return "mostly-cloudy"
+    if key == "cloudy":
+        return "cloudy"
+    return "cloudy"
+
+
+def _wx_ms(kmh):
+    """km/h → m/s(소수 1자리). 값이 없으면 None."""
+    if kmh is None or kmh == "":
+        return None
+    try:
+        return round(float(kmh) / 3.6, 1)
+    except (TypeError, ValueError):
+        return None
+
+
+def _yj_aq_grades_from_openmeteo(now):
+    """Open-Meteo Air Quality(모델 추정) → 현재 등급 + 날짜별 평균 등급. 실패하면 빈 dict."""
+    try:
+        d = http_get_json(
+            OPEN_METEO_AIR,
+            params={
+                "latitude": YJ_LAT,
+                "longitude": YJ_LON,
+                "timezone": "Asia/Seoul",
+                "current": "pm10,pm2_5",
+                "hourly": "pm10,pm2_5",
+                "forecast_days": 5,
+            },
+            timeout=15,
+            max_retries=1,
+            what="open-meteo-air",
+        )
+    except Exception as exc:
+        print(f"WARN open-meteo air skipped: {safe_err(exc, 100)}", file=sys.stderr)
+        return {}
+    out = {"now": {}, "days": {}, "at": ""}
+    cur = d.get("current") or {}
+    if cur.get("pm10") is not None:
+        out["now"]["pm10"] = pm_grade("pm10", cur.get("pm10"))
+    if cur.get("pm2_5") is not None:
+        out["now"]["pm25"] = pm_grade("pm25", cur.get("pm2_5"))
+    ct = str(cur.get("time") or "")
+    if len(ct) >= 16:
+        out["at"] = ct[11:16]
+    h = d.get("hourly") or {}
+    times = h.get("time") or []
+    acc = {}
+    for i, ts in enumerate(times):
+        if not isinstance(ts, str) or len(ts) < 13:
+            continue
+        ds = ts[:10]
+        for pol, arr_name in (("pm10", "pm10"), ("pm25", "pm2_5")):
+            arr = h.get(arr_name) or []
+            if i < len(arr) and arr[i] is not None:
+                acc.setdefault(ds, {}).setdefault(pol, []).append(arr[i])
+    for ds, obj in acc.items():
+        g = {}
+        if obj.get("pm10"):
+            g["pm10"] = pm_grade("pm10", sum(obj["pm10"]) / len(obj["pm10"]))
+        if obj.get("pm25"):
+            g["pm25"] = pm_grade("pm25", sum(obj["pm25"]) / len(obj["pm25"]))
+        out["days"][ds] = g
+    return out
+
+
+def fetch_openmeteo_yj(now):
+    """영종구 날씨 1콜: 현재 + 오늘~D+9 시간별/일별 예보 + 오늘 aq → build_yj_wx_payload 입력 형태로 반환."""
+    d = http_get_json(
+        OPEN_METEO_FORECAST,
+        params={
+            "latitude": YJ_LAT,
+            "longitude": YJ_LON,
+            "timezone": "Asia/Seoul",
+            "forecast_days": 1 + YJ_WX_MAX_FORWARD_DAYS,
+            "current": "temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,wind_direction_10m,weather_code",
+            "hourly": "temperature_2m,weather_code,precipitation_probability,wind_speed_10m",
+            "daily": "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset,uv_index_max,wind_speed_10m_max",
+            "wind_speed_unit": "kmh",
+        },
+        timeout=20,
+        max_retries=1,
+        what="open-meteo-yj",
+    )
+    cur = d.get("current") or {}
+    hly = d.get("hourly") or {}
+    daily = d.get("daily") or {}
+    times = hly.get("time") or []
+    n_t = len(times)
+    h_t = hly.get("temperature_2m") or [None] * n_t
+    h_c = hly.get("weather_code") or [None] * n_t
+    h_p = hly.get("precipitation_probability") or [None] * n_t
+    h_w = hly.get("wind_speed_10m") or [None] * n_t
+    by_day = {}
+    for i, ts in enumerate(times):
+        if not isinstance(ts, str) or len(ts) < 13:
+            continue
+        ds = ts[:10]
+        try:
+            hh = int(ts[11:13])
+        except ValueError:
+            continue
+        e = {"h": hh, "ic": wmo_info(h_c[i] if i < len(h_c) else None)[2]}
+        tv = h_t[i] if i < len(h_t) else None
+        if tv is not None:
+            e["t"] = round(tv)
+        pv = h_p[i] if i < len(h_p) else None
+        if pv is not None:
+            e["pop"] = round(pv)
+        w = _wx_ms(h_w[i] if i < len(h_w) else None)
+        if w is not None:
+            e["w"] = w
+        by_day.setdefault(ds, []).append(e)
+
+    aq = _yj_aq_grades_from_openmeteo(now)
+    dtimes = daily.get("time") or []
+    n_d = len(dtimes)
+    d_code = daily.get("weather_code") or [None] * n_d
+    d_max = daily.get("temperature_2m_max") or [None] * n_d
+    d_min = daily.get("temperature_2m_min") or [None] * n_d
+    d_pop = daily.get("precipitation_probability_max") or [None] * n_d
+    d_sr = daily.get("sunrise") or [None] * n_d
+    d_ss = daily.get("sunset") or [None] * n_d
+    d_uv = daily.get("uv_index_max") or [None] * n_d
+    d_w = daily.get("wind_speed_10m_max") or [None] * n_d
+    days = []
+    for i, ds in enumerate(dtimes):
+        _en, ko, ic = wmo_info(d_code[i] if i < n_d else None)
+        try:
+            dow = DOW_WEEKDAYS[datetime.strptime(ds, "%Y-%m-%d").weekday()]
+        except Exception:
+            dow = ""
+        day = {"date": ds, "dow": dow, "cond": ko, "ic": ic}
+        if i < n_d and d_min[i] is not None:
+            day["lo"] = round(d_min[i])
+        if i < n_d and d_max[i] is not None:
+            day["hi"] = round(d_max[i])
+        if i < n_d and d_pop[i] is not None:
+            day["pop"] = round(d_pop[i])
+        sr = d_sr[i] if i < n_d else None
+        ss = d_ss[i] if i < n_d else None
+        if sr and len(str(sr)) >= 16:
+            day["sr"] = str(sr)[11:16]
+        if ss and len(str(ss)) >= 16:
+            day["ss"] = str(ss)[11:16]
+        if i < n_d and d_uv[i] is not None:
+            day["uv"] = round(d_uv[i])
+        w = _wx_ms(d_w[i] if i < n_d else None)
+        if w is not None:
+            day["w"] = w
+        g = (aq.get("days") or {}).get(ds) or {}
+        if g.get("pm10"):
+            day["pm10"] = g["pm10"]
+        if g.get("pm25"):
+            day["pm25"] = g["pm25"]
+        hs = by_day.get(ds) or []
+        if not hs:
+            continue
+        day["h"] = hs
+        days.append(day)
+    if not days:
+        raise UpstreamError("open-meteo empty days")
+    today_iso = now.strftime("%Y-%m-%d")
+    d0 = None
+    for x in days:
+        if x.get("date") == today_iso:
+            d0 = x
+            break
+    if d0 is None:
+        d0 = days[0]
+    _en, ko, ic = wmo_info(cur.get("weather_code"))
+    nowo = {"time": str(cur.get("time") or "")[:16], "cond": ko, "ic": ic}
+    if cur.get("temperature_2m") is not None:
+        nowo["t"] = round(cur["temperature_2m"])
+    if cur.get("apparent_temperature") is not None:
+        nowo["f"] = round(cur["apparent_temperature"])
+    if cur.get("relative_humidity_2m") is not None:
+        nowo["hu"] = round(cur["relative_humidity_2m"])
+    w = _wx_ms(cur.get("wind_speed_10m"))
+    if w is not None:
+        nowo["w"] = w
+    wd = deg_to_compass(cur.get("wind_direction_10m"))
+    if wd:
+        nowo["wd"] = wd
+        nowo["wd_ko"] = WIND_DIR_KO.get(wd, wd)
+    if d0.get("sr"):
+        nowo["sr"] = d0["sr"]
+    if d0.get("ss"):
+        nowo["ss"] = d0["ss"]
+    if d0.get("uv") is not None:
+        nowo["uv"] = d0["uv"]
+    aqn = aq.get("now") or {}
+    if aqn.get("pm10"):
+        nowo["pm10"] = aqn["pm10"]
+    if aqn.get("pm25"):
+        nowo["pm25"] = aqn["pm25"]
+    nowo["aq"] = "영종(Open-Meteo 모델 추정)"
+    if aq.get("at"):
+        nowo["aq_at"] = aq["at"]
+    return {
+        "attr": YJ_WX_ATTR,
+        "aq_attr": YJ_WX_AQ_ATTR,
+        "day0": d0,
+        "now": nowo,
+        "days": days,
+    }
+
+
+def build_yj_wx_payload(yj_today, yj_future_days, now, prev_payload=None):
+    """live_yj_wx 페이로드(compact). 오늘 호출 실패면 직전 캐시 유지, 미래 캐시가 비면 직전 미래 날짜 보충."""
+    prev_days = []
+    if isinstance(prev_payload, dict) and isinstance(prev_payload.get("d"), list):
+        prev_days = [x for x in prev_payload["d"] if isinstance(x, dict) and x.get("date") and x.get("h")]
+    if not yj_today or not yj_today.get("day0") or not yj_today.get("now") or not yj_today["day0"].get("h"):
+        if prev_days:
+            return json.dumps(prev_payload, ensure_ascii=False, separators=(",", ":")), f"{len(prev_days)}d:stale"
+        return None, "missing"
+    today_iso = yj_today["day0"]["date"]
+    merged = {}
+    for x in prev_days:
+        if x["date"] > today_iso:
+            merged[x["date"]] = x  # 오래된 예보라도 날짜가 맞으면 실패 시 보충용
+    for x in (yj_future_days or []):
+        if isinstance(x, dict) and x.get("date") and x.get("h") and x["date"] > today_iso:
+            merged[x["date"]] = x
+    merged[today_iso] = yj_today["day0"]
+    days = [merged[k] for k in sorted(merged)][: 1 + YJ_WX_MAX_FORWARD_DAYS]
+    payload = {
+        "v": 1,
+        "updated_at": now.strftime("%m/%d %H:%M"),
+        "place": YJ_WX_PLACE,
+        "tz": "Asia/Seoul",
+        "attr": yj_today.get("attr") or YJ_WX_ATTR,
+        "aq_attr": yj_today.get("aq_attr") or YJ_WX_AQ_ATTR,
+        "now": yj_today["now"],
+        "d": days,
+    }
+    return json.dumps(payload, ensure_ascii=False, separators=(",", ":")), f"{len(days)}d"
+
+
+WORLD_WX_BASE = "https://apis.data.go.kr/B551177/StatusOfPassengerWorldWeatherInfo"
+WORLD_WX_PAGE_ROWS = 2000
+WORLD_WX_MAX_PAGES = 1  # 별도 1,000건/일 한도(응답 헤더 X-RateLimit-Limit=1000) 보호: 엔드포인트당 1콜(총 2콜)
+WORLD_WX_MIN_INTERVAL_SECONDS = 15 * 60  # 5분 주기에서도 상대 공항 날씨는 15분마다만 갱신(2콜×최대96회=192건/일)
+
+
+def _wx_num(v):
+    """기상 API 값(문자열/None/'NA')을 숫자 문자열로 정규화. 숫자가 아니면 ''."""
+    s = ("" if v is None else str(v)).strip()
+    if not s or s.upper() == "NA":
+        return ""
+    try:
+        float(s)
+    except Exception:
+        return ""
+    return s
+
+
+def _wx_hhmm_min(v):
+    s = str(v or "").strip()
+    if len(s) == 4 and s.isdigit():
+        return int(s[:2]) * 60 + int(s[2:])
+    return None
+
+
+def _wx_recency(item, now_min):
+    """관측/예정 시각이 지금으로부터 얼마나 지났는지(분, 0~1439). 작을수록 최신."""
+    tmin = _wx_hhmm_min(item.get("estimatedDateTime"))
+    if tmin is None:
+        tmin = _wx_hhmm_min(item.get("scheduleDateTime"))
+    if tmin is None:
+        return 1440
+    return (now_min - tmin) % 1440
+
+
+def _wx_from_item(item):
+    """API 항목 → compact wx 객체. 기온이 없으면 None(값이 전혀 없으면 생략)."""
+    if not item:
+        return None
+    t = _wx_num(item.get("temp"))
+    if not t:
+        return None
+    wx = {"t": t}
+    st = _wx_num(item.get("senstemp"))
+    if st:
+        wx["st"] = st
+    w = _wx_num(item.get("wind"))
+    if w:
+        wx["w"] = w
+    h = _wx_num(item.get("himidity"))
+    if h:
+        wx["h"] = h
+    m = re.search(r"icon0*(\d+)\s*$", str(item.get("wimage") or "").strip())
+    if m:
+        wx["ic"] = f"{int(m.group(1)):02d}"
+    return wx
+
+
+def fetch_world_weather(service_key: str) -> dict:
+    """상대 공항 기상(도착편 출발지/출발편 도착지)을 각 1~2페이지(총 2~4콜) 조회.
+
+    실패하면 예외를 올려 호출한 쪽(main)이 운항 갱신을 계속하도록 한다.
+    """
+    out = {}
+    for endpoint, side in (
+        ("getPassengerArrivalsWorldWeather", "arr"),
+        ("getPassengerDeparturesWorldWeather", "dep"),
+    ):
+        items = []
+        total = 0
+        for page in range(1, WORLD_WX_MAX_PAGES + 1):
+            d = http_get_json(
+                f"{WORLD_WX_BASE}/{endpoint}",
+                params={
+                    "serviceKey": service_key,
+                    "pageNo": page,
+                    "numOfRows": WORLD_WX_PAGE_ROWS,
+                    "lang": "K",
+                    "type": "json",
+                },
+                timeout=20,
+                max_retries=1,
+                what=endpoint,
+            )
+            hdr = d.get("response", {}).get("header", {})
+            if hdr.get("resultCode") != "00":
+                raise UpstreamError(
+                    f"{endpoint} resultCode={hdr.get('resultCode')} msg={str(hdr.get('resultMsg') or '')[:80]}"
+                )
+            body = d.get("response", {}).get("body", {}) or {}
+            its = body.get("items") or []
+            if isinstance(its, dict):
+                its = [its]
+            total = int(body.get("totalCount") or 0)
+            items.extend(its)
+            if page * WORLD_WX_PAGE_ROWS >= total or not its:
+                break
+        out[side] = items
+    return out
+
+
+def build_world_weather_index(wx_raw: dict, now_dt) -> dict:
+    """① flightId 정확 매칭(도착/출발 분리) ② airportCode별 최신 유효 값 폴백 인덱스."""
+    now_min = now_dt.hour * 60 + now_dt.minute
+    idx = {
+        "arr": {"by_fid": {}, "by_ap": {}},
+        "dep": {"by_fid": {}, "by_ap": {}},
+        "by_ap_all": {},
+    }
+    for side in ("arr", "dep"):
+        for it in (wx_raw.get(side) or []):
+            fid = norm_fid(it.get("flightId"))
+            ap = str(it.get("airportCode") or "").strip().upper()
+            wx = _wx_from_item(it)
+            rec_key = _wx_recency(it, now_min)
+            if fid:
+                cur = idx[side]["by_fid"].get(fid)
+                if cur is None:
+                    idx[side]["by_fid"][fid] = (wx, rec_key, ap)
+                else:
+                    cur_wx, cur_key, cur_ap = cur
+                    # 같은 flightId 중복 시: 유효 값 우선, 둘 다 유효하면 더 최신 관측
+                    if (wx and not cur_wx) or (bool(wx) == bool(cur_wx) and rec_key < cur_key):
+                        idx[side]["by_fid"][fid] = (wx, rec_key, ap)
+            if wx and ap:
+                for pool in (idx[side]["by_ap"], idx["by_ap_all"]):
+                    cur = pool.get(ap)
+                    if cur is None or rec_key < cur[0]:
+                        pool[ap] = (rec_key, wx)
+    return idx
+
+
+def apply_world_weather(flights: dict, idx: dict) -> dict:
+    """각 편에 wx 부착. flightId 정확 매칭 우선 → 없으면 airportCode 최신 유효 값 폴백."""
+    stats = {
+        "arr": {"total": 0, "fid": 0, "ap": 0, "none": 0},
+        "dep": {"total": 0, "fid": 0, "ap": 0, "none": 0},
+    }
+    for fid, rec in flights.items():
+        side = "arr" if rec.get("d") == "A" else "dep"
+        st = stats[side]
+        st["total"] += 1
+        ap = str(rec.get("ap") or "").strip().upper()
+        wx = None
+        hit = idx[side]["by_fid"].get(norm_fid(rec.get("f") or fid))
+        if hit and hit[0] and (not hit[2] or not ap or hit[2] == ap):
+            wx = hit[0]
+            st["fid"] += 1
+        else:
+            fb = idx[side]["by_ap"].get(ap) if ap else None
+            if not fb:
+                fb = idx["by_ap_all"].get(ap) if ap else None
+            if fb:
+                wx = fb[1]
+                st["ap"] += 1
+            else:
+                st["none"] += 1
+        rec.pop("wx", None)
+        if wx:
+            rec["wx"] = wx
+    return stats
+
+
+TARGET_AIRLINES = {
+    "KE": "대한항공",
+    "CZ": "중국남방항공",
+    "AM": "아에로멕시코",
+    "BX": "에어부산",
+    "RS": "에어서울",
+    "AI": "에어인디아",
+    "UL": "스리랑카",
+    "HU": "하이난",
+    "EY": "에티하드",
+    "ZA": "스카이 앙코르",   # 스카이 앙코르 항공(Sky Angkor) — 인천 KTI(프놈펜/떼조) ZA215 도착·ZA216 출발
+    "VS": "버진",            # 버진 애틀랜틱(Virgin Atlantic) — 인천 LHR VS208 도착·VS209 출발
+}
+
+
+def norm_fid(fid: str) -> str:
+    m = re.match(r"^([A-Z]+)0*(\d+)$", (fid or "").strip().upper())
+    return f"{m.group(1)}{m.group(2)}" if m else (fid or "").strip().upper()
+
+
+def hhmm_from_dt(dt_str: str) -> str:
+    s = (dt_str or "").strip()
+    if len(s) >= 12 and s[-4:].isdigit():
+        return s[-4:]
+    return s
+
+
+def match_airline_code(fid: str, air_name: str) -> str:
+    for code, expected in TARGET_AIRLINES.items():
+        if fid.startswith(code) and fid[len(code):].isdigit():
+            # Verify airline name if present so we don't accidentally match wrong codeshare
+            if air_name and expected not in air_name:
+                if code == "CZ" and "남방" in air_name:
+                    return code
+                if code == "AM" and ("멕시코" in air_name or "MEXICO" in air_name.upper()):
+                    return code
+                if code == "AI" and ("인디아" in air_name or "INDIA" in air_name.upper()):
+                    return code
+                if code == "UL" and ("스리랑카" in air_name or "SRILANKAN" in air_name.upper()):
+                    return code
+                if code == "HU" and ("하이난" in air_name or "HAINAN" in air_name.upper()):
+                    return code
+                if code == "EY" and ("에티하드" in air_name or "ETIHAD" in air_name.upper()):
+                    return code
+                if code == "ZA" and ("앙코르" in air_name or "ANGKOR" in air_name.upper()):
+                    return code
+                if code == "VS" and ("버진" in air_name or "VIRGIN" in air_name.upper()):
+                    return code
+                continue
+            return code
+    return ""
+
+
+def norm_dt12(dt_str: str) -> str:
+    s = (dt_str or "").strip()
+    return s[:12] if len(s) >= 12 and s[:12].isdigit() else ""
+
+
+def fetch_all(service_key: str, endpoint: str, is_arr: bool, target_date: str, collect_all_arr: bool = False):
+    url = f"https://apis.data.go.kr/B551177/statusOfAllFltDeOdp/{endpoint}"
+    out = {}
+    arr_by_reg = {}
+    page = 1
+    num_rows = 2000  # 2000건/페이지 허용 확인(12/30): 당일 도착·출발 각 1콜(2콜)로 축소
+    while True:
+        d = http_get_json(
+            url,
+            params={
+                "serviceKey": service_key,
+                "pageNo": page,
+                "numOfRows": num_rows,
+                "searchDate": target_date,
+                "searchFrom": "0000",
+                "searchTo": "2400",
+                "type": "json",
+            },
+            timeout=20,
+            max_retries=2,
+            what=endpoint,
+        )
+        hdr = d.get("response", {}).get("header", {})
+        if hdr.get("resultCode") != "00":
+            raise UpstreamError(
+                f"{endpoint} resultCode={hdr.get('resultCode')} msg={str(hdr.get('resultMsg') or '')[:80]}"
+            )
+        body = d.get("response", {}).get("body", {})
+        items = body.get("items", []) or []
+        total = int(body.get("totalCount") or 0)
+        for x in items:
+            if (x.get("typeOfFlight") or "") != "I":
+                continue
+            if (x.get("codeshare") or "").strip() == "Slave":
+                continue
+            tid = (x.get("terminalId") or "").strip()
+            if tid and not tid.startswith("P"):
+                continue  # skip cargo terminals C01/C02/C03
+            fid = norm_fid(x.get("flightId"))
+            reg = (x.get("aircraftRegNo") or "").strip().upper()
+            sched_dt = norm_dt12(x.get("scheduleDatetime"))
+            est_dt = norm_dt12(x.get("estimatedDatetime"))
+            eff_dt = est_dt or sched_dt
+
+            if is_arr and collect_all_arr and reg and eff_dt:
+                arr_by_reg.setdefault(reg, []).append({
+                    "f": fid,
+                    "dt": eff_dt,
+                    "date": target_date,
+                    "s": hhmm_from_dt(sched_dt),
+                    "e": hhmm_from_dt(est_dt),
+                    "ap": (x.get("airportCode") or "").strip(),
+                    "nm": (x.get("airport") or "").strip(),
+                    "g": (x.get("gateNumber") or "").strip(),
+                    "st": (x.get("fstandPosition") or "").strip(),
+                    "t": TERM.get(tid, tid),
+                })
+
+            air = (x.get("airline") or "").strip()
+            code = match_airline_code(fid, air)
+            if not code:
+                continue
+            rec = {
+                "d": "A" if is_arr else "D",
+                "f": fid,
+                "s": hhmm_from_dt(x.get("scheduleDatetime")),
+                "e": hhmm_from_dt(x.get("estimatedDatetime")),
+                "g": (x.get("gateNumber") or "").strip(),
+                "t": TERM.get(tid, tid),
+                "r": (x.get("remark") or "").strip(),
+                "ap": (x.get("airportCode") or "").strip(),
+                "nm": (x.get("airport") or "").strip(),
+                "_eff": eff_dt,
+            }
+            sub = (x.get("aircraftSubtype") or "").strip().upper()
+            st = (x.get("fstandPosition") or "").strip()
+            if reg:
+                rec["reg"] = reg
+            if sub:
+                rec["sub"] = sub
+            if st:
+                rec["st"] = st
+            if is_arr:
+                c = (x.get("carousel") or "").strip()
+                ex = (x.get("exitNumber") or "").strip()
+                if c:
+                    rec["c"] = c
+                if ex:
+                    rec["x"] = ex
+            else:
+                ck = (x.get("chkinRange") or "").strip()
+                if ck and ck != "-":
+                    rec["ck"] = ck
+            out.setdefault(fid, []).append(rec)
+        if page * num_rows >= total or not items:
+            break
+        page += 1
+        if page > 5:
+            break
+    if collect_all_arr:
+        return out, arr_by_reg
+    return out
+
+
+def _compact_flights_for_cache(out: dict) -> list:
+    """캐시 파일에 함께 저장할 간결한 예정편 목록(미리보기용) — fid별 대표 1건, 빈 필드는 생략."""
+    lst = []
+    for _fid, recs in out.items():
+        if not recs:
+            continue
+        rec = recs[0] if len(recs) == 1 else sorted(recs, key=lambda i: i["s"])[0]
+        it = {}
+        for k in ("d", "f", "s", "e", "r", "ap", "nm", "g", "t", "reg", "sub", "st", "c"):
+            v = str(rec.get(k, "") or "").strip()
+            if v:
+                it[k] = v
+        lst.append(it)
+    lst.sort(key=lambda i: (i.get("s", ""), i.get("f", "")))
+    return lst
+
+
+def load_cached_by_reg(service_key: str, date_str: str, is_arr: bool) -> dict:
+    kind = "arr" if is_arr else "dep"
+    path = os.path.join(CACHE_DIR, f"{kind}_cache_{date_str}.json")
+    try:
+        if os.path.exists(path):
+            # 운영계정(100,000건/일) 전환: D-3~D+3 도착/출발 캐시 모두 25분 TTL — 5분 주기에서 25~30분마다 갱신
+            max_age = CACHE_TTL_SECONDS
+            if (time.time() - os.path.getmtime(path)) < max_age:
+                with open(path, "r", encoding="utf-8") as f:
+                    cached = json.load(f)
+                if (
+                    cached.get("date") == date_str
+                    and isinstance(cached.get("by_reg"), dict)
+                    and cached.get("flights_v") == CACHE_FLIGHTS_V
+                    and isinstance(cached.get("flights"), list)
+                ):
+                    _CACHED_FLIGHTS[(date_str, bool(is_arr))] = cached["flights"]
+                    return cached["by_reg"]
+    except Exception:
+        pass
+    endpoint = "getFltArrivalsDeOdp" if is_arr else "getFltDeparturesDeOdp"
+    out, by_reg = fetch_all(service_key, endpoint, is_arr, date_str, collect_all_arr=True)
+    if not is_arr:
+        by_reg = {}
+        for _, recs in out.items():
+            for rec in recs:
+                reg = rec.get("reg")
+                eff = rec.get("_eff", "")
+                if reg and eff:
+                    by_reg.setdefault(reg, []).append({
+                        "f": rec["f"],
+                        "dt": eff,
+                        "ap": rec["ap"],
+                        "nm": rec["nm"],
+                        "s": rec["s"],
+                        "e": rec["e"],
+                        "g": rec.get("g", ""),
+                        "st": rec.get("st", ""),
+                        "t": rec.get("t", ""),
+                    })
+    flist = _compact_flights_for_cache(out)
+    _CACHED_FLIGHTS[(date_str, bool(is_arr))] = flist
+    write_text_atomic(
+        path,
+        json.dumps(
+            {"date": date_str, "by_reg": by_reg, "flights": flist, "flights_v": CACHE_FLIGHTS_V},
+            ensure_ascii=False,
+            separators=(",", ":"),
+        ),
+    )
+    return by_reg
+
+
+def read_cached_by_reg_file(date_str: str, is_arr: bool):
+    """디스크의 기존 캐시 파일만 읽는다(나이 무관). 없거나 손상됐으면 None."""
+    kind = "arr" if is_arr else "dep"
+    path = os.path.join(CACHE_DIR, f"{kind}_cache_{date_str}.json")
+    try:
+        if os.path.exists(path):
+            with open(path, "r", encoding="utf-8") as f:
+                cached = json.load(f)
+            if cached.get("date") == date_str and isinstance(cached.get("by_reg"), dict):
+                if isinstance(cached.get("flights"), list):
+                    _CACHED_FLIGHTS[(date_str, bool(is_arr))] = cached["flights"]
+                return cached["by_reg"]
+    except Exception:
+        pass
+    return None
+
+
+def load_cached_by_reg_safe(service_key: str, date_str: str, is_arr: bool, label: str) -> dict:
+    """D-3~D-1/D+1~D+3 캐시 로드 — 실패해도 예외를 올리지 않아 오늘 도착/출발 저장·푸시를 막지 않는다.
+    실패 시 정제된 경고만 남기고, 기존 캐시 파일이 있으면 나이와 무관하게 그대로 사용한다."""
+    try:
+        return load_cached_by_reg(service_key, date_str, is_arr)
+    except Exception as exc:
+        print(f"WARN cache {label} {date_str} skipped: {safe_err(exc, 120)}", file=sys.stderr)
+        old = read_cached_by_reg_file(date_str, is_arr)
+        return old if isinstance(old, dict) else {}
+
+
+def load_yest_arr_by_reg(service_key: str, yest: str) -> dict:
+    return load_cached_by_reg(service_key, yest, True)
+
+
+def _write_if_changed(path: str, text: str) -> bool:
+    """내용이 달라졌을 때만 원자적으로 저장한다(불필요한 커밋·mtime 변경 방지)."""
+    try:
+        if os.path.exists(path):
+            with open(path, "r", encoding="utf-8") as f:
+                if f.read() == text:
+                    return False
+    except Exception:
+        pass
+    write_text_atomic(path, text)
+    return True
+
+
+def publish_sync_payload(raw_json: str, now, preview_json=None, past_json=None, yj_wx_json=None) -> dict:
+    """GitHub Pages용 퍼블리시: data/*.json 중 내용이 바뀐 파일만 원자적으로 기록한다.
+    (커밋·푸시는 .github/workflows/sync.yml 이 담당)"""
+    with file_lock(LIVE_LOCK_PATH):
+        res = {"live": _write_if_changed(OUT_PATH, raw_json)}
+        res["preview"] = _write_if_changed(PREVIEW_PATH, preview_json) if preview_json is not None else False
+        res["past"] = _write_if_changed(PAST_PATH, past_json) if past_json is not None else False
+        res["yjwx"] = _write_if_changed(YJ_WX_PATH, yj_wx_json) if yj_wx_json is not None else False
+    return res
+
+
+def _dow_fetch_day(service_key: str, day: str, endpoint: str) -> dict:
+    """7일 운항요일 스캔용: 하루치 도착/출발 전체(statusOfAllFltDeOdp, numOfRows=2000)에서
+    TARGET_AIRLINES(대한항공 KE + 외항사 CZ/AM/BX/RS/AI/UL/HU/EY) 편명(fid) → [예정 HHMM, ...] 만 뽑는다.
+    실패·누락은 예외로 올려 하루라도 실패하면 캐시를 갱신하지 않는다."""
+    url = f"https://apis.data.go.kr/B551177/statusOfAllFltDeOdp/{endpoint}"
+    out = {}
+    seen_raw = 0
+    total = 0
+    page = 1
+    while True:
+        d = http_get_json(
+            url,
+            params={
+                "serviceKey": service_key,
+                "pageNo": page,
+                "numOfRows": DOW_SCAN_ROWS,
+                "searchDate": day,
+                "searchFrom": "0000",
+                "searchTo": "2400",
+                "type": "json",
+            },
+            timeout=25,
+            max_retries=1,
+            what=endpoint,
+        )
+        hdr = d.get("response", {}).get("header", {})
+        if hdr.get("resultCode") != "00":
+            raise UpstreamError(
+                f"{endpoint} {day} resultCode={hdr.get('resultCode')} msg={str(hdr.get('resultMsg') or '')[:60]}"
+            )
+        body = d.get("response", {}).get("body", {}) or {}
+        items = body.get("items") or []
+        total = int(body.get("totalCount") or 0)
+        seen_raw += len(items)
+        for x in items:
+            if (x.get("typeOfFlight") or "") != "I":
+                continue
+            if (x.get("codeshare") or "").strip() == "Slave":
+                continue
+            tid = (x.get("terminalId") or "").strip()
+            if tid and not tid.startswith("P"):
+                continue
+            fid = norm_fid(x.get("flightId"))
+            air = (x.get("airline") or "").strip()
+            if not match_airline_code(fid, air):
+                continue  # TARGET_AIRLINES(대한항공 + 앱이 다루는 외항사)만 — dow_map payload 절약
+            out.setdefault(fid, []).append(hhmm_from_dt(x.get("scheduleDatetime")))
+        if page * DOW_SCAN_ROWS >= total or not items:
+            break
+        page += 1
+        if page > 3:
+            break
+    if seen_raw < total:
+        raise UpstreamError(f"{endpoint} {day} incomplete {seen_raw}/{total}")
+    return out
+
+
+def scan_dow_map(service_key: str, now) -> dict:
+    """D-3~D+3(7일, 각 요일이 정확히 1번씩) 도착/출발을 병렬 14콜로 읽어 TARGET_AIRLINES(대한항공 + 외항사)
+    편명별 실제 운항요일(days, 예: '화목토')·대표 예정시각(t, '0900')·방향(A/D)을 계산한다."""
+    tasks = []
+    for off in DOW_SCAN_OFFSETS:
+        dt = now + timedelta(days=off)
+        day = dt.strftime("%Y%m%d")
+        wd = DOW_WEEKDAYS[dt.weekday()]
+        tasks.append((off, wd, True, "getFltArrivalsDeOdp", day))
+        tasks.append((off, wd, False, "getFltDeparturesDeOdp", day))
+    results = {}
+    with ThreadPoolExecutor(max_workers=7) as pool:
+        futs = {pool.submit(_dow_fetch_day, service_key, t[4], t[3]): t for t in tasks}
+        for fut in as_completed(futs):
+            t = futs[fut]
+            results[(t[0], t[2])] = fut.result()  # 예외는 그대로 올라감
+    acc = {}
+    for off, wd, is_arr, endpoint, day in tasks:
+        key_dir = "A" if is_arr else "D"
+        for fid, times in results[(off, is_arr)].items():
+            rec = times[0] if len(times) == 1 else sorted(times)[0]
+            e = acc.setdefault(fid, {})
+            de = e.get(key_dir)
+            if de is None:
+                de = e[key_dir] = {"wd": set(), "cnt": {}, "last_off": -99, "last_s": ""}
+            de["wd"].add(wd)
+            de["cnt"][rec] = de["cnt"].get(rec, 0) + 1
+            if off >= de["last_off"]:
+                de["last_off"], de["last_s"] = off, rec
+    dow_map = {}
+    for fid in sorted(acc):
+        built = {}
+        for key_dir, de in acc[fid].items():
+            # 스키마(dow_map_schema.md): days는 월→일 순 운항요일 문자열(예 '화목토' → 앱이 '화·목·토'로 표기), t는 HHMM
+            days = "".join(c for c in DOW_WEEKDAYS if c in de["wd"])
+            best_t = max(de["cnt"].items(), key=lambda kv: (kv[1], kv[0] == de["last_s"]))[0]
+            built[key_dir] = {"days": days, "t": best_t}
+        if len(built) == 1:
+            only = next(iter(built.values()))
+            dow_map[fid] = {"days": only["days"], "t": only["t"]}
+        else:
+            dow_map[fid] = built  # 방향별로 다를 때: {"A": {...}, "D": {...}}
+    return dow_map
+
+
+def load_dow_cache():
+    try:
+        if os.path.exists(DOW_CACHE_PATH):
+            with open(DOW_CACHE_PATH, "r", encoding="utf-8") as f:
+                c = json.load(f)
+            if isinstance(c, dict) and isinstance(c.get("dow_map"), dict) and c["dow_map"]:
+                return c
+    except Exception:
+        pass
+    return None
+
+
+def load_or_refresh_dow_map(service_key: str, now, force: bool = False):
+    """dow_map 캐시(data/dow_map_cache.json): 날짜가 바뀌었거나 20시간 이상 오래됐을 때만
+    7일 스캔(14콜)으로 재계산한다(force=True면 캐시가 최신이어도 즉시 재계산).
+    실패(503/타임아웃 등) 시 직전 캐시 dow_map을 그대로 유지해 전체 sync를 깨뜨리지 않는다."""
+    cache = load_dow_cache()
+    reason = ""
+    if force:
+        reason = "forced"
+    elif cache is None:
+        reason = "missing"
+    else:
+        try:
+            ts = float(cache.get("computed_ts"))
+        except Exception:
+            ts = 0.0
+        age = time.time() - ts if ts > 0 else 1e12
+        if age >= DOW_CACHE_TTL_SECONDS:
+            reason = f"age={age / 3600:.1f}h"
+        elif str(cache.get("date") or "") != now.strftime("%Y-%m-%d"):
+            reason = f"date={cache.get('date') or '?'}"
+    if not reason:
+        return cache["dow_map"], "cached"
+    try:
+        dow_map = scan_dow_map(service_key, now)
+        if not dow_map:
+            raise UpstreamError("dow map empty")
+        cache = {
+            "computed_at": now.isoformat(timespec="seconds"),
+            "computed_ts": time.time(),
+            "date": now.strftime("%Y-%m-%d"),
+            "window": [DOW_SCAN_OFFSETS[0], DOW_SCAN_OFFSETS[-1]],
+            "count": len(dow_map),
+            "dow_map": dow_map,
+        }
+        write_text_atomic(DOW_CACHE_PATH, json.dumps(cache, ensure_ascii=False, separators=(",", ":")))
+        return dow_map, f"refreshed({reason})"
+    except Exception as exc:
+        print(f"WARN dow_map refresh skipped: {safe_err(exc, 140)}", file=sys.stderr)
+        if cache is not None:
+            return cache["dow_map"], "stale_cache"
+        return {}, "unavailable"
+
+
+def _parse_mdhm(s: str, now):
+    """'MM/DD HH:MM'(KST) 문자열을 연도 보정해 datetime으로. 실패하면 None."""
+    try:
+        md, hm = str(s or "").strip().split(" ")
+        mm, dd = [int(x) for x in md.split("/")]
+        hh, mi = [int(x) for x in hm.split(":")]
+        dt = now.replace(month=mm, day=dd, hour=hh, minute=mi, second=0, microsecond=0)
+        if (dt - now).total_seconds() > 86400:
+            dt = dt.replace(year=dt.year - 1)
+        return dt
+    except Exception:
+        return None
+
+
+def build_change_log(prev_doc: dict, flights: dict, now) -> list:
+    """직전 data/live_icn.json 과 비교해 g·st·e·r·c·x 변경을 모은다(latest first, 최대 120건 누적).
+    날짜(KST MM/DD)가 바뀐 첫 실행이면 초기화하고 비교하지 않는다."""
+    today_md = now.strftime("%m/%d")
+    if not isinstance(prev_doc, dict):
+        return []
+    prev_at = str(prev_doc.get("updated_at") or "")
+    if prev_at[:5] != today_md:
+        return []
+    prev_flights = prev_doc.get("flights")
+    if not isinstance(prev_flights, dict) or not prev_flights:
+        return []
+    prev_list = prev_doc.get("changes")
+    if not isinstance(prev_list, list):
+        prev_list = []
+    at = now.strftime("%H:%M")
+    new = []
+    for fid in sorted(flights):
+        cur = flights[fid]
+        old = prev_flights.get(fid)
+        if not isinstance(cur, dict) or not isinstance(old, dict):
+            continue
+        direction = str(cur.get("d") or old.get("d") or "")
+        for k in CHANGE_KEYS:
+            nv = str(cur.get(k) or "").strip()
+            ov = str(old.get(k) or "").strip()
+            if nv == ov or not nv:
+                continue
+            new.append({"at": at, "f": fid, "d": direction, "k": k, "old": ov or "-", "new": nv})
+    return (new + [x for x in prev_list if isinstance(x, dict)])[:CHANGE_MAX]
+
+
+def build_preview(now) -> dict:
+    """1일후(D+1)·2일후(D+2) 예정편 요약 { 'YYYYMMDD': [ {d,f,s,e,r,ap,nm,g,t,reg,sub,st,(c)}, ... ] }.
+    D+1/D+2 도착·출발 TTL 캐시(25분)에서 만들고 캐시가 없으면 그 날짜는 생략한다."""
+    out = {}
+    for off in (1, 2):
+        day = (now + timedelta(days=off)).strftime("%Y%m%d")
+        items = []
+        for is_arr in (True, False):
+            cached = _CACHED_FLIGHTS.get((day, is_arr))
+            if isinstance(cached, list):
+                items.extend(cached)
+        if items:
+            items.sort(key=lambda i: (i.get("s", ""), i.get("d", ""), i.get("f", "")))
+            out[day] = items
+    return out
+
+
+def build_past(now) -> dict:
+    """2일전(D-2)·1일전(D-1) 도착·출발 요약 { 'YYYYMMDD': [ {d,f,s,e,r,ap,nm,g,t,reg,sub,st,(c)}, ... ] }.
+    D-2/D-1 도착·출발 TTL 캐시(25분)에서 만들고 캐시가 없으면 그 날짜는 생략한다."""
+    out = {}
+    for off in (-2, -1):
+        day = (now + timedelta(days=off)).strftime("%Y%m%d")
+        items = []
+        for is_arr in (True, False):
+            cached = _CACHED_FLIGHTS.get((day, is_arr))
+            if isinstance(cached, list):
+                items.extend(cached)
+        if items:
+            items.sort(key=lambda i: (i.get("s", ""), i.get("d", ""), i.get("f", "")))
+            out[day] = items
+    return out
+
+
+def main() -> int:
+    key = os.environ.get("DATA_GO_KR_SERVICE_KEY", "")
+    if not key:
+        print("ERROR: DATA_GO_KR_SERVICE_KEY is not set in environment", file=sys.stderr)
+        return 2
+    _register_service_key(key)
+    t_start = time.time()
+
+    kst = timezone(timedelta(hours=9))
+    now = datetime.now(kst)
+    today = now.strftime("%Y%m%d")
+    d_minus_1 = (now - timedelta(days=1)).strftime("%Y%m%d")
+    d_minus_2 = (now - timedelta(days=2)).strftime("%Y%m%d")
+    d_minus_3 = (now - timedelta(days=3)).strftime("%Y%m%d")
+    d_plus_1 = (now + timedelta(days=1)).strftime("%Y%m%d")
+    d_plus_2 = (now + timedelta(days=2)).strftime("%Y%m%d")
+    d_plus_3 = (now + timedelta(days=3)).strftime("%Y%m%d")
+
+    # 영종구 날씨(Open-Meteo — 공공데이터포털 한도와 무관)를 운항 API 호출들과 병렬로 먼저 시작한다.
+    yj_wx_exec = ThreadPoolExecutor(max_workers=1)
+
+    def _fetch_yj_safe():
+        try:
+            return fetch_openmeteo_yj(now)
+        except Exception as exc:
+            print(f"WARN yj_wx skipped: {safe_err(exc, 120)}", file=sys.stderr)
+            return None
+
+    fut_yj = yj_wx_exec.submit(_fetch_yj_safe)
+
+    # D-3~D-1/D+1~D+3 캐시 실패(일시 오류·한도)는 경고만 남기고 오늘 데이터 저장을 계속한다
+    # GitHub Actions 러너는 cache/ 가 비어 있어 매 실행 새로 받는다(12콜/실행 → 하루 약 3,500콜, 10만건 한도 내).
+    cache_jobs = (
+        ("arr_m3", d_minus_3, True), ("arr_m2", d_minus_2, True), ("arr_m1", d_minus_1, True),
+        ("arr_p1", d_plus_1, True), ("arr_p2", d_plus_2, True),
+        ("dep_m2", d_minus_2, False), ("dep_m1", d_minus_1, False),
+        ("dep_p1", d_plus_1, False), ("dep_p2", d_plus_2, False), ("dep_p3", d_plus_3, False),
+    )
+    cache_res = {}
+    with ThreadPoolExecutor(max_workers=10) as pool:
+        futs = {pool.submit(load_cached_by_reg_safe, key, d, is_arr, label): label for label, d, is_arr in cache_jobs}
+        fut_arr = pool.submit(fetch_all, key, "getFltArrivalsDeOdp", True, today, True)
+        fut_dep = pool.submit(fetch_all, key, "getFltDeparturesDeOdp", False, today)
+        for fut in as_completed(futs):
+            cache_res[futs[fut]] = fut.result()
+        arr, today_arr_by_reg = fut_arr.result()
+        dep = fut_dep.result()
+    arr_m3 = cache_res.get("arr_m3") or {}
+    arr_m2 = cache_res.get("arr_m2") or {}
+    arr_m1 = cache_res.get("arr_m1") or {}
+    dep_p1 = cache_res.get("dep_p1") or {}
+    dep_p2 = cache_res.get("dep_p2") or {}
+    dep_p3 = cache_res.get("dep_p3") or {}
+
+    # Merge D-3 + D-2 + D-1 + D arrivals keyed by aircraft registration
+    all_arr_by_reg = {}
+    for src in (arr_m3, arr_m2, arr_m1, today_arr_by_reg):
+        for reg, items in src.items():
+            all_arr_by_reg.setdefault(reg, []).extend(items)
+
+    # Build departure lookup by reg for D + D+1 + D+2 + D+3 linking
+    dep_by_reg = {}
+    for src in (dep_p1, dep_p2, dep_p3):
+        for reg, items in src.items():
+            dep_by_reg.setdefault(reg, []).extend(items)
+    for k, v in dep.items():
+        for rec in v:
+            reg = rec.get("reg")
+            eff = rec.get("_eff", "")
+            if reg and eff:
+                dep_by_reg.setdefault(reg, []).append({
+                    "f": rec["f"],
+                    "dt": eff,
+                    "ap": rec["ap"],
+                    "nm": rec["nm"],
+                    "s": rec["s"],
+                    "e": rec["e"],
+                    "g": rec.get("g", ""),
+                    "st": rec.get("st", ""),
+                    "t": rec.get("t", ""),
+                })
+
+    flights = {}
+    next_count = 0
+    for k, v in arr.items():
+        rec = dict(v[0] if len(v) == 1 else sorted(v, key=lambda i: i["s"])[0])
+        arr_eff = rec.pop("_eff", "")
+        reg = rec.get("reg")
+        if reg and arr_eff:
+            cands = [dp for dp in dep_by_reg.get(reg, []) if dp.get("dt", "") and dp["dt"] > arr_eff]
+            if cands:
+                best = min(cands, key=lambda dp: dp["dt"])
+                nx = {
+                    "f": best["f"],
+                    "ap": best["ap"],
+                    "nm": best["nm"],
+                    "s": best["s"],
+                    "e": best["e"],
+                }
+                if best.get("g"):
+                    nx["g"] = best["g"]
+                if best.get("st") and best["st"] != best.get("g"):
+                    nx["st"] = best["st"]
+                if best.get("t"):
+                    nx["t"] = best["t"]
+                if best.get("dt") and len(best["dt"]) >= 8:
+                    d_str = best["dt"]
+                    nx["day"] = f"{d_str[4:6]}/{d_str[6:8]}"
+                rec["next"] = nx
+                next_count += 1
+        flights[k] = rec
+    prev_count = 0
+    for k, v in dep.items():
+        rec = dict(v[0] if len(v) == 1 else sorted(v, key=lambda i: i["s"])[0])
+        dep_eff = rec.pop("_eff", "")
+        reg = rec.get("reg")
+        if reg and dep_eff:
+            cands = [a for a in all_arr_by_reg.get(reg, []) if a.get("dt", "") and a["dt"] < dep_eff]
+            if cands:
+                best = max(cands, key=lambda a: a["dt"])
+                p = {
+                    "f": best["f"],
+                    "ap": best["ap"],
+                    "nm": best["nm"],
+                    "s": best["s"],
+                    "e": best["e"],
+                }
+                if best.get("g"):
+                    p["g"] = best["g"]
+                if best.get("st") and best["st"] != best.get("g"):
+                    p["st"] = best["st"]
+                if best.get("t"):
+                    p["t"] = best["t"]
+                if best.get("date") != today:
+                    d_str = best["date"]
+                    p["day"] = f"{d_str[4:6]}/{d_str[6:8]}"
+                rec["prev"] = p
+                prev_count += 1
+        flights[k] = rec
+
+    with_reg = sum(1 for v in flights.values() if v.get("reg"))
+    counts = {}
+    for k in flights:
+        p = k[:2]
+        counts[p] = counts.get(p, 0) + 1
+
+    prev_flights = {}
+    prev_wx_at = ""
+    prev_weather = None
+    prev_doc = {}
+    if os.path.exists(OUT_PATH):
+        try:
+            with open(OUT_PATH, "r", encoding="utf-8") as f:
+                prev_doc = json.load(f) or {}
+            prev_flights = prev_doc.get("flights") or {}
+            prev_wx_at = str(prev_doc.get("wx_updated_at") or "")
+            if isinstance(prev_doc.get("weather"), dict):
+                prev_weather = prev_doc.get("weather")
+        except Exception:
+            prev_flights = {}
+            prev_doc = {}
+
+    # 상대 공항 날씨(StatusOfPassengerWorldWeatherInfo) — 실패해도 운항 갱신은 절대 실패하지 않게 감싸고
+    # 5분 주기에서도 별도 1,000건/일 한도 보호를 위해 15분마다만 갱신(그 사이엔 직전 wx 유지)
+    wx_at = ""
+    wx_summary = ""
+    prev_wx_dt = _parse_mdhm(prev_wx_at, now) if prev_wx_at else None
+    wx_age = (now - prev_wx_dt).total_seconds() if prev_wx_dt is not None else None
+    if wx_age is not None and 0 <= wx_age < WORLD_WX_MIN_INTERVAL_SECONDS:
+        for fid, rec in flights.items():
+            p = prev_flights.get(fid) or {}
+            if isinstance(p, dict) and p.get("wx"):
+                rec["wx"] = p["wx"]
+        wx_at = prev_wx_at
+        wx_summary = f" wx=reused({int(wx_age // 60)}m)"
+    else:
+        try:
+            wx_raw = fetch_world_weather(key)
+            wx_idx = build_world_weather_index(wx_raw, now)
+            wx_stats = apply_world_weather(flights, wx_idx)
+            wx_matched = sum(wx_stats[s]["fid"] + wx_stats[s]["ap"] for s in ("arr", "dep"))
+            if wx_matched <= 0:
+                raise RuntimeError("world weather returned no usable values")
+            wx_at = now.strftime("%m/%d %H:%M")
+            wx_summary = (
+                f" arr_wx={wx_stats['arr']['fid'] + wx_stats['arr']['ap']}/{wx_stats['arr']['total']}"
+                f" dep_wx={wx_stats['dep']['fid'] + wx_stats['dep']['ap']}/{wx_stats['dep']['total']}"
+                f" wx_fid={wx_stats['arr']['fid'] + wx_stats['dep']['fid']} wx_ap={wx_stats['arr']['ap'] + wx_stats['dep']['ap']}"
+            )
+        except Exception as exc:
+            # 날씨 API 오류 시: 이전에 붙어 있던 wx는 유지하고 운항 데이터는 정상 저장
+            for fid, rec in flights.items():
+                p = prev_flights.get(fid) or {}
+                if isinstance(p, dict) and p.get("wx"):
+                    rec["wx"] = p["wx"]
+            wx_at = prev_wx_at
+            wx_summary = f" wx_error={safe_err(exc, 120)}"
+
+    weather_info = fetch_icn_weather(now)
+    if not weather_info and prev_weather:
+        weather_info = dict(prev_weather)
+        weather_info["cond_ko"] = cond_to_ko(weather_info.get("cond"))
+
+    # 영종구 날씨: 병렬로 시작해 둔 Open-Meteo 결과 수집 → compact payload(live_yj_wx) 생성
+    try:
+        yj_all = fut_yj.result(timeout=60)
+    except Exception as exc:
+        yj_all = None
+        print(f"WARN yj_wx result skipped: {safe_err(exc, 120)}", file=sys.stderr)
+    try:
+        yj_wx_exec.shutdown(wait=False)
+    except Exception:
+        pass
+    prev_yj_wx = None
+    try:
+        if os.path.exists(YJ_WX_PATH):
+            with open(YJ_WX_PATH, "r", encoding="utf-8") as f:
+                prev_yj_wx = json.load(f)
+    except Exception:
+        prev_yj_wx = None
+    yj_wx_json = None
+    yj_wx_state = "empty"
+    if yj_all:
+        today_iso_yj = now.strftime("%Y-%m-%d")
+        fut_days = [x for x in (yj_all.get("days") or []) if x.get("date") and x["date"] > today_iso_yj]
+        yj_wx_payload_json, yj_wx_days_label = build_yj_wx_payload(yj_all, fut_days, now, prev_yj_wx)
+        if yj_wx_payload_json:
+            yj_wx_json = yj_wx_payload_json
+            yj_wx_state = f"ready({yj_wx_days_label})"
+    if yj_wx_json is None and prev_yj_wx:
+        yj_wx_state = "stale(prev kept)"
+
+    # 운항요일·예정시각 자동 갱신(dow_map): 1일 1회(또는 날짜 변경/20시간 경과) 7일 스캔(14콜), 실패 시 직전 캐시 유지
+    dow_map, dow_state = load_or_refresh_dow_map(key, now, force=("--force-dow" in sys.argv[1:]))
+    # 변경 로그(changes): 직전 data/live_icn.json 대비 g·st·e·r·c·x 변경, 최신순 최대 120건, 날짜 바뀌면 초기화
+    changes = build_change_log(prev_doc, flights, now)
+    payload = {
+        "updated_at": now.strftime("%m/%d %H:%M"),
+        "full_sync_at": now.strftime("%m/%d %H:%M"),
+        "arr_count": len(arr),
+        "dep_count": len(dep),
+        "reg_count": with_reg,
+        "prev_count": prev_count,
+        "next_count": next_count,
+        "counts": counts,
+        "weather": weather_info,
+        "changes": changes,
+    }
+    if wx_at:
+        payload["wx_updated_at"] = wx_at
+    if dow_map:
+        payload["dow_map"] = dow_map
+    payload["flights"] = flights
+    raw_json = json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
+
+    preview_obj = build_preview(now)
+    preview_json = None
+    preview_state = "empty"
+    if preview_obj:
+        preview_json = json.dumps(preview_obj, ensure_ascii=False, separators=(",", ":"))
+        preview_state = f"size({len(preview_json)}c)"
+    past_obj = build_past(now)
+    past_json = None
+    past_state = "empty"
+    if past_obj:
+        past_json = json.dumps(past_obj, ensure_ascii=False, separators=(",", ":"))
+        past_state = f"size({len(past_json)}c)"
+
+    pub = publish_sync_payload(raw_json, now, preview_json, past_json, yj_wx_json)
+
+    def _quota_num(v):
+        try:
+            return float(v)
+        except Exception:
+            return 0.0
+    rl_txt = ",".join(
+        f"{v}/{k}"
+        for k, v in sorted(_HTTP_STATS["quota"].items(), key=lambda kv: -_quota_num(kv[0]))
+    )
+    print(
+        f"SYNC_OK updated_at={payload['updated_at']} arr={len(arr)} dep={len(dep)} with_reg={with_reg} prev_linked={prev_count} next_linked={next_count} counts={counts}{wx_summary} dow={len(dow_map)}:{dow_state} chg={len(changes)} pv={preview_state}({sum(len(v) for v in preview_obj.values())}편) past={past_state}({sum(len(v) for v in past_obj.values())}편) yjwx={yj_wx_state} written={[k for k, v in pub.items() if v]} calls={_HTTP_STATS['calls']} rl={rl_txt} elapsed={time.time() - t_start:.1f}s bytes={len(raw_json.encode('utf-8'))}"
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        _rc = main()
+    except SystemExit:
+        raise
+    except Exception as _exc:  # 트레이스백에 URL·serviceKey가 찍히지 않도록 정제된 오류만 출력
+        print(f"SYNC_ERROR {safe_err(_exc, 300)}", file=sys.stderr)
+        _rc = 1
+    raise SystemExit(_rc)
