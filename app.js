@@ -1070,11 +1070,227 @@ function getPrevDayLinkedArrivalsMap() {
   return map;
 }
 
+/* ───── 2026-12-31 지시: 도착편 착륙/도착 상태 자동 빤짝임 + 도착 탭 카드 빈 곳 20초 빤짝임 ─────
+   · 착륙(remark '착륙') → remark가 '도착'으로 바뀔 때까지 무한(infinite) 빤짝(파랑/시안)
+   · 도착(remark '도착') → 도착 시각부터 3분(180초) 동안만 빤짝(초록) 후 자동 종료
+       - 도착 시각: (1) actual 필드(HHMM 또는 YYYYMMDDHHMM, KST) 우선
+                    (2) 없으면 localStorage["ke_arr_seen"]의 "FID@YYYYMMDD" 최초 감지 시각
+                        (처음 감지할 때 오늘 changes[]의 '도착' 전환 시각 → 없으면 예정/변경 도착시각 e(과거) → 없으면 지금)
+       - 이미 3분이 지났으면 빤짝임 없음. 페이지 새로고침/폴링 때도 남은 시간만큼만 빤짝이고 만료 시 자동 정지.
+   · 도착 탭(article.item) 카드 빈 여백 클릭 → 그 카드의 도착편(.live-row)이 20초 빤짝(스케쥴 탭과 같은 0.5s×40).
+   · 스케쥴 탭 도착편 카드도 같은 착륙/도착 자동 빤짝임 + 착륙/도착 배지를 쓴다(schedCardHtml).
+   · 오늘(KST) 도착편에만 적용 — 어제(live_past)·내일 예정(preview) 카드는 제외. */
+const ARR_BLINK_DONE_MS = 180000;
+const ARR_BLINK_TAP_MS = 20000;
+const ARR_BLINK_CYCLE_MS = 500;
+const ARR_SEEN_LS_KEY = "ke_arr_seen";
+const ARR_BLINK_LAND_CLS = "arr-blink-land";
+const ARR_BLINK_DONE_CLS = "arr-blink-done";
+const ARR_BLINK_TAP_CLS = "arr-blink-tap";
+let __arrSeenRaw = null;
+let __arrSeenMap = {};
+function arrStatusKind(remark) {
+  const s = String(remark == null ? "" : remark);
+  if (/도착/.test(s)) return "arr";
+  if (/착륙/.test(s)) return "land";
+  return "";
+}
+function arrSeenLoad() {
+  try {
+    const raw = localStorage.getItem(ARR_SEEN_LS_KEY) || "";
+    if (raw !== __arrSeenRaw) {
+      __arrSeenRaw = raw;
+      let o = {};
+      if (raw) { try { const p = JSON.parse(raw); if (p && typeof p === "object" && !Array.isArray(p)) o = p; } catch (e1) { o = {}; } }
+      __arrSeenMap = o;
+    }
+  } catch (e2) {}
+  return __arrSeenMap || (__arrSeenMap = {});
+}
+function arrSeenSave(map) {
+  __arrSeenMap = map || {};
+  try { __arrSeenRaw = JSON.stringify(__arrSeenMap); localStorage.setItem(ARR_SEEN_LS_KEY, __arrSeenRaw); } catch (e) {}
+}
+function arrSeenKey(fid, dayKey) {
+  const nf = normFid(fid);
+  return nf ? (nf + "@" + String(dayKey || "")) : "";
+}
+function arrSeenPrune(map) {
+  const todayKey = pvDateKey(0);
+  const ks = Object.keys(map || {});
+  for (let i = 0; i < ks.length; i++) {
+    const k = ks[i];
+    const at = k.lastIndexOf("@");
+    const dk = at >= 0 ? k.slice(at + 1) : "";
+    if (dk && dk < todayKey) { try { delete map[k]; } catch (e) {} }
+  }
+}
+/* 'actual' 값(HHMM · YYYYMMDDHHMM, KST) → epoch ms. 실패 시 null */
+function arrParseKstActualMs(raw, dayKey) {
+  const d = String(raw == null ? "" : raw).replace(/[^0-9]/g, "");
+  if (!d) return null;
+  if (d.length === 14) return arrParseKstActualMs(d.slice(0, 12), dayKey);
+  if (d.length === 12) {
+    const y = Number(d.slice(0, 4)), mo = Number(d.slice(4, 6)), dd = Number(d.slice(6, 8)), hh = Number(d.slice(8, 10)), mi = Number(d.slice(10, 12));
+    if (mo < 1 || mo > 12 || dd < 1 || dd > 31 || hh > 23 || mi > 59) return null;
+    return Date.UTC(y, mo - 1, dd, hh, mi) - 9 * 3600 * 1000;
+  }
+  if (d.length === 4) {
+    const hh = Number(d.slice(0, 2)), mi = Number(d.slice(2, 4));
+    if (hh > 23 || mi > 59) return null;
+    const m = String(dayKey || "").match(/^(\d{4})(\d{2})(\d{2})$/);
+    if (!m) return null;
+    return Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]), hh, mi) - 9 * 3600 * 1000;
+  }
+  return null;
+}
+/* 오늘 liveData.changes[]에서 이 편이 '도착'으로 바뀐 시각(HH:MM) → epoch ms (없으면 null) */
+function arrChangeDoneMs(fid, dayKey) {
+  const nf = normFid(fid);
+  const todayKey = pvDateKey(0);
+  if (!nf || String(dayKey || "") !== todayKey) return null;
+  const ch = (liveData && Array.isArray(liveData.changes)) ? liveData.changes : null;
+  if (!ch) return null;
+  const dk = String(todayKey).match(/^(\d{4})(\d{2})(\d{2})$/);
+  if (!dk) return null;
+  for (let i = 0; i < ch.length; i++) {
+    const c = ch[i];
+    if (!c || String(c.d || "") !== "A") continue;
+    if (normFid(c.f || "") !== nf) continue;
+    if (String(c.k || "") !== "r") continue;
+    if (!/도착/.test(String(c.new || ""))) continue;
+    const m = String(c.at || "").trim().match(/^(\d{1,2}):(\d{2})$/);
+    if (!m) continue;
+    const hh = Number(m[1]), mi = Number(m[2]);
+    if (hh > 23 || mi > 59) continue;
+    return Date.UTC(Number(dk[1]), Number(dk[2]) - 1, Number(dk[3]), hh, mi) - 9 * 3600 * 1000;
+  }
+  return null;
+}
+/* 도착편 1건의 상태 빤짝임 판정 — 빤짝일 없으면 null.
+   반환 { kind: "land"|"arr", cls, until(0=무한), iter("infinite"|숫자문자열), remainMs } */
+function arrBlinkStateFor(it, dayKey, nowMs) {
+  if (!it) return null;
+  const todayKey = pvDateKey(0);
+  const dk = String(dayKey || todayKey);
+  if (dk !== todayKey) return null;               /* 오늘 편만 — 어제(live_past)·내일 예정은 제외 */
+  if (it._isPrevDay) return null;
+  const fid = normFid(it.f != null ? it.f : (it.fid != null ? it.fid : ""));
+  if (!fid) return null;
+  const kind = arrStatusKind(it.r != null ? it.r : it.remark);
+  if (!kind) return null;
+  const now = (nowMs != null && isFinite(nowMs)) ? Number(nowMs) : Date.now();
+  if (kind === "land") return { kind: "land", cls: ARR_BLINK_LAND_CLS, until: 0, iter: "infinite", remainMs: 0 };
+  /* 도착 — 도착 시각 + 3분까지만 */
+  const actualRaw = (it.actual != null) ? it.actual : it.actualTime;
+  const actMs = arrParseKstActualMs(actualRaw, dk);
+  let base = null;
+  if (actMs != null) {
+    base = actMs;
+  } else {
+    const seen = arrSeenLoad();
+    const key = arrSeenKey(fid, dk);
+    if (seen[key] != null && isFinite(Number(seen[key]))) {
+      base = Number(seen[key]);
+    } else {
+      let guess = arrChangeDoneMs(fid, dk);
+      if (guess == null) {
+        const eMs = arrParseKstActualMs(it.e, dk);
+        if (eMs != null && eMs <= now + 60000 && eMs >= now - 12 * 3600 * 1000) guess = eMs;
+      }
+      if (guess == null) guess = now;
+      base = guess;
+      seen[key] = base;
+      arrSeenPrune(seen);
+      arrSeenSave(seen);
+    }
+  }
+  const until = base + ARR_BLINK_DONE_MS;
+  const remain = until - now;
+  if (remain <= 0) return null;
+  return { kind: "arr", cls: ARR_BLINK_DONE_CLS, until: until, iter: String(Math.max(1, Math.ceil(remain / ARR_BLINK_CYCLE_MS))), remainMs: remain };
+}
+/* 만료 시각이 지난 도착 3분 빤짝임을 실제 DOM에서 제거(1초 틱) — 착륙(무한)은 data-arr-blink-until이 없어 대상 아님 */
+function arrBlinkTick(nowMs) {
+  const now = (nowMs != null && isFinite(nowMs)) ? Number(nowMs) : Date.now();
+  if (typeof document === "undefined" || !document.querySelectorAll) return 0;
+  let nodes;
+  try { nodes = document.querySelectorAll("[data-arr-blink-until]") || []; } catch (e) { return 0; }
+  let cleared = 0;
+  for (let i = 0; i < nodes.length; i++) {
+    const el = nodes[i];
+    let until = 0;
+    try { until = Number(el.getAttribute("data-arr-blink-until") || "0"); } catch (e1) { until = 0; }
+    if (!(until > 0) || now < until) continue;
+    try {
+      el.classList.remove(ARR_BLINK_DONE_CLS, ARR_BLINK_LAND_CLS);
+      el.removeAttribute("data-arr-blink-until");
+      el.removeAttribute("data-arr-blink");
+      if (el.style && el.style.removeProperty) el.style.removeProperty("--arr-blink-n");
+    } catch (e2) {}
+    cleared++;
+  }
+  return cleared;
+}
+/* 도착 탭 카드 빈 여백 20초 빤짝 — 누른 카드의 도착편(.live-row)에 arr-blink-tap(0.5s × 40) */
+let arrTapBlinkTimer = 0;
+let arrTapBlinkEls = [];
+function arrClearTapBlink() {
+  if (arrTapBlinkTimer) { try { clearTimeout(arrTapBlinkTimer); } catch (e0) {} arrTapBlinkTimer = 0; }
+  const els = arrTapBlinkEls || [];
+  for (let i = 0; i < els.length; i++) {
+    try { if (els[i] && els[i].classList) els[i].classList.remove(ARR_BLINK_TAP_CLS); } catch (e1) {}
+  }
+  arrTapBlinkEls = [];
+}
+function arrTapBlinkCard(card) {
+  if (!card) return false;
+  arrClearTapBlink();
+  const els = [];
+  try {
+    const rows = card.querySelectorAll ? card.querySelectorAll(".live-row[data-live-fid]") : [];
+    for (let i = 0; i < rows.length; i++) { if (rows[i] && els.indexOf(rows[i]) < 0) els.push(rows[i]); }
+  } catch (e0) {}
+  if (!els.length && card.classList) els.push(card);
+  for (let i = 0; i < els.length; i++) {
+    try {
+      if (els[i].classList) {
+        void els[i].offsetWidth; /* 같은 카드를 다시 눌러도 CSS 애니메이션이 0초→20초 재시작되도록 reflow */
+        els[i].classList.add(ARR_BLINK_TAP_CLS);
+      }
+    } catch (e2) {}
+  }
+  arrTapBlinkEls = els;
+  arrTapBlinkTimer = setTimeout(function () {
+    arrTapBlinkTimer = 0;
+    const es = arrTapBlinkEls || [];
+    for (let i = 0; i < es.length; i++) {
+      try { if (es[i] && es[i].classList) es[i].classList.remove(ARR_BLINK_TAP_CLS); } catch (e3) {}
+    }
+    arrTapBlinkEls = [];
+  }, ARR_BLINK_TAP_MS);
+  return true;
+}
+function arrTapBlinkFromEvent(e) {
+  if (activeTab !== "arr") return false;
+  const t = e && e.target;
+  if (!t || !t.closest) return false;
+  /* 버튼·링크·입력칸·역할 버튼(메모 등) 등 조작 요소 클릭은 기존 동작만 */
+  if (t.closest("button, a, input, textarea, select, label, [role='button'], [role='link'], [data-copy-line], [data-note-open], [data-reg-open], [data-jump-fid], [data-watch-fid], [data-watch-route], [data-sched-toggle]")) return false;
+  const card = t.closest("article.item");
+  if (!card) return false;
+  let rows = [];
+  try { rows = card.querySelectorAll ? card.querySelectorAll(".live-row[data-live-fid]") : []; } catch (e0) { rows = []; }
+  if (!rows || !rows.length) return false;
+  return arrTapBlinkCard(card);
+}
+
 function renderLiveBlock(items) {
   if (!items.length) return "";
   return `<div class="live-box">` + items.map(it => {
     const isArr = it.d === "A";
     const st = it.r || "";
+    const arrBlk = isArr ? arrBlinkStateFor(it, pvDateKey(0)) : null;
     const dirLabel = isArr
       ? (/도착/.test(st) ? "도착" : (/착륙/.test(st) ? "착륙" : ""))
       : "출발";
@@ -1203,7 +1419,7 @@ function renderLiveBlock(items) {
     const watchPill = (isArr && !it._isPrevDay)
       ? `<button class="live-watch-pill ${isWatchedFid(it.f) ? "watching" : ""}" type="button" data-watch-fid="${esc(it.f)}" aria-label="${esc(it.f)} 도착 알림 ${isWatchedFid(it.f) ? "해제" : "등록"}">${isWatchedFid(it.f) ? (ICO_BELL + " 알림중") : (ICO_BELL_OFF + " 알림")}</button>`
       : "";
-    return `<div class="live-row ${getArrCardCls(it.f, isArr, it.ap, "")}" data-live-fid="${esc(it.f)}">
+    return `<div class="live-row ${getArrCardCls(it.f, isArr, it.ap, "")}${arrBlk ? " " + arrBlk.cls : ""}" data-live-fid="${esc(it.f)}"${arrBlk ? ` data-arr-blink="${arrBlk.kind}" data-arr-blink-until="${arrBlk.until}"` : ""}${arrBlk && arrBlk.kind === "arr" ? ` style="--arr-blink-n:${arrBlk.iter}"` : ""}>
       <div class="live-head">
         <div class="live-left">
           ${dirLabel ? `<span class="live-dir ${dirCls}">${dirLabel}</span>` : ""}
@@ -4999,7 +5215,10 @@ function handleResultListClick(e) {
   if (e.target.closest("[data-note-cancel]")) {
     editingNoteId = null;
     render();
+    return;
   }
+  /* 2026-12-31 지시: 도착 탭 카드 빈 여백 클릭 → 그 카드의 도착편 20초 빤짝(버튼·링크·글씨 등 조작 요소는 기존 동작만) */
+  arrTapBlinkFromEvent(e);
 }
 elList.addEventListener("click", handleResultListClick);
 const elFavListDiv = document.getElementById("favList");
@@ -7514,7 +7733,7 @@ function ensureClRaw(onReady, onError) {
   if (clRawLoading) return;
   clRawLoading = true;
   const sc = document.createElement("script");
-  sc.src = "checklist_raw.js?v=20261231e";
+  sc.src = "checklist_raw.js?v=20261231f";
   sc.async = true;
   sc.onload = () => {
     clRawLoading = false;
@@ -8276,6 +8495,7 @@ const cafeData = { today: "2026-12-30", tomorrow: "2026-12-31" };
     const w = (m.weekday || "").replace(/[^일월화수목금토]/g, "");
     el.textContent = `${m.year}년 ${m.month}월 ${m.day}일 (${w}) ${h}:${m.minute}:${m.second}`;
     if (m.second === "00") { try { syncDepUrgentClasses(); } catch (e2) {} try { refreshRegTlNowMarker(); } catch (e3) {} }
+    try { arrBlinkTick(); } catch (e4) {} /* 2026-12-31: 도착 3분 빤짝 만료 자동 정지 */
   }
   tick();
   setInterval(tick, 1000);
@@ -9543,9 +9763,20 @@ function schedCardHtml(it, isArr, dayMmdd) {
   if (it.pairKey) cls.push("has-pair");
   if (it.tight) cls.push("is-tight");
   if (it.pairKey && it.pairKey === schedSelPair) cls.push("is-sel");
-  const styleAttr = it.pairColor ? ` style="--sc:${esc(it.pairColor)}"` : "";
   const idAttr = (isArr ? "schedArrCard-" : "schedDepCard-") + it.fid;
   const rec = it.rec || {};
+  /* 2026-12-31 지시: 스케쥴 도착편 카드에도 착륙/도착 배지 + 같은 자동 빤짝임(착륙=무한 / 도착=3분)
+     — 배지는 도착 탭 .live-dir 과 똑같은 색·스타일(live-dir-arr 빨강 / live-dir-land 노랑)을 그대로 쓴다. */
+  const arrStKind = isArr ? arrStatusKind(rec.r) : "";
+  const arrStHtml = arrStKind === "arr"
+    ? `<span class="sched-arr-status live-dir live-dir-arr" title="도착">도착</span>`
+    : (arrStKind === "land" ? `<span class="sched-arr-status live-dir live-dir-land" title="착륙">착륙</span>` : "");
+  const arrBlk = isArr ? arrBlinkStateFor({ f: it.fid, r: rec.r, e: rec.e, actual: rec.actual, actualTime: rec.actualTime }, it.dateKey) : null;
+  if (arrBlk) cls.push(arrBlk.cls);
+  const styleParts = [];
+  if (it.pairColor) styleParts.push("--sc:" + esc(it.pairColor));
+  if (arrBlk && arrBlk.kind === "arr") styleParts.push("--arr-blink-n:" + arrBlk.iter);
+  const styleAttr = styleParts.length ? ` style="${styleParts.join(";")}"` : "";
   const tRaw = (rec.e && /^\d{4}$/.test(String(rec.e))) ? String(rec.e) : String(rec.s || "");
   const timeTxt = fmtTime(tRaw);
   const schedRow = it.changed ? `<div class="sched-sched-row">예정 ${esc(fmtTime(rec.s))}</div>` : "";
@@ -9583,9 +9814,9 @@ function schedCardHtml(it, isArr, dayMmdd) {
   const aria = fidDisp + " " + (isArr ? "도착" : "출발") + " " + timeTxt + (dockVal ? " 도크 " + dockVal : "");
   const jumpLabel = (isArr ? "도착" : "출발") + " 탭에서 보기";
   /* 2026-12-30 지시: 편명 버튼 대신 카드 전체(× 제외) 클릭 → 해당 탭 카드로 점프 — data-sched-jump·date를 카드 루트에 */
-  return `<div class="${cls.join(" ")}" id="${idAttr}" data-sched-card="1" data-sched-side="${isArr ? "A" : "D"}" data-sched-fid="${esc(it.fid)}" data-sched-jump="${esc(it.fid)}" data-sched-date="${esc(it.dateMmdd)}" data-sched-pair="${esc(it.pairKey)}"${styleAttr} role="button" tabindex="0" aria-label="${esc(aria + " · " + jumpLabel)}" title="${esc(jumpLabel)}">
+  return `<div class="${cls.join(" ")}" id="${idAttr}" data-sched-card="1" data-sched-side="${isArr ? "A" : "D"}" data-sched-fid="${esc(it.fid)}" data-sched-jump="${esc(it.fid)}" data-sched-date="${esc(it.dateMmdd)}" data-sched-pair="${esc(it.pairKey)}"${arrBlk ? ` data-arr-blink="${arrBlk.kind}" data-arr-blink-until="${arrBlk.until}"` : ""}${styleAttr} role="button" tabindex="0" aria-label="${esc(aria + " · " + jumpLabel)}" title="${esc(jumpLabel)}">
     <button type="button" class="sched-del" data-sched-del="${esc(it.fid)}" aria-label="${esc(fidDisp)} 삭제">×</button>
-    <div class="sched-top">${dateHtml}<span class="sched-time">${esc(timeTxt)}</span>${delayHtml}</div>
+    <div class="sched-top">${dateHtml}<span class="sched-time">${esc(timeTxt)}</span>${delayHtml}${arrStHtml}</div>
     ${schedRow}
     <div class="sched-fid">${esc(fidDisp)}</div>
     ${dockHtml}
@@ -10007,7 +10238,7 @@ function toggleSchedPairSel(key) {
    · × 버튼 = 삭제만 / 카드 안 글씨(텍스트 요소) = 도착·출발 탭 점프 / 카드 빈 여백 = 점프 없이
      누른 카드 + 연결된 상대 카드 + 가운데 SVG 연결선을 20초간 빤짝빤짝(@keyframes schedPairBlink 0.5s×40).
    · 연결편 없는 단독 카드는 자기 카드만 빤짝. 20초 안에 다른 카드 빈 곳을 누르면 기존 타이머 clearTimeout 후 새 쌍으로 20초 재시작. */
-const SCHED_CARD_TEXT_SEL = ".sched-fid,.sched-time,.sched-date-chip,.sched-due,.sched-sched-row,.sched-delay,.sched-upcoming-tag,.sched-city,.sched-gate,.sched-hagi,.sched-dur,.sched-ac-reg,.sched-ac-dot,.sched-ac-sub,.sched-sub,.sched-stay-txt,.sched-tight,.sched-conn-arr,.sched-chg-badge,.sched-dock-badge";
+const SCHED_CARD_TEXT_SEL = ".sched-fid,.sched-time,.sched-date-chip,.sched-due,.sched-sched-row,.sched-delay,.sched-upcoming-tag,.sched-arr-status,.sched-city,.sched-gate,.sched-hagi,.sched-dur,.sched-ac-reg,.sched-ac-dot,.sched-ac-sub,.sched-sub,.sched-stay-txt,.sched-tight,.sched-conn-arr,.sched-chg-badge,.sched-dock-badge";
 let schedBlinkTimer = 0;
 let schedBlinkPairKey = "";
 let schedBlinkEls = [];

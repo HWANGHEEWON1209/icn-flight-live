@@ -2980,13 +2980,14 @@
     background: linear-gradient(135deg, rgba(22, 163, 74, 0.34), rgba(21, 128, 61, 0.24)) !important;
     border: 2px solid #4ADE80 !important;
     border-radius: 14px !important;
-    box-shadow: 0 0 0 1px rgba(74, 222, 128, 0.28) !important;
+    /* 2026-12-31: !important 제거 — 착륙/도착·20초 빤짝 애니메이션(keyframes box-shadow)이 이 파란/초록 테두리 위에 글로우를 그릴 수 있도록 */
+    box-shadow: 0 0 0 1px rgba(74, 222, 128, 0.28);
   }
   .arr-card-ke {
     background: linear-gradient(135deg, rgba(37, 99, 235, 0.34), rgba(29, 78, 216, 0.24)) !important;
     border: 2px solid #60A5FA !important;
     border-radius: 14px !important;
-    box-shadow: 0 0 0 1px rgba(96, 165, 250, 0.28) !important;
+    box-shadow: 0 0 0 1px rgba(96, 165, 250, 0.28);
   }
   .live-row.arr-card-ggk,
   .live-row.arr-card-ke {
@@ -5662,6 +5663,41 @@
   .sched-card.sched-pair-blink { animation: schedPairBlink 0.5s ease-in-out 40; }
   .sched-line.is-blink { stroke-width: 5; animation: schedPairBlink 0.5s ease-in-out 40; }
   .sched-dot.is-blink { animation: schedPairBlink 0.5s ease-in-out 40; }
+  /* ===== 2026-12-31 지시: 도착편 착륙/도착 자동 빤짝임 + 도착 탭 카드 빈 곳 20초 빤짝임 =====
+     · 착륙(remark '착륙') → '도착'으로 바뀔 때까지 무한 빤짝(파랑/시안) : animation-iteration-count infinite
+     · 도착(remark '도착') → 도착 후 3분(180초) 동안만 빤짝(초록) : 남은 시간만큼 --arr-blink-n 반복 + 1초 틱이 만료 시 클래스 제거
+     · 도착 탭 카드 빈 여백 클릭 → .live-row 20초 빤짝(schedPairBlink 0.5s × 40 — 스케쥴 탭과 동일) */
+  .live-row { border-radius: 10px; }
+  @keyframes arrBlinkLandRow {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0); filter: brightness(1); }
+    12%, 44%, 78% { box-shadow: 0 0 0 3px #38BDF8, 0 0 22px 3px rgba(56, 189, 248, 0.95); filter: brightness(1.9) drop-shadow(0 0 5px rgba(56, 189, 248, 0.95)); }
+    28%, 60% { box-shadow: 0 0 0 3px #7DD3FC, 0 0 22px 3px rgba(125, 211, 252, 0.9); filter: brightness(1.5) drop-shadow(0 0 5px rgba(125, 211, 252, 0.9)); }
+  }
+  @keyframes arrBlinkDoneRow {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); filter: brightness(1); }
+    12%, 44%, 78% { box-shadow: 0 0 0 3px #22C55E, 0 0 22px 3px rgba(34, 197, 94, 0.95); filter: brightness(1.9) drop-shadow(0 0 5px rgba(34, 197, 94, 0.95)); }
+    28%, 60% { box-shadow: 0 0 0 3px #86EFAC, 0 0 22px 3px rgba(134, 239, 172, 0.9); filter: brightness(1.5) drop-shadow(0 0 5px rgba(134, 239, 172, 0.9)); }
+  }
+  .live-row.arr-blink-land { animation: arrBlinkLandRow 0.5s ease-in-out infinite; }
+  .live-row.arr-blink-done { animation-name: arrBlinkDoneRow; animation-duration: 0.5s; animation-timing-function: ease-in-out; animation-iteration-count: var(--arr-blink-n, infinite); }
+  .live-row.arr-blink-tap { animation: schedPairBlink 0.5s ease-in-out 40; }
+  /* 스케쥴 도착편 카드 — 같은 규칙(착륙 무한 파랑 / 도착 3분 초록) */
+  @keyframes arrBlinkLandCard {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0); }
+    12%, 44%, 78% { box-shadow: 0 0 0 3px #38BDF8, 0 0 22px rgba(56, 189, 248, 0.95); filter: brightness(2.0) drop-shadow(0 0 5px rgba(56, 189, 248, 0.95)); }
+    28%, 60% { box-shadow: 0 0 0 3px #7DD3FC, 0 0 22px rgba(125, 211, 252, 0.9); filter: brightness(1.6) drop-shadow(0 0 5px rgba(125, 211, 252, 0.9)); }
+  }
+  @keyframes arrBlinkDoneCard {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+    12%, 44%, 78% { box-shadow: 0 0 0 3px #22C55E, 0 0 22px rgba(34, 197, 94, 0.95); filter: brightness(2.0) drop-shadow(0 0 5px rgba(34, 197, 94, 0.95)); }
+    28%, 60% { box-shadow: 0 0 0 3px #86EFAC, 0 0 22px rgba(134, 239, 172, 0.9); filter: brightness(1.6) drop-shadow(0 0 5px rgba(134, 239, 172, 0.9)); }
+  }
+  .sched-card.arr-blink-land { animation: arrBlinkLandCard 0.5s ease-in-out infinite; }
+  .sched-card.arr-blink-done { animation-name: arrBlinkDoneCard; animation-duration: 0.5s; animation-timing-function: ease-in-out; animation-iteration-count: var(--arr-blink-n, infinite); }
+  /* 상태 빤짝 중인 스케쥴 카드를 빈 곳 눌러 20초 빤짝을 시작하면 그 20초 빤짝(schedPairBlink)이 우선 — 끝나면 상태 빤짝 재개 */
+  .sched-card.arr-blink-land.sched-pair-blink, .sched-card.arr-blink-done.sched-pair-blink { animation: schedPairBlink 0.5s ease-in-out 40; }
+  /* 스케쥴 착륙/도착 배지 — 도착 탭 .live-dir 과 같은 색·스타일(live-dir-arr 빨강 / live-dir-land 노랑) 그대로 */
+  .sched-arr-status { flex: none; }
   .watch-sched-note { margin-top: 6px; font-size: 11.5px; font-weight: 700; color: #93C5FD; line-height: 1.35; }
 
   /* 2026-12-31 지시: 🔔 실시간 알림을 위로, 스케쥴 보드를 아래로 — 알림 아래 스케쥴 보드 섹션 구분선 */
@@ -6582,7 +6618,7 @@
   </button>
 </div>
 
-<script src="checklist_data.js?v=20261231e"></script>
+<script src="checklist_data.js?v=20261231f"></script>
 <script>
 /* ==== STANDALONE BOOTSTRAP (GitHub Pages) ====
    data/*.json 4개와 data/cafe.json(구내식당 4곳 오늘·내일 식단)을 먼저 받아 localStorage(기존 미니앱 state 키와 동일: live_icn·live_preview·live_past·live_yj_wx)에
@@ -6605,7 +6641,7 @@
   }
   function startApp() {
     var s = document.createElement("script");
-    s.src = "app.js?v=20261231e";
+    s.src = "app.js?v=20261231f";
     s.async = false;
     document.body.appendChild(s);
   }
