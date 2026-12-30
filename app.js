@@ -5016,7 +5016,7 @@ document.getElementById("hagiList")?.addEventListener("click", e => {
   }
   const acJump = e.target.closest("[data-jump-ac]");
   if (acJump) {
-    jumpToAcBySpec((acJump.dataset && acJump.dataset.jumpAcReg) || acJump.getAttribute("data-jump-ac-reg") || "", (acJump.dataset && acJump.dataset.jumpAcSub) || acJump.getAttribute("data-jump-ac-sub") || "");
+    if (!openGalleyJumpBtn(acJump)) jumpToAcBySpec((acJump.dataset && acJump.dataset.jumpAcReg) || acJump.getAttribute("data-jump-ac-reg") || "", (acJump.dataset && acJump.dataset.jumpAcSub) || acJump.getAttribute("data-jump-ac-sub") || "");
     return;
   }
   const regOpenBtn = e.target.closest("[data-reg-open]");
@@ -5101,7 +5101,7 @@ if (elWatchListDiv) {
     }
     const acJumpW = e.target.closest("[data-jump-ac]");
     if (acJumpW) {
-      jumpToAcBySpec((acJumpW.dataset && acJumpW.dataset.jumpAcReg) || acJumpW.getAttribute("data-jump-ac-reg") || "", (acJumpW.dataset && acJumpW.dataset.jumpAcSub) || acJumpW.getAttribute("data-jump-ac-sub") || "");
+      if (!openGalleyJumpBtn(acJumpW)) jumpToAcBySpec((acJumpW.dataset && acJumpW.dataset.jumpAcReg) || acJumpW.getAttribute("data-jump-ac-reg") || "", (acJumpW.dataset && acJumpW.dataset.jumpAcSub) || acJumpW.getAttribute("data-jump-ac-sub") || "");
       return;
     }
     const regOpenW = e.target.closest("[data-reg-open]");
@@ -5150,7 +5150,7 @@ function handleResultListClick(e) {
   }
   const acJump = e.target.closest("[data-jump-ac]");
   if (acJump) {
-    jumpToAcBySpec((acJump.dataset && acJump.dataset.jumpAcReg) || acJump.getAttribute("data-jump-ac-reg") || "", (acJump.dataset && acJump.dataset.jumpAcSub) || acJump.getAttribute("data-jump-ac-sub") || "");
+    if (!openGalleyJumpBtn(acJump)) jumpToAcBySpec((acJump.dataset && acJump.dataset.jumpAcReg) || acJump.getAttribute("data-jump-ac-reg") || "", (acJump.dataset && acJump.dataset.jumpAcSub) || acJump.getAttribute("data-jump-ac-sub") || "");
     return;
   }
   const regOpenBtn = e.target.closest("[data-reg-open]");
@@ -5700,55 +5700,104 @@ document.getElementById("trackSearchBtn")?.addEventListener("click", () => {
 bindSearchEnter(document.getElementById("trackInput"), runTrackLookup);
 
 /* ==== GALLEY-JUMP-BLOCK-START ====
-   ③ 카드 → 기종·갤리 탭 1탭 점프 — 기종/서브타입이 확인된 대한항공 카드에 '📐 도면' 버튼.
+   ③ 카드 → 갤리 도면 — 기종/서브타입이 확인된 대한항공 카드에 '📐 도면' 버튼.
    · reg(HLxxxx)가 AC_CONFIG 에 있으면 그 기종 카드(유일) — 없으면 sub(예: 77W·333·32Q)로 기종 묶음 매칭
-   · 도면 있는 기종은 도면 패널 자동 열기(최대 3장), 도면 없는 기종은 기종 카드로 안전 이동, 매칭 없으면 버튼 숨김 */
-function acVerHasGalley(ver) {
-  return ["223Q","A32QP","32QQ","32QR","359P","333E","333Q","7MBR","73HT","73JQ","739P","77WI","77WP","77WS","773Q","772K"].indexOf(String(ver || "").toUpperCase()) >= 0;
+   · 2026-12-31: 📐 도면 클릭 → 해당 기종 '원본 갤리 도면 모달'을 바로 연다(openGalleyOrig).
+     도면 없는 기종(📐 기종)만 기존처럼 기종·갤리 탭의 기종 카드로 이동, 매칭 없으면 버튼 숨김
+   · 2026-12-31: AC_CONFIG 카드가 없는 갤리 전용 기종 789P(B787-9 · HL7206/7207/7208/7209/8081~8085/8345/8390/8392/8393)를
+     출도착·미리보기·하기·노선·스케쥴 카드의 📐 도면 버튼과 연결한다. */
+const GALLEY_VER_CODE = {
+  "223Q": "223Q", "A32QP": "200NX", "32QQ": "200NX", "32QR": "200NX",
+  "359P": "A359", "333E": "333E",
+  "7MBR": "7M8R", "73HT": "73HT / 73JQ", "73JQ": "73HT / 73JQ", "739P": "739P",
+  "77WI": "773WI / 77WI", "77WP": "77WP / 772WP", "77WS": "77WS",
+  "773Q": "773Q-KSSU", "772K": "772K", "789P": "789P"
+};
+const GALLEY_ONLY_VER = { "789P": "789P" }; // AC_CONFIG 카드 없이 도면만 있는 기종 코드 → 갤리 코드
+const GALLEY_ONLY_REG = { // 기종 카드가 없어도 등록번호만으로 789P 도면을 찾는 B787-9
+  "7206": "789P", "7207": "789P", "7208": "789P", "7209": "789P",
+  "8081": "789P", "8082": "789P", "8083": "789P", "8084": "789P", "8085": "789P",
+  "8345": "789P", "8390": "789P", "8392": "789P", "8393": "789P"
+};
+const AC_SUB_VER_MAP = {
+  "748": ["74HI"], "74H": ["74HI"],
+  "77W": ["77WS", "77WI", "77WP"],
+  "77I": ["77WI"], "77P": ["77WP"],
+  "773": ["773Q", "772R", "772Q", "772T", "77LP"],
+  "772": ["772K"],
+  "781": ["781P"],
+  "789": ["789P"], "78P": ["789P"],
+  "359": ["359P"],
+  "388": ["388S", "388I"],
+  "333": ["333Q", "333R", "333E", "333T", "333U"],
+  "32Q": ["A32QP", "32QQ", "32QR"],
+  "32N": ["A32QP"],
+  "321": ["A321P"],
+  "223": ["223Q"],
+  "739": ["739P"],
+  "73J": ["73JQ"],
+  "73H": ["73HT"], "738": ["73HT"],
+  "7M8": ["7MBR"]
+};
+function galleyCodeForVer(ver, g) {
+  const v = String(ver || "").toUpperCase();
+  if (v === "333Q") return String(g || "").toUpperCase() === "A" ? "333QA" : "333Q-KSSU";
+  return GALLEY_VER_CODE[v] || "";
 }
-function acIndicesBySub(subRaw) {
-  const SUB_MAP = {
-    "748": ["74HI"], "74H": ["74HI"],
-    "77W": ["77WS", "77WI", "77WP"],
-    "77I": ["77WI"], "77P": ["77WP"],
-    "773": ["773Q", "772R", "772Q", "772T", "77LP"],
-    "772": ["772K"],
-    "781": ["781P"],
-    "359": ["359P"],
-    "388": ["388S", "388I"],
-    "333": ["333Q", "333R", "333E", "333T", "333U"],
-    "32Q": ["A32QP", "32QQ", "32QR"],
-    "32N": ["A32QP"],
-    "321": ["A321P"],
-    "223": ["223Q"],
-    "739": ["739P"],
-    "73J": ["73JQ"],
-    "73H": ["73HT"], "738": ["73HT"],
-    "7M8": ["7MBR"]
-  };
+function acVerHasGalley(ver) {
+  return !!galleyCodeForVer(ver, "");
+}
+function acVersBySub(subRaw) {
   const toks = String(subRaw || "").toUpperCase().split(/[\/,·\s]+/).filter(Boolean);
   const out = [];
   for (let k = 0; k < toks.length; k++) {
-    const vers = SUB_MAP[toks[k]];
+    const vers = AC_SUB_VER_MAP[toks[k]];
     if (!vers) continue;
+    for (let j = 0; j < vers.length; j++) if (out.indexOf(vers[j]) < 0) out.push(vers[j]);
+  }
+  return out;
+}
+function acIndicesBySub(subRaw) {
+  const vers = acVersBySub(subRaw);
+  const out = [];
+  for (let k = 0; k < vers.length; k++) {
     for (let i = 0; i < AC_CONFIG.length; i++) {
-      if (vers.indexOf(AC_CONFIG[i].ver) >= 0 && out.indexOf(i) < 0) out.push(i);
+      if (AC_CONFIG[i].ver === vers[k] && out.indexOf(i) < 0) out.push(i);
     }
   }
   return out;
 }
 function resolveAcJump(reg, sub) {
-  const out = { indices: [], acIdx: -1, exact: false, hasGalley: false };
+  const out = { indices: [], acIdx: -1, exact: false, hasGalley: false, galleyCode: "" };
   const rIdx = reg ? findAcIndexByRegText(reg) : -1;
   if (rIdx >= 0) {
     out.indices = [rIdx]; out.acIdx = rIdx; out.exact = true;
     out.hasGalley = acVerHasGalley(AC_CONFIG[rIdx].ver);
+    out.galleyCode = out.hasGalley ? galleyCodeForVer(AC_CONFIG[rIdx].ver, AC_CONFIG[rIdx].g) : "";
+    return out;
+  }
+  /* 2026-12-31: AC_CONFIG 에 카드가 없는 789(HL7206·7208…)도 등록번호로 789P 도면 연결 */
+  const mReg = String(reg || "").toUpperCase().match(/(\d{4})$/);
+  if (mReg && GALLEY_ONLY_REG[mReg[1]]) {
+    out.galleyCode = GALLEY_ONLY_REG[mReg[1]];
+    out.hasGalley = true;
     return out;
   }
   const idxs = acIndicesBySub(sub);
   if (idxs.length) {
     out.indices = idxs; out.acIdx = idxs[0];
     out.hasGalley = idxs.some(function (i) { return acVerHasGalley(AC_CONFIG[i].ver); });
+    if (out.hasGalley) {
+      const gi = idxs.find(function (i) { return acVerHasGalley(AC_CONFIG[i].ver); });
+      out.galleyCode = galleyCodeForVer(AC_CONFIG[gi].ver, AC_CONFIG[gi].g);
+    }
+    return out;
+  }
+  /* 기종 코드만으로 갤리 전용 기종(789 → 789P) 매칭 */
+  const vers = acVersBySub(sub);
+  for (let k = 0; k < vers.length; k++) {
+    const code = GALLEY_ONLY_VER[vers[k]];
+    if (code) { out.galleyCode = code; out.hasGalley = true; break; }
   }
   return out;
 }
@@ -5757,13 +5806,27 @@ function galleyJumpBtnHtml(opts) {
   if (opts.fid && !normKeFid(opts.fid)) return ""; // 대한항공 기재만
   const reg = opts.reg || "", sub = opts.sub || "";
   const res = resolveAcJump(reg, sub);
-  if (!res.indices.length) return "";
-  const item = AC_CONFIG[res.acIdx];
+  if (!res.indices.length && !res.galleyCode) return "";
+  const item = res.indices.length ? AC_CONFIG[res.acIdx] : null;
   const label = res.hasGalley ? (ICO_GALLEY + " 도면") : (ICO_GALLEY + " 기종");
-  const tip = res.hasGalley ? (item.ac + " " + item.ver + " 갤리 도면 보기") : (item.ac + " 기종 카드 보기(등록된 갤리 도면 없음)");
-  const attrs = `class="galley-jump-btn ${opts.cls || ""}" data-jump-ac="1" data-jump-ac-reg="${esc(reg)}" data-jump-ac-sub="${esc(sub)}" aria-label="${esc(tip)}" title="${esc(tip)}"`;
+  const acTxt = item ? (item.ac + " " + item.ver) : (res.galleyCode === "789P" ? "B787-9 789P" : String(sub || "").toUpperCase());
+  const tip = res.hasGalley ? (acTxt + " 갤리 도면 보기") : (item.ac + " " + item.ver + " 기종 카드 보기(등록된 갤리 도면 없음)");
+  const galAttr = (res.hasGalley && res.galleyCode) ? ` data-jump-ac-gal="${esc(res.galleyCode)}"` : "";
+  const attrs = `class="galley-jump-btn ${opts.cls || ""}" data-jump-ac="1" data-jump-ac-reg="${esc(reg)}" data-jump-ac-sub="${esc(sub)}"${galAttr} aria-label="${esc(tip)}" title="${esc(tip)}"`;
   if (opts.tag === "span") return `<span role="button" tabindex="0" ${attrs}>${label}</span>`;
   return `<button type="button" ${attrs}>${label}</button>`;
+}
+/* 카드의 📐 도면 버튼 클릭 → 해당 기종 원본 갤리 도면 모달을 바로 연다.
+   도면 페이지가 없는 기종이면 false를 돌려 기존 기종·갤리 탭 점프로 넘긴다. */
+function openGalleyJumpBtn(btn) {
+  if (!btn) return false;
+  const gal = (btn.dataset && btn.dataset.jumpAcGal) || (btn.getAttribute ? btn.getAttribute("data-jump-ac-gal") : "") || "";
+  if (!gal) return false;
+  let pages = [];
+  try { pages = galleyOrigPages(gal); } catch (e) { pages = []; }
+  if (!pages || !pages.length) return false;
+  try { openGalleyOrig(gal); } catch (e2) { return false; }
+  return true;
 }
 function routeGalleyJumpHtml(card) {
   if (!card || !card.rt) return "";
@@ -5809,10 +5872,32 @@ function jumpToAcByRegText(regRaw) {
   try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch (e) {}
   updateJumpBackBar();
 }
+/* 갤리 전용 기종(AC_CONFIG 카드 없음 — 789P) 점프: 기종·갤리 탭에서 해당 갤리 카드(기타 갤리 도면)를 찾아 보여 준다 */
+function jumpToAcByGalleyCode(code, opts) {
+  opts = opts || {};
+  const fromRegModal = modalIsOpen("regModal");
+  if (fromRegModal) closeRegModal(true, { keepHistory: true });
+  if (opts.jumpBack !== false) keBeginTabJump("ac", { replace: fromRegModal });
+  selectedGalley = "ALL";
+  if (elAcQ) elAcQ.value = code;
+  tabJumpBusy = true;
+  try { switchTab("ac"); } finally { tabJumpBusy = false; }
+  try { renderAc(); } catch (e0) {}
+  try {
+    const list = document.getElementById("acExtraList");
+    const target = (list && list.querySelector) ? list.querySelector('[data-gal-code="' + code + '"]') : null;
+    if (target && target.scrollIntoView) target.scrollIntoView({ behavior: "smooth", block: "start" });
+  } catch (e4) {}
+  updateJumpBackBar();
+  return true;
+}
 function jumpToAcBySpec(reg, sub, opts) {
   opts = opts || {};
   const res = resolveAcJump(reg, sub);
-  if (!res.indices.length) { showToast("일치하는 기종 정보를 찾지 못했어요"); return false; }
+  if (!res.indices.length) {
+    if (res.galleyCode) return jumpToAcByGalleyCode(res.galleyCode, opts);
+    showToast("일치하는 기종 정보를 찾지 못했어요"); return false;
+  }
   // #regModal(기체 동선) 위에서 점프하면 모달만 닫고, 그 히스토리 엔트리를 점프 엔트리로 바꿔 쓴다
   const fromRegModal = modalIsOpen("regModal");
   if (fromRegModal) closeRegModal(true, { keepHistory: true });
@@ -5852,6 +5937,7 @@ function jumpToAcBySpec(reg, sub, opts) {
     const t = e.target;
     const acJump = (t && t.closest) ? t.closest("[data-jump-ac]") : null;
     if (!acJump) return;
+    if (openGalleyJumpBtn(acJump)) return;
     jumpToAcBySpec((acJump.dataset && acJump.dataset.jumpAcReg) || acJump.getAttribute("data-jump-ac-reg") || "", (acJump.dataset && acJump.dataset.jumpAcSub) || acJump.getAttribute("data-jump-ac-sub") || "");
   });
 })();
@@ -6647,6 +6733,7 @@ const GALLEY_AC_MAP = {
   "77WS": ["77WS"],
   "773Q-KSSU": ["773Q"],
   "772K": ["772K"],
+  "789P": ["789P"],
 };
 function getGalleyAcList(code) {
   const vers = GALLEY_AC_MAP[code];
@@ -6745,7 +6832,7 @@ const GALLEY_ORIG = {
 function galleySearchHay(g) {
   const acInfos = getGalleyAcList(g.code);
   const acText = g.code === "789P"
-    ? "ATLAS 7206 7208 7209 8081 8082 8083 8084 8085 8345 8390 8392 8393 789"
+    ? "ATLAS 7206 7207 7208 7209 8081 8082 8083 8084 8085 8345 8390 8392 8393 789"
     : acInfos.map(a => a.ver + " " + a.reg).join(" ");
   return [g.code, g.name, g.fam, "갤리 도면", acText, (g.rows || []).map(r => r[0] + " " + r[1]).join(" ")].join(" ").toUpperCase().replace(/\s+/g, "");
 }
@@ -6767,7 +6854,7 @@ function galleyCardHtml(g) {
       return `${gTag} ${esc(a.reg)}`;
     }).join(" &nbsp;·&nbsp; ")}</div>`
     : (g.code === "789P"
-        ? `<div style="margin:6px 0 8px;padding:6px 9px;border-radius:8px;background:rgba(148,163,184,0.1);border:1px solid rgba(148,163,184,0.28);font-size:11.5px;color:#CBD5E1"><strong>AC넘버</strong> <span style="color:#93C5FD;font-weight:800">[ATLAS]</span> B787-9 전 기체 (HL7206·7208·7209·8081~8085·8345·8390·8392·8393 등)</div>`
+        ? `<div style="margin:6px 0 8px;padding:6px 9px;border-radius:8px;background:rgba(148,163,184,0.1);border:1px solid rgba(148,163,184,0.28);font-size:11.5px;color:#CBD5E1"><strong>AC넘버</strong> <span style="color:#93C5FD;font-weight:800">[ATLAS]</span> B787-9 전 기체 (HL7206·7207·7208·7209·8081~8085·8345·8390·8392·8393 등)</div>`
         : "");
   const noteHtml = g.note ? `<div class="galley-note">※ ${esc(g.note)}</div>` : "";
   const sumLbl = g.code === "789P" ? "FM 합계" : "합계";
@@ -6778,7 +6865,7 @@ function galleyCardHtml(g) {
           <button type="button" class="gv-open-btn" data-gal-orig-open="${esc(g.code)}" aria-label="${esc(g.code)} 원본 도면 보기${origPages.length > 1 ? ` (${origPages.length}장)` : ""}">원본 도면 보기 ↗</button>
         </div>` : "";
   return `
-      <div class="galley-card">${origHtml}
+      <div class="galley-card" data-gal-code="${esc(g.code)}">${origHtml}
         <div class="galley-head">
           <div class="galley-title">${esc(g.code)}</div>
           <span class="galley-fam">${esc(g.name)}</span>
@@ -9740,6 +9827,8 @@ function schedUpcomingCardHtml(it, isArr) {
   const timeTxt = fmtTime(timeRaw);
   const regDisp = String(it.reg || "").toUpperCase();
   const subDisp = String(it.sub || "").toUpperCase();
+  /* 2026-12-31: 스케쥴 카드에도 기종·갤리 📐 도면 버튼 — 클릭하면 점프 없이 바로 원본 도면 모달 */
+  const schedGalBtn = galleyJumpBtnHtml({ fid: it.fid, reg: it.reg || "", sub: it.sub || "", cls: "sched-galley-jump" });
   const aria = fidDisp + " " + (isArr ? "도착" : "출발") + " " + it.dateMmdd + " " + timeTxt + " 예정";
   const jumpLabel = (isArr ? "도착" : "출발") + " 탭에서 보기";
   /* 스케쥴 출발 예정 카드: 연결된 도착편이 있으면 체류 대신 '도착 MM/DD HH:MM' + (타이트면) 타이트 배지 */
@@ -9753,7 +9842,7 @@ function schedUpcomingCardHtml(it, isArr) {
     <button type="button" class="sched-del" data-sched-del="${esc(it.fid)}" aria-label="${esc(fidDisp)} 삭제">×</button>
     <div class="sched-top"><span class="sched-date-chip is-upcoming">${esc(it.dateMmdd)}</span><span class="sched-time">${esc(timeTxt)}</span><span class="sched-upcoming-tag">예정</span></div>
     <div class="sched-fid">${esc(fidDisp)}</div>${pairHtml}
-    <div class="sched-ac-line"><span class="sched-ac-reg">${esc(regDisp || "-")}</span><span class="sched-ac-dot">·</span><span class="sched-ac-sub">${esc(subDisp || "-")}</span></div>
+    <div class="sched-ac-line"><span class="sched-ac-reg">${esc(regDisp || "-")}</span><span class="sched-ac-dot">·</span><span class="sched-ac-sub">${esc(subDisp || "-")}</span>${schedGalBtn}</div>
   </div>`;
 }
 function schedCardHtml(it, isArr, dayMmdd) {
@@ -9810,7 +9899,7 @@ function schedCardHtml(it, isArr, dayMmdd) {
   let acChgHtml = "";
   if (regChg) acChgHtml += `<span class="sched-chg-badge chg-ac" title="AC변경 ${esc(regChg.from)} → ${esc(regChg.to)}" aria-label="AC변경 ${esc(regChg.from)} → ${esc(regChg.to)}">AC변경</span>`;
   if (subChg) acChgHtml += `<span class="sched-chg-badge chg-type" title="기종변경 ${esc(subChg.from)} → ${esc(subChg.to)}" aria-label="기종변경 ${esc(subChg.from)} → ${esc(subChg.to)}">기종변경</span>`;
-  const acHtml = `<div class="sched-ac-line"><span class="sched-ac-reg">${esc(regDisp || "-")}</span><span class="sched-ac-dot">·</span><span class="sched-ac-sub">${esc(subDisp || "-")}</span>${acChgHtml}</div>`;
+  const acHtml = `<div class="sched-ac-line"><span class="sched-ac-reg">${esc(regDisp || "-")}</span><span class="sched-ac-dot">·</span><span class="sched-ac-sub">${esc(subDisp || "-")}</span>${acChgHtml}${galleyJumpBtnHtml({ fid: it.fid, reg: it.reg || "", sub: it.sub || "", cls: "sched-galley-jump" })}</div>`;
   const aria = fidDisp + " " + (isArr ? "도착" : "출발") + " " + timeTxt + (dockVal ? " 도크 " + dockVal : "");
   const jumpLabel = (isArr ? "도착" : "출발") + " 탭에서 보기";
   /* 2026-12-30 지시: 편명 버튼 대신 카드 전체(× 제외) 클릭 → 해당 탭 카드로 점프 — data-sched-jump·date를 카드 루트에 */
@@ -10569,6 +10658,15 @@ function applyAddSchedFromUrl() {
   if (board) {
     board.addEventListener("click", function (e) {
       const t = e && e.target;
+      /* 2026-12-31: 스케쥴 카드의 📐 도면 버튼 → 카드 점프·쌍 빤짝 대신 바로 갤리 도면 모달 */
+      const galJumpBtn = (t && t.closest) ? t.closest("[data-jump-ac]") : null;
+      if (galJumpBtn) {
+        if (e.stopPropagation) e.stopPropagation();
+        if (!openGalleyJumpBtn(galJumpBtn)) {
+          jumpToAcBySpec((galJumpBtn.dataset && galJumpBtn.dataset.jumpAcReg) || galJumpBtn.getAttribute("data-jump-ac-reg") || "", (galJumpBtn.dataset && galJumpBtn.dataset.jumpAcSub) || galJumpBtn.getAttribute("data-jump-ac-sub") || "");
+        }
+        return;
+      }
       const delBtn = (t && t.closest) ? t.closest("[data-sched-del]") : null;
       if (delBtn) {
         if (e.stopPropagation) e.stopPropagation();

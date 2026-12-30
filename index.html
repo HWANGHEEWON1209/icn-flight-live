@@ -5621,6 +5621,9 @@
   .sched-ac-line .sched-ac-reg { font-family: "JetBrains Mono", Pretendard, monospace; color: #E2E8F0; letter-spacing: -0.01em; }
   .sched-ac-line .sched-ac-dot { color: var(--faint); }
   .sched-ac-line .sched-ac-sub { color: #CBD5E1; }
+  /* 2026-12-31: 스케쥴 카드 기종 줄의 📐 도면 버튼 — 작은 카드 안에 맞춘 컴팩트 버튼 */
+  .sched-ac-line .sched-galley-jump { min-height: 22px; padding: 1px 6px; border-radius: 6px; font-size: 10.5px; gap: 2px; margin-left: 1px; }
+  .sched-ac-line .sched-galley-jump .ico-galley { width: 12px; height: 12px; }
   .sched-chg-badge { display: inline-flex; align-items: center; padding: 1px 4px; border-radius: 5px; font-size: 9px; font-weight: 800; line-height: 1.25; white-space: nowrap; }
   .sched-chg-badge.chg-ac { background: rgba(251, 191, 36, 0.22); border: 1px solid rgba(252, 211, 77, 0.6); color: #FDE68A; }
   .sched-chg-badge.chg-type { background: rgba(167, 139, 250, 0.24); border: 1px solid rgba(196, 181, 253, 0.6); color: #DDD6FE; }
@@ -6641,7 +6644,7 @@
   }
   function startApp() {
     var s = document.createElement("script");
-    s.src = "app.js?v=20261231f";
+    s.src = "app.js?v=20261231g";
     s.async = false;
     document.body.appendChild(s);
   }
