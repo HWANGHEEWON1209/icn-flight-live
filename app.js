@@ -173,6 +173,22 @@ function getAllRoutes() {
   return ROUTES.concat(getOtherAirlineRoutes());
 }
 
+/* ================= 체크리스트 상태 (Loading Checklist, VER 1222) =================
+   부트 시 arr 탭 즉시 render() → checkJumpBtnHtml → resolveChecklistJumpTarget 이 CL_INDEX 를 먼저 만질 수 있어
+   선언을 여기(맨 위)로 올려 둔다(TDZ ReferenceError 방지). */
+let clQuery = "";
+let clSheet = "ALL";
+let clShown = 30;
+/* 카드 → 체크 점프 상태: null 또는 { query, idxs:[CL_INDEX 인덱스], label, note, mode } */
+let clJumpHits = null;
+const CL_PAGE = 30;
+let CL_INDEX = null;
+let CL_JUMP_CACHE = null;
+const CL_SHEET_LABEL = {};
+const CL_SHEET_SRC = {};
+const CL_SHEET_COUNT = {};
+let clChipsLabeled = false;
+
 let liveData = null;
 try {
   const raw = localStorage.getItem(LIVE_KEY);
@@ -6495,17 +6511,6 @@ function autoOpenGalleyByReg(reg) {
 }
 
 /* ================= 체크리스트 (Loading Checklist, VER 1222) ================= */
-let clQuery = "";
-let clSheet = "ALL";
-let clShown = 30;
-/* 카드 → 체크 점프 상태: null 또는 { query, idxs:[CL_INDEX 인덱스], label, note, mode } */
-let clJumpHits = null;
-const CL_PAGE = 30;
-let CL_INDEX = null;
-const CL_SHEET_LABEL = {};
-const CL_SHEET_SRC = {};
-const CL_SHEET_COUNT = {};
-let clChipsLabeled = false;
 
 function clNorm(s) {
   return String(s == null ? "" : s).toLowerCase().replace(/\s+/g, " ").trim();
@@ -6540,6 +6545,9 @@ function buildClIndex() {
       for (const n of (e.flx || [])) parts.push(alLo + n);
     }
     e._blob = clNorm(parts.join(" "));
+    e._flnNums = clFidNumList(e.fln);
+    e._flxNums = clFidNumList(e.flx);
+    CL_JUMP_CACHE = null;
     CL_SHEET_COUNT[e.s] = (CL_SHEET_COUNT[e.s] || 0) + 1;
     out.push(e);
   }
@@ -6716,13 +6724,20 @@ function renderChecklistTab() {
 }
 
 /* ==== CHECK-JUMP-BLOCK-START (카드 → 체크 탭 점프, 2026-12-30) ====
-   · 도착·출발·알림·별(관심편·즐겨찾기) 카드의 📋 체크 버튼이 부른다.
+   · 도착·출발·알림·별(관심편·즐겨찾기)·미리보기 카드의 📋 체크 버튼이 부른다.
    · keBeginTabJump("checklist")로 보던 탭·스크롤을 저장하고 history.pushState — 상단 노란바·하단 뒤로가기 바 그대로.
-   · 매칭 우선순위:
-     1) 같은 항공사(KE/OZ) 편명이 체크리스트 fln/flx에 정확히 있으면 그 편명 검색(예: KE913 → KE 913 ICN→MAD 2건 + 카피본)
-     2) 기종 코드(sub: 789·359·32Q·333·77W·781·7M8·73H·73J·739·223·321 등)가 체크리스트 act 코드와 맞으면 그 기종 카드들 강조.
-        같은 항공사(KE/OZ) 시트 먼저, 없으면 다른 항공사 시트에서 기종 매칭(외항사 카드 포함).
-     3) 둘 다 없으면 검색어를 비우고 체크 탭 최상단(전체 201개)으로 깔끔하게 이동.
+   · 매칭 우선순위 (2026-12-30 22시 보강 — "체크리스트 편명에 맞는걸로" 피드백):
+     1) flight : 같은 항공사(KE/OZ) 편명 숫자가 체크리스트 fln(정편)에 정확히 — 같은 시트 우선, 없으면 다른 시트
+                 (OZ 인천 시트에 KE885·KE2021 처럼 KE 편명이 그대로 적힌 항목까지)
+     2) pair   : 왕복 짝편(도착 짝수 ↔ 출발 홀수 = ±1)이 fln에 있을 때 — KE914→KE913, KE832→KE831, KE886→KE885
+     3) flight : 같은 시트 flx(카피본·붙임)에 자기 편명이 있을 때 — KE970→969/970 카피본 등
+     4) oldoz  : 구 OZ 편명(oldFlight)이 체크리스트에 있을 때 — 공항코드(ap)가 있으면 그 공항 항목만(엉뚱한 노선 방지)
+     5) airport: 같은 항공사 + 도착지/출발지 공항 IATA 일치
+     6) ac     : 기종 코드(sub)가 act 와 맞을 때 — 단, 기종 폴백(ac)·매칭 없음(null)은 "체크리스트가 없는 구간"이라
+                 checkJumpBtnHtml 이 📋 체크 버튼 자체를 그리지 않는다(2026-12-30 희원님 확정).
+   · flight/pair/oldoz/airport 는 기종(sub)이 맞는 항목이 일부라도 있으면 그것만 남겨 더 정확하게 보여 준다.
+   · 검색창에는 찾은 편명(짝편이면 짝편 편명)이 찍히고, 첫 .cl-jump-hit 카드가 상단 노란 바 바로 아래로 오도록
+     다음 프레임(rAF×2)에 위치를 다시 재서 스크롤한다.
    · 강조(cl-jump-hit)는 검색어를 바꾸거나 지우기·시트 칩 클릭을 하면 해제되고 일반 검색으로 돌아간다. */
 function clActTokensOf(e) {
   return String((e && e.act) || "").toUpperCase().split(/[,\/·\s]+/).map(t => t.replace(/\(.*?\)/g, "").trim()).filter(Boolean);
@@ -6752,88 +6767,132 @@ function clFidNumList(arr) {
   }
   return out;
 }
-/* 항공사 al 의 체크리스트 항목 중 편명 숫자가 일치하는 인덱스 — fln(정편) 먼저, flx(카피본·붙임) 뒤 */
-function clFlightHits(al, nums) {
-  const exact = [], copy = [];
-  if (!nums || !nums.length) return exact;
+/* 편명 숫자 num 이 항목의 fln(정편) 또는 flx(카피본·붙임)에 있는 인덱스 — alFilter 를 주면 그 항공사 시트만 */
+function clNumHits(num, field, alFilter) {
+  const out = [];
+  if (!num) return out;
   for (let i = 0; i < CL_INDEX.length; i++) {
     const e = CL_INDEX[i];
-    if (al && e.al !== al) continue;
-    const fn = clFidNumList(e.fln), fx = clFidNumList(e.flx);
-    if (nums.some(n => fn.indexOf(n) >= 0)) exact.push(i);
-    else if (nums.some(n => fx.indexOf(n) >= 0)) copy.push(i);
+    if (alFilter && e.al !== alFilter) continue;
+    const lst = e[field === "flx" ? "_flxNums" : "_flnNums"];
+    if (lst && lst.indexOf(num) >= 0) out.push(i);
   }
-  return exact.concat(copy);
+  return out;
+}
+/* 기종(sub)이 맞는 항목이 일부라도 있으면 그것만 남긴다 — 아니면 원래 목록 그대로 */
+function clSubRefine(hits, sub) {
+  if (!sub || !hits || !hits.length) return { idxs: hits || [], subPicked: false };
+  const refined = hits.filter(i => clActMatchesSub(CL_INDEX[i], sub));
+  if (refined.length && refined.length < hits.length) return { idxs: refined, subPicked: true };
+  return { idxs: hits, subPicked: false };
 }
 function resolveChecklistJumpTarget(info) {
   info = info || {};
   if (!CL_INDEX) CL_INDEX = buildClIndex();
+  if (!CL_JUMP_CACHE) CL_JUMP_CACHE = Object.create(null);
   const fid = normFid(info.fid || "");
   const fm = fid.match(/^([A-Z]+)(\d+)$/);
   const al = String(info.al || (fm ? fm[1] : "") || "").toUpperCase();
   const num = fm ? String(parseInt(fm[2], 10)) : "";
   const sub = String(info.sub || "").trim().toUpperCase();
   const ap = String(info.ap || "").trim().toUpperCase();
+  const cacheKey = fid + "|" + al + "|" + sub + "|" + ap;
+  if (cacheKey in CL_JUMP_CACHE) return CL_JUMP_CACHE[cacheKey];
   const alKnown = (al === "KE" || al === "OZ");
-  /* 1순위) 같은 항공사(KE/OZ) + 그 편명 자체가 체크리스트 fln/flx 에 정확히 있으면 그 편명 카드로 */
+  let res = null;
+
   if (alKnown && num) {
-    const flHits = clFlightHits(al, [num]);
-    if (flHits.length) {
-      return { mode: "flight", query: fid, idxs: flHits, label: `${fmtFid4(fid)} 체크리스트`, note: `편명 ${fmtFid4(fid)} 일치` };
+    /* 1순위) 자기 편명 — 같은 항공사 시트 우선, 없으면 다른 시트(예: OZ 인천 시트에 적힌 885·2021) */
+    let hits = clNumHits(num, "fln", al);
+    let sheetOther = false;
+    if (!hits.length) {
+      hits = clNumHits(num, "fln", "");
+      sheetOther = hits.length > 0;
+    }
+    if (hits.length) {
+      const rf = clSubRefine(hits, sub);
+      const noteParts = [`편명 ${fmtFid4(fid)} 일치`];
+      if (sheetOther && CL_INDEX[hits[0]]) noteParts.push(`${CL_INDEX[hits[0]].al} 시트`);
+      if (rf.subPicked) noteParts.push(`기종 ${sub} 우선`);
+      res = { mode: "flight", query: fid, idxs: rf.idxs, label: `${fmtFid4(fid)} 체크리스트`, note: noteParts.join(" · ") };
+    }
+    /* 2순위) 왕복 짝편 — 도착(짝수)은 -1, 출발(홀수)은 +1 (KE914↔KE913 · KE832↔KE831 · KE886↔KE885) */
+    if (!res) {
+      const n = parseInt(num, 10);
+      const pnum = (n > 0) ? String(n % 2 === 0 ? n - 1 : n + 1) : "";
+      if (pnum && parseInt(pnum, 10) > 0) {
+        let ph = clNumHits(pnum, "fln", al);
+        if (!ph.length) ph = clNumHits(pnum, "fln", "");
+        if (ph.length) {
+          const rf = clSubRefine(ph, sub);
+          const pfid = al + pnum;
+          const noteParts = [`짝편 ${fmtFid4(pfid)} 일치`];
+          if (rf.subPicked) noteParts.push(`기종 ${sub} 우선`);
+          res = { mode: "pair", query: pfid, pairFid: pfid, idxs: rf.idxs, label: `${fmtFid4(pfid)} (${fmtFid4(fid)} 짝편) 체크리스트`, note: noteParts.join(" · ") };
+        }
+      }
+    }
+    /* 3순위) 같은 시트의 카피본·붙임(flx)에 자기 편명이 적힌 경우 */
+    if (!res) {
+      const fx = clNumHits(num, "flx", al);
+      if (fx.length) {
+        const rf = clSubRefine(fx, sub);
+        const noteParts = [`편명 ${fmtFid4(fid)} 붙임/카피본 일치`];
+        if (rf.subPicked) noteParts.push(`기종 ${sub} 우선`);
+        res = { mode: "flight", query: fid, idxs: rf.idxs, label: `${fmtFid4(fid)} 체크리스트`, note: noteParts.join(" · ") };
+      }
     }
   }
-  /* 2순위) 구 OZ 편명(oldFlight)이 체크리스트 OZ 시트에 있을 때 — 공항코드(ap)가 있으면 그 공항 항목만(엉뚱한 노선 방지) */
-  const oldFid = oldOzFidFor(fid);
-  if (oldFid) {
-    const ofm = oldFid.match(/^([A-Z]+)(\d+)$/);
-    const oal = ofm ? ofm[1] : "", onum = ofm ? String(parseInt(ofm[2], 10)) : "";
-    if (oal && onum) {
-      let ozHits = clFlightHits(oal, [onum]);
-      if (ozHits.length && ap && ap !== "ICN") {
-        ozHits = ozHits.filter(i => (CL_INDEX[i].codes || []).map(c => String(c).toUpperCase()).indexOf(ap) >= 0);
-      }
-      if (ozHits.length) {
-        return { mode: "oldoz", query: oldFid, idxs: ozHits, label: `구 ${fmtFid4(oldFid)} 체크리스트`, note: `구 아시아나 편명 ${fmtFid4(oldFid)} 일치` };
+  /* 4순위) 구 OZ 편명(oldFlight)이 체크리스트 OZ 시트에 있을 때 — 공항코드(ap)가 있으면 그 공항 항목만 */
+  if (!res) {
+    const oldFid = oldOzFidFor(fid);
+    if (oldFid) {
+      const ofm = oldFid.match(/^([A-Z]+)(\d+)$/);
+      const oal = ofm ? ofm[1] : "";
+      const onum = ofm ? String(parseInt(ofm[2], 10)) : "";
+      if (oal && onum) {
+        let ozHits = clNumHits(onum, "fln", oal);
+        if (!ozHits.length) ozHits = clNumHits(onum, "flx", oal);
+        if (ozHits.length && ap && ap !== "ICN") {
+          ozHits = ozHits.filter(i => (CL_INDEX[i].codes || []).map(c => String(c).toUpperCase()).indexOf(ap) >= 0);
+        }
+        if (ozHits.length) {
+          const rf = clSubRefine(ozHits, sub);
+          res = { mode: "oldoz", query: oldFid, idxs: rf.idxs, label: `구 ${fmtFid4(oldFid)} 체크리스트`, note: `구 아시아나 편명 ${fmtFid4(oldFid)} 일치` + (rf.subPicked ? ` · 기종 ${sub} 우선` : "") };
+        }
       }
     }
   }
-  /* 3순위) 같은 항공사 + 도착지/출발지 공항 IATA 코드 일치 — 기종(sub)이 있으면 같은 기종 항목을 우선 */
-  if (alKnown && ap && ap !== "ICN") {
-    const apHits = [];
+  /* 5순위) 같은 항공사 + 도착지/출발지 공항 IATA 코드 일치 — 기종(sub)이 있으면 같은 기종 항목을 우선 */
+  if (!res && alKnown && ap && ap !== "ICN") {
+    let apHits = [];
     for (let i = 0; i < CL_INDEX.length; i++) {
       const e = CL_INDEX[i];
       if (e.al !== al) continue;
       if ((e.codes || []).map(c => String(c).toUpperCase()).indexOf(ap) >= 0) apHits.push(i);
     }
     if (apHits.length) {
-      let pick = apHits;
-      let subPicked = false;
-      if (sub) {
-        const refined = apHits.filter(i => clActMatchesSub(CL_INDEX[i], sub));
-        if (refined.length) { pick = refined; subPicked = true; }
-      }
-      const note = `${al} · ${ap} 공항 일치` + (subPicked ? ` · 기종 ${sub} 우선` : "");
-      return { mode: "airport", query: ap, idxs: pick, label: `${ap} 노선 체크리스트`, note: note };
+      const rf = clSubRefine(apHits, sub);
+      res = { mode: "airport", query: ap, idxs: rf.idxs, label: `${ap} 노선 체크리스트`, note: `${al} · ${ap} 공항 일치` + (rf.subPicked ? ` · 기종 ${sub} 우선` : "") };
     }
   }
-  /* 4순위) 기종 코드(sub)로 매칭 — 같은 항공사 시트 먼저, 없으면 전체 시트 */
-  if (sub) {
-    const allAc = [], sameAir = [];
+  /* 6순위) 기종 코드(sub)로 매칭 — 같은 항공사 시트만(외항사·에어서울은 체크리스트가 없다) */
+  if (!res && alKnown && sub) {
+    const sameAir = [];
     for (let i = 0; i < CL_INDEX.length; i++) {
       const e = CL_INDEX[i];
-      if (!clActMatchesSub(e, sub)) continue;
-      allAc.push(i);
-      if (alKnown && e.al === al) sameAir.push(i);
+      if (e.al === al && clActMatchesSub(e, sub)) sameAir.push(i);
     }
-    const pick = (alKnown && sameAir.length) ? sameAir : allAc;
-    if (pick.length) {
-      const airLabel = CL_INDEX[pick[0]] ? (CL_INDEX[pick[0]].al || "") : "";
-      return { mode: "ac", query: sub, idxs: pick, label: `${sub} 기종 체크리스트`, note: `기종 ${sub}${airLabel ? " · " + airLabel + " 시트" : ""} 매칭` };
+    if (sameAir.length) {
+      res = { mode: "ac", query: sub, idxs: sameAir, label: `${sub} 기종 체크리스트`, note: `기종 ${sub} · ${al} 시트 매칭` };
     }
   }
-  /* 5순위) 매칭 없음 → 전체 목록 최상단 */
-  return null;
+  /* 7순위) 매칭 없음 */
+  CL_JUMP_CACHE[cacheKey] = res;
+  return res;
 }
+/* 📋 체크 버튼 — 그 편명/짝편/구 OZ/공항으로 실제 체크리스트가 있는 카드에만 그린다.
+   기종 폴백(ac)·매칭 없음(null)은 버튼 자체를 렌더링하지 않는다(2026-12-30 희원님 확정). */
 function checkJumpBtnHtml(opts) {
   opts = opts || {};
   const fid = normFid(opts.fid || "");
@@ -6841,7 +6900,10 @@ function checkJumpBtnHtml(opts) {
   const al = String(opts.al || ((fid.match(/^[A-Z]+/) || [""])[0]) || "").toUpperCase();
   const sub = String(opts.sub || "").trim().toUpperCase();
   const ap = String(opts.ap || "").trim().toUpperCase();
-  const tip = "로딩 체크리스트로 이동" + (sub ? ` (기종 ${sub})` : "");
+  const jt = resolveChecklistJumpTarget({ fid: fid, al: al, sub: sub, ap: ap });
+  if (!jt || jt.mode === "ac") return "";
+  let tip = "로딩 체크리스트로 이동" + (sub ? ` (기종 ${sub})` : "");
+  if (jt.mode === "pair" && jt.pairFid) tip = `짝편 ${fmtFid4(jt.pairFid)} 로딩 체크리스트로 이동` + (sub ? ` (기종 ${sub})` : "");
   return `<button type="button" class="check-jump-btn ${opts.cls || ""}" data-jump-check="1" data-jc-fid="${esc(fid)}" data-jc-al="${esc(al)}" data-jc-sub="${esc(sub)}" data-jc-ap="${esc(ap)}" aria-label="${esc(fmtFid4(fid) + " " + tip)}" title="${esc(tip)}">📋 체크</button>`;
 }
 /* 편명 → 노선 공항코드(IATA) — 실시간 정보가 없는 관심편 카드의 체크 점프 공항 매칭용 */
@@ -6868,6 +6930,40 @@ function checkJumpFromEl(el) {
 }
 function clJumpClear() {
   clJumpHits = null;
+}
+/* 점프 직후 첫 매칭 카드(.cl-jump-hit)가 상단 노란 '← 보던 화면으로' 바(48px) 바로 아래에 오도록 —
+   switchTab 이 DOM 을 막 갈아 끼운 같은 태스크 직후라 폰트·레이아웃·상단 바 패딩이 자리 잡은 다음 프레임에 위치를 다시 잰다. */
+function clScrollToFirstHit(hasTarget) {
+  const go = () => {
+    try {
+      const hitEl = hasTarget ? (document.querySelector("#clList .cl-jump-hit") || document.querySelector(".cl-jump-hit")) : null;
+      if (!hitEl) {
+        try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch (e0) { try { window.scrollTo(0, 0); } catch (e0b) {} }
+        return;
+      }
+      const topBar = document.getElementById("jumpBackTopBar");
+      let barH = 0;
+      try {
+        if (topBar && topBar.style.display !== "none" && typeof topBar.getBoundingClientRect === "function") {
+          const bh = topBar.getBoundingClientRect().height;
+          if (bh > 0) barH = bh;
+        }
+      } catch (e1) { barH = 0; }
+      if (!barH) barH = 48;
+      const curY = Math.max(0, Number(window.scrollY || window.pageYOffset || 0) || 0);
+      const r = (typeof hitEl.getBoundingClientRect === "function") ? hitEl.getBoundingClientRect() : null;
+      if (r && typeof r.top === "number") {
+        const y = Math.max(0, Math.round(curY + r.top - barH - 8));
+        try { window.scrollTo({ top: y, behavior: "smooth" }); } catch (e2) { try { window.scrollTo(0, y); } catch (e2b) {} }
+      } else if (typeof hitEl.scrollIntoView === "function") {
+        try { hitEl.scrollIntoView({ block: "start", behavior: "smooth" }); } catch (e3) { try { hitEl.scrollIntoView(); } catch (e3b) {} }
+      }
+    } catch (e4) {}
+  };
+  try {
+    if (typeof requestAnimationFrame === "function") requestAnimationFrame(() => { requestAnimationFrame(go); });
+    else go();
+  } catch (e5) { go(); }
 }
 function jumpToChecklistByFlight(opts) {
   opts = opts || {};
@@ -6902,16 +6998,8 @@ function jumpToChecklistByFlight(opts) {
   } else {
     showToast("일치하는 체크리스트가 없어 전체 목록으로 이동했어요");
   }
-  /* 점프 직후 강조된 첫 매칭 카드가 화면 안(상단 노란 바에 가리지 않게)에 바로 보이도록 */
-  try {
-    const hitEl = target ? (document.querySelector("#clList .cl-jump-hit") || document.querySelector(".cl-jump-hit")) : null;
-    if (hitEl && typeof hitEl.scrollIntoView === "function") {
-      hitEl.scrollIntoView({ block: "start", behavior: "smooth" });
-    } else {
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }
-  } catch (e1) {}
   updateJumpBackBar();
+  clScrollToFirstHit(!!target);
 }
 /* ==== CHECK-JUMP-BLOCK-END ==== */
 
