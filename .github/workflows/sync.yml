@@ -1,1 +1,49 @@
-Commit changes
+name: ICN flight live sync
+
+on:
+  schedule:
+    # 5분마다 (UTC 기준 cron). GitHub Actions 스케줄러 특성상 실제 실행은 수 분 지연될 수 있음.
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+# 같은 시각에 두 실행이 겹쳐 data/*.json 을 덮어쓰지 않도록 직렬화
+concurrency:
+  group: icn-flight-live-sync
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: pip install --quiet requests
+
+      - name: Sync live flight data
+        env:
+          DATA_GO_KR_SERVICE_KEY: ${{ secrets.DATA_GO_KR_SERVICE_KEY }}
+        run: python scripts/sync_github.py
+
+      - name: Commit and push data changes
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/
+          if git diff --cached --quiet; then
+            echo "No data changes to commit."
+          else
+            git commit -m "data: live sync $(TZ=Asia/Seoul date +'%Y-%m-%d %H:%M KST')"
+            git push origin HEAD:main
+            git push origin HEAD:gh-pages
+          fi
