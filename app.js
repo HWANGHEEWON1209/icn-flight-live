@@ -9208,17 +9208,29 @@ function buildSchedModel(fids) {
     const pRec = yestMap[fid];
     if (pRec) { const p = makeSchedItem(fid, pRec, "A", prevMmdd, prevDayNum); if (p) arrCands.push(p); }
   }
-  /* 3) 연결 매칭 — ① next/prev 포인터(날짜 일치) ② 같은 기체(reg) … 점수 같으면 체류가 짧은(늦게 도착한) 쪽
-     · 어제 밤 도착편(live_past)은 API prev/next 포인터가 어제 날짜로 맞을 때만 잇는다(같은 기체만으로는 잇지 않음). */
+  /* 3) 연결 매칭 (2026-12-30 지시: 연결편은 출발기준 — 출발편의 현재 AC 넘버(reg)가 기준)
+     · ① 출발편 reg가 있으면: 출발 시각 전(전날 밤 live_past 포함)에 도착한 '같은 현재 reg'의 도착편만 잇는다.
+       출발편 reg가 바뀌면 예전 도착편의 next 포인터에 끌리지 않고 새 reg가 탄 도착편으로 바뀐다(포인터는 동점 우선순위로만).
+     · ② 출발편 reg가 아직 없을 때만 prev/next 포인터(앞뒤 날짜 일치) 폴백.
+     · 같은 점수면 체류가 짧은(늦게 도착한) 쪽 우선. */
   const links = [];
   for (let di = 0; di < deps.length; di++) {
+    const dep = deps[di];
+    const anchorReg = String(dep.reg || "").trim().toUpperCase();
     for (let ai = 0; ai < arrCands.length; ai++) {
-      const arr = arrCands[ai], dep = deps[di];
+      const arr = arrCands[ai];
       const stay = dep.absMin - arr.absMin;
       if (!isFinite(stay) || stay < 0 || stay > GT_MAX_MIN) continue;
+      const ptr = schedPointerMatch(arr, dep);
       let score = 0;
-      if (schedPointerMatch(arr, dep)) score += 100;
-      if (arr.dateMmdd === dayMmdd && arr.reg && dep.reg && arr.reg === dep.reg) score += 10;
+      if (anchorReg) {
+        const arrReg = String(arr.reg || "").trim().toUpperCase();
+        if (arrReg !== anchorReg) continue;
+        score = 100;
+        if (ptr) score += 50;
+      } else if (ptr) {
+        score = 100;
+      }
       if (!score) continue;
       links.push({ ai: ai, di: di, arr: arr, dep: dep, stay: stay, score: score });
     }
