@@ -9925,8 +9925,8 @@ function toggleSchedPairSel(key) {
 }
 /* ───── 2026-12-31 지시: 스케쥴 카드 클릭 영역 분리
    · × 버튼 = 삭제만 / 카드 안 글씨(텍스트 요소) = 도착·출발 탭 점프 / 카드 빈 여백 = 점프 없이
-     누른 카드 + 연결된 상대 카드 + 가운데 SVG 연결선을 2초간 빤짝빤짝(@keyframes schedPairBlink).
-   · 연결편 없는 단독 카드는 자기 카드만 빤짝. */
+     누른 카드 + 연결된 상대 카드 + 가운데 SVG 연결선을 20초간 빤짝빤짝(@keyframes schedPairBlink 0.5s×40).
+   · 연결편 없는 단독 카드는 자기 카드만 빤짝. 20초 안에 다른 카드 빈 곳을 누르면 기존 타이머 clearTimeout 후 새 쌍으로 20초 재시작. */
 const SCHED_CARD_TEXT_SEL = ".sched-fid,.sched-time,.sched-date-chip,.sched-due,.sched-sched-row,.sched-delay,.sched-upcoming-tag,.sched-city,.sched-gate,.sched-hagi,.sched-dur,.sched-ac-reg,.sched-ac-dot,.sched-ac-sub,.sched-sub,.sched-stay-txt,.sched-tight,.sched-conn-arr,.sched-chg-badge";
 let schedBlinkTimer = 0;
 let schedBlinkPairKey = "";
@@ -9967,7 +9967,12 @@ function schedBlinkPairFromCard(card) {
   if (!arrFid && !depFid) pushEl(document.getElementById((side === "D" ? "schedDepCard-" : "schedArrCard-") + fid));
   pushEl(card);
   for (let i = 0; i < els.length; i++) {
-    try { if (els[i] && els[i].classList) els[i].classList.add("sched-pair-blink"); } catch (e2) {}
+    try {
+      if (els[i] && els[i].classList) {
+        void els[i].offsetWidth; /* 같은 카드를 다시 눌러도 CSS 애니메이션이 처음부터 20초 재시작되도록 reflow */
+        els[i].classList.add("sched-pair-blink");
+      }
+    } catch (e2) {}
   }
   schedBlinkEls = els;
   schedBlinkPairKey = (arrFid && depFid) ? pairKey : "";
@@ -9980,7 +9985,7 @@ function schedBlinkPairFromCard(card) {
     }
     schedBlinkEls = [];
     if (schedBlinkPairKey) { schedBlinkPairKey = ""; requestSchedLinesDraw(); }
-  }, 2000);
+  }, 20000);
   return true;
 }
 /* ───── 스케쥴 카드 편명 클릭 → 도착/출발 탭의 해당 편명 카드로 점프 (2026-12-30 지시)
