@@ -1028,6 +1028,8 @@
   }
 
   .glyph-sm { width: 15px; height: 15px; }
+  /* 인라인 SVG 아이콘(이모지 대체) — currentColor 상속으로 야간 모드에서도 보임 */
+  .ico { display: inline-block; flex: none; vertical-align: -2px; }
 
   /* Search panel */
   .search-panel {
@@ -2240,6 +2242,9 @@
 
   .live-watch-pill {
     appearance: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
     border: 1px solid rgba(255, 255, 255, 0.16);
     background: rgba(255, 255, 255, 0.06);
     color: var(--quiet);
@@ -5331,11 +5336,228 @@
   body.night-dim .reg-tl-bar.red { background: rgba(239, 68, 68, 0.42); }
   body.night-dim .clraw-table { filter: brightness(0.78) contrast(0.96); }
   body.night-dim .scroll-nav-btn:active { background: #98A3B3; }
+
+  /* ==== 🗓️ 스케쥴 탭 (2026-12-30 신설 — 좌 도착 · 우 출발 · SVG 연결선 · 🔔 알림 통합) ==== */
+  .sched-panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 10px;
+    margin-bottom: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .sched-ctl-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+  .sched-day-switch {
+    display: flex;
+    gap: 3px;
+    padding: 3px;
+    background: #0F1B30;
+    border: 1px solid rgba(148, 163, 184, 0.32);
+    border-radius: 12px;
+    flex: 1;
+    min-width: 0;
+  }
+  .sched-day-btn {
+    appearance: none;
+    flex: 1;
+    min-width: 0;
+    min-height: 40px;
+    padding: 0 4px;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    background: transparent;
+    color: #CBD5E1;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 800;
+    white-space: nowrap;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .sched-day-btn:active { transform: scale(0.98); }
+  .sched-day-btn.active { background: rgba(59, 130, 246, 0.28); border-color: #60A5FA; color: #FFFFFF; }
+  .sched-mini-btn {
+    appearance: none;
+    flex: none;
+    min-height: 40px;
+    padding: 0 10px;
+    border-radius: 11px;
+    border: 1px solid rgba(148, 163, 184, 0.32);
+    background: #14223A;
+    color: #CBD5E1;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 800;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .sched-mini-btn.sched-clear-btn { border-color: rgba(248, 113, 113, 0.42); color: #FCA5A5; background: rgba(248, 113, 113, 0.12); }
+  .sched-note { font-size: 11.5px; color: var(--faint); line-height: 1.4; }
+  .sched-note strong { color: #FDE68A; }
+  .sched-add-row .track-input { padding: 9px 11px; font-size: 14px; }
+  .sched-add-row .track-btn { padding: 0 14px; font-size: 13px; }
+
+  /* 좌우 2열 보드 + 가운데 연결선 여백 */
+  .sched-board { position: relative; min-width: 0; }
+  .sched-cols {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 30px;
+    align-items: start;
+  }
+  .sched-col { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+  .sched-col-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 2px;
+    font-size: 12.5px;
+    font-weight: 800;
+  }
+  .sched-head-arr { color: var(--arr-text); }
+  .sched-head-dep { color: var(--dep-text); }
+  .sched-cnt { font-size: 11.5px; font-weight: 700; color: var(--quiet); }
+  .sched-stack { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+
+  .sched-card {
+    position: relative;
+    background: #0F1B30;
+    border: 1.5px solid rgba(148, 163, 184, 0.26);
+    border-radius: 12px;
+    padding: 7px 8px 8px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    cursor: pointer;
+    transition: opacity 140ms ease-out, box-shadow 140ms ease-out, border-color 140ms ease-out;
+  }
+  .sched-card.has-pair { border-color: var(--sc, rgba(148, 163, 184, 0.4)); }
+  .sched-card.is-tight { border-color: var(--sc, #FB923C); background: linear-gradient(180deg, rgba(251, 146, 60, 0.16) 0%, #0F1B30 72%); }
+  .sched-card.is-sel { box-shadow: 0 0 0 2px var(--sc, #60A5FA), 0 0 12px rgba(96, 165, 250, 0.25); }
+  .sched-board.has-sel .sched-card:not(.is-sel) { opacity: 0.42; }
+  .sched-del {
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: rgba(148, 163, 184, 0.14);
+    color: #CBD5E1;
+    font-size: 15px;
+    font-weight: 800;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .sched-del:active { transform: scale(0.92); }
+  .sched-top { display: flex; align-items: center; flex-wrap: wrap; gap: 3px 4px; padding-right: 22px; }
+  .sched-date-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 5px;
+    border-radius: 6px;
+    font-size: 10.5px;
+    font-weight: 800;
+    line-height: 1.3;
+    background: rgba(56, 189, 248, 0.16);
+    color: #7DD3FC;
+    border: 1px solid rgba(125, 211, 252, 0.4);
+  }
+  .sched-date-chip.is-prev { background: rgba(245, 158, 11, 0.18); color: #FCD34D; border-color: rgba(252, 211, 77, 0.5); }
+  .sched-time { font-size: 18px; font-weight: 800; letter-spacing: -0.01em; color: #FFFFFF; line-height: 1.1; }
+  .sched-delay {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 5px;
+    border-radius: 6px;
+    font-size: 10.5px;
+    font-weight: 800;
+    line-height: 1.3;
+    background: rgba(239, 68, 68, 0.22);
+    color: #FECACA;
+    border: 1px solid rgba(248, 113, 113, 0.6);
+  }
+  .sched-sched-row { font-size: 10.5px; font-weight: 700; color: var(--quiet); line-height: 1.25; }
+  .sched-fid { font-family: "JetBrains Mono", Pretendard, monospace; font-size: 15.5px; font-weight: 800; color: #FFFFFF; letter-spacing: -0.01em; line-height: 1.2; }
+  .sched-stay { display: flex; align-items: center; flex-wrap: wrap; gap: 3px; font-size: 11px; font-weight: 800; color: #DBEAFE; line-height: 1.3; }
+  .sched-tight {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 5px;
+    border-radius: 6px;
+    font-size: 10.5px;
+    font-weight: 800;
+    line-height: 1.3;
+    background: #EA580C;
+    color: #FFFFFF;
+    border: 1px solid #FB923C;
+  }
+  .sched-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 3px 4px; font-size: 10.5px; font-weight: 700; line-height: 1.3; }
+  .sched-hagi { display: inline-flex; align-items: center; padding: 1px 5px; border-radius: 6px; font-size: 10.5px; font-weight: 800; }
+  .sched-hagi.ggk { background: #16A34A; border: 1px solid #22C55E; color: #FFFFFF; }
+  .sched-hagi.ke { background: #2563EB; border: 1px solid #3B82F6; color: #FFFFFF; }
+  .sched-hagi.other { background: rgba(129, 140, 248, 0.22); border: 1px solid rgba(165, 180, 252, 0.5); color: #C7D2FE; }
+  .sched-gate { color: var(--quiet); white-space: nowrap; }
+  .sched-city { font-size: 12.5px; font-weight: 800; color: #E2E8F0; line-height: 1.25; word-break: keep-all; }
+  .sched-dur { font-size: 10.5px; font-weight: 700; color: var(--faint); line-height: 1.25; }
+  .sched-col-empty { font-size: 11.5px; color: var(--faint); padding: 8px 2px; }
+  .sched-sum-tight { color: #FDBA74; font-weight: 800; }
+
+  /* SVG 연결선 오버레이 — 보드 전체 위, 클릭은 통과 */
+  .sched-lines {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    overflow: visible;
+    z-index: 1;
+  }
+  .sched-line { stroke-width: 2.4; opacity: 0.92; transition: opacity 140ms ease-out, stroke-width 140ms ease-out; }
+  .sched-line.is-tight { stroke-width: 3; }
+  .sched-line.is-sel { stroke-width: 3.8; opacity: 1; }
+  .sched-dot { opacity: 0.95; }
+  .sched-board.has-sel .sched-line:not(.is-sel) { opacity: 0.16; }
+  .sched-board.has-sel .sched-dot:not(.is-sel) { opacity: 0.16; }
+
+  /* 스케쥴 보드 아래 통합된 🔔 실시간 알림 섹션 구분선 */
+  #schedSection + #watchSection {
+    margin-top: 18px;
+    padding-top: 14px;
+    border-top: 1.5px solid rgba(148, 163, 184, 0.28);
+  }
+  @media (max-width: 359px) {
+    .sched-cols { column-gap: 22px; }
+    .sched-time { font-size: 16.5px; }
+    .sched-fid { font-size: 14px; }
+    .sched-card { padding: 6px 6px 7px; }
+    .sched-day-btn { font-size: 12px; }
+  }
+  body.night-dim .sched-panel { background: #0A101A; }
+  body.night-dim .sched-card { background: #0B121E; }
+  body.night-dim .sched-day-switch { background: #0A1422; border-color: rgba(148, 163, 184, 0.22); }
+  body.night-dim .sched-mini-btn { background: #0E1826; color: #B4C0D2; }
+  body.night-dim .sched-day-btn { color: #B4C0D2; }
+  body.night-dim .sched-day-btn.active { color: #FFFFFF; }
+  body.night-dim .sched-fid { color: #F2F5FA; }
+  body.night-dim .sched-city { color: #CBD5E1; }
+  body.night-dim .sched-line { opacity: 0.82; }
 </style>
 </head>
 <body>
 <script>try{if(localStorage.getItem("ke_night_dim")==="1"){document.documentElement.classList.add("night-dim");document.body.classList.add("night-dim");}}catch(e){}</script>
-<svg aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden"><symbol id="glyph-plane" viewBox="0 0 24 24"><path style="fill:currentColor;stroke:none" transform="rotate(90 12 12)" d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></symbol></svg>
+<svg aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden"><symbol id="glyph-plane" viewBox="0 0 24 24"><path style="fill:currentColor;stroke:none" transform="rotate(90 12 12)" d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></symbol><symbol id="glyph-pencil" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17v3z"/><path d="M14.5 7.5l2 2"/></symbol><symbol id="glyph-arrow-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13"/><path d="M12 5l7 7-7 7"/></symbol><symbol id="glyph-chevron-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></symbol><symbol id="glyph-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12"/><path d="M18 6L6 18"/></symbol><symbol id="glyph-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4.2-4.2"/></symbol><symbol id="glyph-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></symbol><symbol id="glyph-bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 16v-5a6 6 0 1 0-12 0v5l-2 2h16l-2-2z"/><path d="M10 20a2 2 0 0 0 4 0"/></symbol><symbol id="glyph-bell-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 11v5l-2 2h14"/><path d="M18 16v-5a6 6 0 0 0-8.8-5.4"/><path d="M9.4 6.6A6 6 0 0 1 18 11"/><path d="M10 20a2 2 0 0 0 4 0"/><path d="M4 4l16 16"/></symbol><symbol id="glyph-galley" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18"/><path d="M9 4v16"/></symbol><symbol id="glyph-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol><symbol id="glyph-star" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.7 6.8 19.1l1-5.8L3.5 9.2l5.9-.9L12 3z"/></symbol></svg>
 <div class="wrap">
   <header class="hero">
     <span class="hero-spark hero-spark-tl" aria-hidden="true">✦</span>
@@ -5359,7 +5581,7 @@
       <div class="yjwx-attr" id="yjWxAttr"></div>
     </section>
     <div class="hero-pills">
-      <button class="hero-chg-btn" id="chgOpenBtn" type="button" aria-haspopup="dialog" aria-controls="chgModal" aria-label="오늘 바뀐 내역 보기">🔔 변경 <span id="chgCount" class="hero-chg-cnt">0</span><span class="chg-fav-dot" id="chgFavDot" aria-label="즐겨찾기 편 오늘 변경 있음" hidden style="display:none"></span></button>
+      <button class="hero-chg-btn" id="chgOpenBtn" type="button" aria-haspopup="dialog" aria-controls="chgModal" aria-label="오늘 바뀐 내역 보기">🔔 변경 <span id="chgCount" class="hero-chg-cnt">0</span></button>
       <button class="hero-chg-btn hero-issue-btn" id="issueOpenBtn" type="button" aria-haspopup="dialog" aria-controls="issueModal" aria-label="오늘 지연·결항·회항 편 모아보기">⚠️ 이상 <span id="issueCount" class="hero-chg-cnt hero-issue-cnt">0</span></button>
       <button class="hero-chg-btn night-btn" id="nightDimBtn" type="button" aria-pressed="false" aria-label="야간 근무 초다크 모드 켜기">🌙 야간</button>
     </div>
@@ -5405,6 +5627,9 @@
     <button class="tab-btn active" id="tabArr" role="tab" aria-selected="true" type="button">
       <span>출도착</span>
     </button>
+    <button class="tab-btn" id="tabSched" role="tab" aria-selected="false" type="button">
+      <span>스케쥴 <span class="watch-badge-cnt" id="watchTabCount">0</span></span>
+    </button>
     <button class="tab-btn" id="tabHagi" role="tab" aria-selected="false" type="button">
       <span>하기</span>
     </button>
@@ -5413,9 +5638,6 @@
     </button>
     <button class="tab-btn" id="tabRoute" role="tab" aria-selected="false" type="button">
       <span>노선</span>
-    </button>
-    <button class="tab-btn" id="tabWatch" role="tab" aria-selected="false" type="button">
-      <span>알림·별 <span class="watch-badge-cnt" id="watchTabCount">0</span><span class="tab-chg-dot" id="tabWatchChgDot" aria-label="즐겨찾기 편 오늘 변경 있음" hidden style="display:none"></span></span>
     </button>
     <button class="tab-btn" id="tabChecklist" role="tab" aria-selected="false" type="button">
       <span>체크</span>
@@ -5484,6 +5706,26 @@
   </section>
 
 
+  <section id="schedSection" style="display:none">
+    <div class="sched-panel">
+      <div class="sched-ctl-row">
+        <div class="sched-day-switch" id="schedDaySwitch" role="tablist" aria-label="스케쥴 날짜 (오늘 · 내일)">
+          <button class="sched-day-btn active" id="schedDayToday" type="button" role="tab" aria-selected="true">오늘</button>
+          <button class="sched-day-btn" id="schedDayTomorrow" type="button" role="tab" aria-selected="false">내일</button>
+        </div>
+        <button class="sched-mini-btn sched-clear-btn" id="schedClearBtn" type="button">전체 지우기</button>
+      </div>
+      <div class="track-row sched-add-row">
+        <input id="schedAddInput" class="track-input" type="text" inputmode="text" enterkeyhint="done"
+               placeholder="편명 추가 (예: KE885, KE602,RS297)" autocomplete="off" spellcheck="false">
+        <button id="schedAddBtn" class="track-btn" type="button">+ 추가</button>
+      </div>
+      <div class="sched-note">왼쪽 도착편 · 오른쪽 출발편 · 연결편은 선으로 이어져요 · 입력한 편명은 <strong>내 폰에만</strong> 저장돼요</div>
+    </div>
+    <div id="schedSummary" class="result-bar" style="margin-bottom:8px"></div>
+    <div id="schedBoard" class="sched-board" aria-live="polite"></div>
+  </section>
+
   <section id="watchSection" style="display:none">
     <div class="unified-sec-head">
       <span class="unified-sec-title">🔔 실시간 알림</span>
@@ -5531,33 +5773,6 @@
       </label>
     </div>
     <div class="list" id="watchList"></div>
-  </section>
-
-  <section id="favSection" style="display:none">
-    <div class="unified-sec-head fav-sec-head">
-      <span class="unified-sec-title">⭐ 즐겨찾기 <span id="favCount" style="color:#93C5FD;font-weight:800;margin-left:2px">0</span>건</span>
-      <span class="fav-sec-right">
-        <span class="unified-sec-sub key-note-yellow">영구 보관 · 자정 초기화 없음</span>
-        <button id="favClearAllBtn" class="watch-clear-btn" type="button" style="display:none">전체 해제</button>
-      </span>
-    </div>
-    <div class="fav-dir-switch" id="favDirSwitch" role="tablist" aria-label="즐겨찾기 방향 필터">
-      <button class="fav-dir-btn fav-dir-all active" id="favDirAll" type="button" role="tab" aria-selected="true" data-fav-dir="ALL">전체 <span class="fav-dir-cnt" id="favDirCntAll">0</span></button>
-      <button class="fav-dir-btn fav-dir-arr" id="favDirArr" type="button" role="tab" aria-selected="false" data-fav-dir="A"><span class="dir-ico" aria-hidden="true">🛬</span>도착 <span class="fav-dir-cnt" id="favDirCntArr">0</span></button>
-      <button class="fav-dir-btn fav-dir-dep" id="favDirDep" type="button" role="tab" aria-selected="false" data-fav-dir="D"><span class="dir-ico" aria-hidden="true">🛫</span>출발 <span class="fav-dir-cnt" id="favDirCntDep">0</span></button>
-    </div>
-    <div class="fav-sort-row">
-      <label class="pick-field fav-sort-field">
-        <span class="pick-prefix" aria-hidden="true">정렬</span>
-        <select id="favSortSelect" class="pick-select fav-sort-select" aria-label="즐겨찾기 정렬 기준">
-          <option value="time" selected>시간순</option>
-          <option value="arr">도착시간순</option>
-          <option value="dep">출발시간순</option>
-          <option value="fid">편명순</option>
-        </select>
-      </label>
-    </div>
-    <div class="list" id="favList"></div>
   </section>
 
   <section id="searchSection" class="search-panel">
@@ -5655,12 +5870,12 @@
     </div>
 
     <div id="peakPanel" class="peak-panel" aria-label="시간대별 편수 피크">
-      <button class="peak-toggle" id="peakToggleBtn" type="button" aria-expanded="true" aria-controls="peakBody">
+      <button class="peak-toggle" id="peakToggleBtn" type="button" aria-expanded="false" aria-controls="peakBody">
         <span class="peak-toggle-title">📊 시간대 피크</span>
         <span class="peak-toggle-sum" id="peakSum"></span>
-        <span class="peak-toggle-arrow" id="peakArrow" aria-hidden="true">▲</span>
+        <span class="peak-toggle-arrow" id="peakArrow" aria-hidden="true">▼</span>
       </button>
-      <div class="peak-body" id="peakBody">
+      <div class="peak-body" id="peakBody" style="display:none">
         <div class="peak-legend" id="peakLegend"></div>
         <div class="peak-scroll" id="peakScroll">
           <div class="peak-bars" id="peakBars"></div>
@@ -6250,7 +6465,7 @@
   }
   function startApp() {
     var s = document.createElement("script");
-    s.src = "app.js?v=20261230m";
+    s.src = "app.js?v=20261230n";
     s.async = false;
     document.body.appendChild(s);
   }

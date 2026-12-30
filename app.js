@@ -207,6 +207,15 @@ function fmtTime(hhmm) {
   return s || "-";
 }
 
+/* ==== ICON-SVG (2026-12-30 추가 지시 — 종 옆 버튼의 이모지가 빈 네모로 보이는 문제) ====
+   📋 복사 · 📐 도면 · 🔔/🔕 알림 · ✓ 같은 이모지/기호를 깨지지 않는 인라인 <svg>로 바꿔 쓴다.
+   14~16px · stroke="currentColor" 라서 일반 모드·야간 초다크(.night-dim) 모두에서 또렷이 보인다. */
+const ICO_COPY = '<svg class="ico ico-copy" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="9" width="11" height="11" rx="2"></rect><path d="M5 15V6a2 2 0 0 1 2-2h9"></path></svg>';
+const ICO_CHECK = '<svg class="ico ico-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>';
+const ICO_BELL = '<svg class="ico ico-bell" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M18 16v-5a6 6 0 1 0-12 0v5l-2 2h16l-2-2z"></path><path d="M10 20a2 2 0 0 0 4 0"></path></svg>';
+const ICO_BELL_OFF = '<svg class="ico ico-bell" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 11v5l-2 2h14"></path><path d="M18 16v-5a6 6 0 0 0-8.8-5.4"></path><path d="M9.4 6.6A6 6 0 0 1 18 11"></path><path d="M10 20a2 2 0 0 0 4 0"></path><path d="M4 4l16 16"></path></svg>';
+const ICO_GALLEY = '<svg class="ico ico-galley" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M3 10h18"></path><path d="M9 4v16"></path></svg>';
+
 function parseSpecificFlightQuery(rawQ) {
   const s = String(rawQ || "").trim().toLowerCase().replace(/[\s-]/g, "");
   if (!s) return null;
@@ -1192,7 +1201,7 @@ function renderLiveBlock(items) {
     const prevDayMd = it._isPrevDay ? fmtDayMd(it.day) : "";
     const prevDayBadge = it._isPrevDay ? `<span class="live-prev-lbl prev-day">${esc(prevDayMd ? `${prevDayMd} 연결편` : "이전 연결편")}</span>` : "";
     const watchPill = (isArr && !it._isPrevDay)
-      ? `<button class="live-watch-pill ${isWatchedFid(it.f) ? "watching" : ""}" type="button" data-watch-fid="${esc(it.f)}" aria-label="${esc(it.f)} 도착 알림 ${isWatchedFid(it.f) ? "해제" : "등록"}">${isWatchedFid(it.f) ? "🔔 알림중" : "🔕 알림"}</button>`
+      ? `<button class="live-watch-pill ${isWatchedFid(it.f) ? "watching" : ""}" type="button" data-watch-fid="${esc(it.f)}" aria-label="${esc(it.f)} 도착 알림 ${isWatchedFid(it.f) ? "해제" : "등록"}">${isWatchedFid(it.f) ? (ICO_BELL + " 알림중") : (ICO_BELL_OFF + " 알림")}</button>`
       : "";
     return `<div class="live-row ${getArrCardCls(it.f, isArr, it.ap, "")}" data-live-fid="${esc(it.f)}">
       <div class="live-head">
@@ -1223,7 +1232,7 @@ function renderLiveBlock(items) {
    자동갱신·배포로 페이지가 리로드돼도 보던 탭과 스크롤 위치를 그대로 되돌린다. */
 const KE_TAB_STORE_KEY = "ke_active_tab";
 const KE_SCROLL_STORE_KEY = "ke_scroll_y";
-const KE_VALID_TABS = ["arr", "dep", "hagi", "move", "route", "watch", "fav", "checklist", "ac", "cafe"];
+const KE_VALID_TABS = ["arr", "dep", "hagi", "move", "route", "watch", "fav", "checklist", "ac", "cafe", "sched"];
 
 function keSessionGet(key) {
   try { return sessionStorage.getItem(key); } catch (e) { return null; }
@@ -2016,9 +2025,8 @@ function updateCounts() {
   if (typeof chgUpdateBadge === "function") chgUpdateBadge();
   if (typeof issueUpdateBadge === "function") issueUpdateBadge();
   if (typeof updateFavChangeDots === "function") updateFavChangeDots();
-  if (activeTab === "watch" || activeTab === "fav") {
+  if (activeTab === "sched") {
     renderWatchTab();
-    renderFavSection();
   }
 }
 
@@ -3536,8 +3544,9 @@ const ISSUE_KINDS = ["지연", "결항", "회항"];
 /* ==== PEAK-GRAPH / COPY-LINE BLOCK-START ====
    ① 시간대별 피크 그래프(도착·출발 탭) · ② 한 줄 복사 버튼 공용 헬퍼 (2026-12-30) */
 const PEAK_CLOSED_KEY = "ke_peak_closed";
-let peakOpen = true;
-try { peakOpen = sessionStorage.getItem(PEAK_CLOSED_KEY) !== "1"; } catch (e) {}
+/* 2026-12-30 추가 지시: 시간대별 피크 그래프는 기본적으로 접어 둔다(사용자가 이번 세션에서 펌은 경우만 펼침) */
+let peakOpen = false;
+try { peakOpen = sessionStorage.getItem(PEAK_CLOSED_KEY) === "0"; } catch (e) {}
 let peakJumpFlashEl = null;
 let peakJumpFlashTimer = 0;
 
@@ -3704,9 +3713,9 @@ function copyBtnHtml(text, extraCls, tagName) {
   const t = String(text || "");
   const cls = "copy-btn" + (extraCls ? " " + extraCls : "");
   if (tagName === "span") {
-    return `<span class="${cls}" role="button" tabindex="0" data-copy-line="${esc(t)}" aria-label="한 줄 복사" title="한 줄 복사">📋</span>`;
+    return `<span class="${cls}" role="button" tabindex="0" data-copy-line="${esc(t)}" aria-label="한 줄 복사" title="한 줄 복사">${ICO_COPY}</span>`;
   }
-  return `<button class="${cls}" type="button" data-copy-line="${esc(t)}" aria-label="한 줄 복사" title="한 줄 복사">📋</button>`;
+  return `<button class="${cls}" type="button" data-copy-line="${esc(t)}" aria-label="한 줄 복사" title="한 줄 복사">${ICO_COPY}</button>`;
 }
 /* 한 줄 복사 문자열 — 도착: KE498(DEL) 06:00→05:56 T2 236 · HL7207(789) · GGK 하기 · 착륙
    없는 필드는 생략, 예정과 변경이 같으면 시각 하나만, 구 OZ 편명이 있으면 편명 뒤에 (구 OZ101). */
@@ -3772,12 +3781,12 @@ function copyFlightLine(text, btnEl) {
     if (btnEl && btnEl.classList) {
       try {
         btnEl.classList.add("copied");
-        if (!btnEl.__copyLabel) btnEl.__copyLabel = btnEl.textContent || "📋";
-        btnEl.textContent = "✓";
+        if (!btnEl.__copyHtml) btnEl.__copyHtml = btnEl.innerHTML || ICO_COPY;
+        btnEl.innerHTML = ICO_CHECK;
         setTimeout(() => {
           try {
             btnEl.classList.remove("copied");
-            if (btnEl.textContent === "✓") btnEl.textContent = btnEl.__copyLabel || "📋";
+            if (btnEl.innerHTML === ICO_CHECK) btnEl.innerHTML = btnEl.__copyHtml || ICO_COPY;
           } catch (e) {}
         }, 1200);
       } catch (e) {}
@@ -3962,14 +3971,10 @@ function renderCard(r) {
         ${getCardHagiRowHtml(r, dispFlight, side)}
       </div>
       <div class="card-actions">
-        <button class="watch-btn ${isRouteWatched(r) ? "watching" : ""}" type="button" data-watch-route="${esc(r.id)}" aria-label="${isRouteWatched(r) ? "관심편 알림 해제" : "관심편 알림 등록"}">${isRouteWatched(r) ? "🔔" : "🔕"}</button>
+        <button class="watch-btn ${isRouteWatched(r) ? "watching" : ""}" type="button" data-watch-route="${esc(r.id)}" aria-label="${isRouteWatched(r) ? "관심편 알림 해제" : "관심편 알림 등록"}">${isRouteWatched(r) ? ICO_BELL : ICO_BELL_OFF}</button>
         <button class="memo-btn ${memo ? "has-note" : ""}" type="button" data-note-open="${esc(r.id)}" aria-label="${memo ? "메모 수정" : "메모 추가"}">
           <svg class="glyph glyph-sm" aria-hidden="true"><use href="#glyph-pencil"></use></svg>
         </button>
-        <button class="fav-btn ${saved ? "saved" : ""}${favChgOn ? " has-chg" : ""}" type="button" data-fav="${esc(favTarget)}" aria-label="${saved ? "즐겨찾기 해제" : "즐겨찾기 추가"}${favChgOn ? " · 오늘 변경 있음" : ""}">
-          <svg class="glyph glyph-sm" aria-hidden="true"><use href="#glyph-star"></use></svg>${favChgOn ? '<span class="fav-chg-dot" aria-hidden="true"></span>' : ""}
-        </button>
-        ${favDelBtnHtml}
       </div>
     </div>
     <div class="route-line">
@@ -3989,9 +3994,13 @@ function renderCard(r) {
 
 function render() {
   if (activeTab === "route") { renderRouteTab(); return; }
+  if (activeTab === "sched") {
+    renderSchedTab();
+    renderWatchTab();
+    return;
+  }
   if (activeTab === "watch" || activeTab === "fav") {
     renderWatchTab();
-    renderFavSection();
     return;
   }
   /* 내일·모레 미리보기 — '오늘'이면 아래 기존 경로를 100% 그대로 탄다 */
@@ -4043,6 +4052,9 @@ function getAllLiveItems() {
 
 function switchTab(tab, arg) {
   let trackArg = "";
+  /* 2026-12-30 통합: '알림·별'(watch) · '즐겨찾기'(fav) 탭은 스케쥴 탭으로 합쳤다 —
+     예전에 저장된 탭(sessionStorage)·남은 호출은 모두 'sched'로 보낸다. */
+  if (tab === "watch" || tab === "fav") tab = "sched";
   if (tab === "track") {
     // 통합 전 '위치' 탭 호출 호환 — 이동·위치 탭의 맨 위 실시간 위치 조회로 연결
     tab = "move";
@@ -4077,6 +4089,8 @@ function switchTab(tab, arg) {
   const elMoveSection = document.getElementById("moveSection");
   const elTabWatch = document.getElementById("tabWatch");
   const elWatchSection = document.getElementById("watchSection");
+  const elTabSched = document.getElementById("tabSched");
+  const elSchedSection = document.getElementById("schedSection");
   const elFavSection = document.getElementById("favSection");
   const elTabAc = document.getElementById("tabAc");
   const elAcSection = document.getElementById("acSection");
@@ -4101,10 +4115,14 @@ function switchTab(tab, arg) {
     elTabMove.classList.toggle("active", tab === "move");
     elTabMove.setAttribute("aria-selected", String(tab === "move"));
   }
-  const isUnifiedTab = (tab === "watch" || tab === "fav");
+  const isUnifiedTab = false;  /* 2026-12-30: 알림·별 통합 탭 제거 — 스케쥴 탭이 🔔 실시간 알림까지 함께 보여 준다 */
   if (elTabWatch) {
     elTabWatch.classList.toggle("active", isUnifiedTab);
     elTabWatch.setAttribute("aria-selected", String(isUnifiedTab));
+  }
+  if (elTabSched) {
+    elTabSched.classList.toggle("active", tab === "sched");
+    elTabSched.setAttribute("aria-selected", String(tab === "sched"));
   }
   if (elTabAc) {
     elTabAc.classList.toggle("active", tab === "ac");
@@ -4130,12 +4148,13 @@ function switchTab(tab, arg) {
   if (elRouteSection) elRouteSection.style.display = tab === "route" ? "" : "none";
   if (elHagiSection) elHagiSection.style.display = tab === "hagi" ? "" : "none";
   if (elMoveSection) elMoveSection.style.display = tab === "move" ? "" : "none";
-  if (elWatchSection) elWatchSection.style.display = isUnifiedTab ? "" : "none";
-  if (elFavSection) elFavSection.style.display = isUnifiedTab ? "" : "none";
+  if (elWatchSection) elWatchSection.style.display = tab === "sched" ? "" : "none";
+  if (elSchedSection) elSchedSection.style.display = tab === "sched" ? "" : "none";
+  if (elFavSection) elFavSection.style.display = "none";
   if (elAcSection) elAcSection.style.display = tab === "ac" ? "" : "none";
   if (elChecklistSection) elChecklistSection.style.display = tab === "checklist" ? "" : "none";
   if (elCafeSection) elCafeSection.style.display = tab === "cafe" ? "" : "none";
-  const hideMain = (tab === "route" || tab === "hagi" || tab === "move" || tab === "ac" || tab === "checklist" || tab === "cafe" || isUnifiedTab);
+  const hideMain = (tab === "route" || tab === "hagi" || tab === "move" || tab === "ac" || tab === "checklist" || tab === "cafe" || tab === "sched" || isUnifiedTab);
   if (elResultBar) elResultBar.style.display = hideMain ? "none" : "";
   elList.style.display = hideMain ? "none" : "";
   if (tab === "route") renderRouteTab();
@@ -4146,10 +4165,10 @@ function switchTab(tab, arg) {
   }
   else if (tab === "ac") renderAc();
   else if (tab === "checklist") renderChecklistTab();
-  else if (isUnifiedTab) {
+  else if (tab === "sched") {
+    /* 스케쥴 탭 = 위: 좌 도착 · 우 출발 보드 / 아래: 🔔 실시간 알림(#watchSection) */
+    renderSchedTab();
     renderWatchTab();
-    renderFavSection();
-    if (tab === "fav" && !keRestoringTab && !tabJumpBusy) scrollToFavSection();  /* 점프 복귀(tabJumpBusy) 때는 keScrollPageTo가 저장된 스크롤을 정확히 복원 */
   }
   else render();
   if (tab === "cafe" && typeof window.__cafeOnTabOpen === "function") window.__cafeOnTabOpen();
@@ -4708,7 +4727,7 @@ document.getElementById("hagiList")?.addEventListener("click", e => {
 const elTabWatchBtn = document.getElementById("tabWatch");
 if (elTabWatchBtn) elTabWatchBtn.addEventListener("click", () => switchTab("watch"));
 const elWatchBarLeft = document.getElementById("watchBarText");
-if (elWatchBarLeft) elWatchBarLeft.addEventListener("click", () => switchTab("watch"));
+if (elWatchBarLeft) elWatchBarLeft.addEventListener("click", () => switchTab("sched"));
 
 const elWatchAddBtn = document.getElementById("watchAddBtn");
 const elWatchAddInput = document.getElementById("watchAddInput");
@@ -5419,7 +5438,7 @@ function galleyJumpBtnHtml(opts) {
   const res = resolveAcJump(reg, sub);
   if (!res.indices.length) return "";
   const item = AC_CONFIG[res.acIdx];
-  const label = res.hasGalley ? "📐 도면" : "📐 기종";
+  const label = res.hasGalley ? (ICO_GALLEY + " 도면") : (ICO_GALLEY + " 기종");
   const tip = res.hasGalley ? (item.ac + " " + item.ver + " 갤리 도면 보기") : (item.ac + " 기종 카드 보기(등록된 갤리 도면 없음)");
   const attrs = `class="galley-jump-btn ${opts.cls || ""}" data-jump-ac="1" data-jump-ac-reg="${esc(reg)}" data-jump-ac-sub="${esc(sub)}" aria-label="${esc(tip)}" title="${esc(tip)}"`;
   if (opts.tag === "span") return `<span role="button" tabindex="0" ${attrs}>${label}</span>`;
@@ -5868,7 +5887,7 @@ function renderRegModal() {
   const acIdx = target ? findAcIndexByRegText(target) : -1;
   if (toolsEl) {
     toolsEl.innerHTML = acIdx >= 0
-      ? `<button class="reg-tool-btn" type="button" data-reg-to-ac="${esc(regModalReg)}" aria-label="${esc(regModalReg)} 기종·갤리에서 보기">📐 기종·갤리에서 보기</button>`
+      ? `<button class="reg-tool-btn" type="button" data-reg-to-ac="${esc(regModalReg)}" aria-label="${esc(regModalReg)} 기종·갤리에서 보기">${ICO_GALLEY} 기종·갤리에서 보기</button>`
       : "";
   }
   if (metaEl) {
@@ -8210,6 +8229,7 @@ function refreshOpenViewAfterLivePatch() {
     else if (activeTab === "route") renderRouteTab();
     else if (activeTab === "ac") renderAc();
     else if (activeTab === "checklist") renderChecklistTab();
+    else if (activeTab === "sched") { renderSchedTab(); renderWatchTab(); }
   } catch (e) {}
 }
 
@@ -8367,7 +8387,7 @@ function adsbGroundSignature(byReg, byCs) {
 function refreshOpenViewAfterAdsbGround() {
   if (editingNoteId) return; // 메모 입력 중에는 입력 칸을 지우지 않는다
   try {
-    if (activeTab === "watch" || activeTab === "fav") { renderWatchTab(); renderFavSection(); }
+    if (activeTab === "sched") { renderSchedTab(); renderWatchTab(); }
     else if (activeTab === "arr" || activeTab === "dep" || activeTab === "memo") render();
     else if (activeTab === "hagi") renderHagiTab();
     else if (activeTab === "move") renderMoveTab();
@@ -8955,6 +8975,577 @@ function yjWxStep(delta) {
 })();
 /* ==== YJ-WX-BLOCK-END ==== */
 
+/* ==== SCHED-TAB-BLOCK-START (2026-12-30 신설 — 🗓️ 스케쥴 탭 · 좌 도착 · 우 출발 · SVG 연결선 · 🔔 실시간 알림 통합)
+   · 왼쪽 = 도착편(날짜+시간 빠른 도착순 · 변경 e 우선, 없으면 예정 s) · 오른쪽 = 출발편(빠른 출발순)
+   · 연결편(prev/next 포인터 · 같은 기체 reg)은 가운데 여백의 <svg> 베지어 곡선으로 이어 준다.
+   · 체류 120분 미만이면 '타이트' 배지 + 카드·선 강조. 카드 클릭 → 연결쌍 강조 토글.
+   · 입력한 편명은 localStorage["ke_sched_fids"]에만 저장(사용자 폰 전용 · 공유 안 됨).
+   · ?addsched=KE602,KE2021,... 1탭 추가(?addfav 패턴) · &sday=tomorrow 로 내일 보드 바로 열기.
+   · 날짜: 오늘(live_icn) / 내일(live_preview[내일YYYYMMDD]) — 전날 밤 도착편이 내일 출발편과 연결되면
+     live_icn + live_preview를 함께 탐색해 연결·체류시간·도착 날짜를 정확히 계산한다.
+   · 2026-12-30 통합 지시: '알림·별' 탭을 없애고 #watchSection(🔔 실시간 알림)을 이 탭 아래에 함께 보여 준다.
+     #favSection(⭐ 즐겨찾기)과 카드의 ⭐ 별 버튼은 제거했다. */
+const SCHED_LS_KEY = "ke_sched_fids";
+const SCHED_DAY_SS_KEY = "ke_sched_day";
+const SCHED_TIGHT_MIN = 120;
+const SCHED_PAIR_COLORS = ["#22D3EE", "#FBBF24", "#34D399", "#A78BFA", "#60A5FA", "#F472B6"];
+const SCHED_TIGHT_COLOR = "#FB923C";
+let schedFids = loadSchedFids();
+let schedDay = (function () { try { return normSchedDay(keSessionGet(SCHED_DAY_SS_KEY)); } catch (e) { return "today"; } })();
+let schedSelPair = "";
+let schedLastModel = null;
+let schedLineRaf = 0;
+let schedResizeObs = null;
+
+function normSchedDay(v) { return v === "tomorrow" ? "tomorrow" : "today"; }
+function loadSchedFids() {
+  const out = [];
+  try {
+    const raw = localStorage.getItem(SCHED_LS_KEY);
+    if (!raw) return out;
+    const arr = JSON.parse(raw);
+    if (!Array.isArray(arr)) return out;
+    for (let i = 0; i < arr.length; i++) {
+      const nf = normFid(arr[i]);
+      if (nf && /^[A-Z]{2}\d{1,4}[A-Z]?$/.test(nf) && out.indexOf(nf) < 0) out.push(nf);
+    }
+  } catch (e) {}
+  return out;
+}
+function saveSchedFids() {
+  try { localStorage.setItem(SCHED_LS_KEY, JSON.stringify(schedFids)); } catch (e) {}
+}
+function schedMmddFromKey(k) { const s = String(k || ""); return s.slice(4, 6) + "/" + s.slice(6, 8); }
+function schedTodayMmdd() { return schedMmddFromKey(pvDateKey(0)); }
+function schedTomorrowMmdd() { return schedMmddFromKey(pvDateKey(1)); }
+
+function schedPreviewMapFor(key) {
+  let data = null;
+  try { data = getPreviewData(); } catch (e) { data = null; }
+  const list = (data && Array.isArray(data[key])) ? data[key] : [];
+  const map = Object.create(null);
+  for (let i = 0; i < list.length; i++) {
+    const it = list[i];
+    if (!it || typeof it !== "object") continue;
+    const nf = normFid(it.f);
+    if (nf && !map[nf]) map[nf] = it;
+  }
+  return map;
+}
+
+function schedPickTimeMins(rec) {
+  if (!rec) return null;
+  const eM = hhmmToMin(rec.e);
+  if (eM != null) return eM;
+  return hhmmToMin(rec.s);
+}
+function schedNormDay(raw) {
+  const m = String(raw || "").trim().match(/^(\d{1,2})[\/\-](\d{1,2})/);
+  return m ? (Number(m[1]) + "/" + Number(m[2])) : "";
+}
+function makeSchedItem(fid, rec, dir, dateMmdd, dayNum) {
+  if (!fid || !rec) return null;
+  const mins = schedPickTimeMins(rec);
+  if (mins == null) return null;
+  const sM = hhmmToMin(rec.s);
+  const eM = hhmmToMin(rec.e);
+  const delayMin = (typeof calcDelayMinutes === "function") ? calcDelayMinutes(rec) : 0;
+  const delayed = /지연/.test(String(rec.r || "")) || delayMin >= 5;
+  return {
+    fid: fid, dir: dir, rec: rec, dateMmdd: dateMmdd, dayNum: dayNum,
+    mins: mins, absMin: (dayNum != null ? dayNum : 0) * 1440 + mins,
+    changed: (sM != null && eM != null && sM !== eM),
+    delayMin: delayMin, delayed: delayed,
+    ap: String(rec.ap || "").trim().toUpperCase(),
+    nm: String(rec.nm || "").trim(),
+    gate: String(rec.g || "").trim(),
+    reg: String(rec.reg || "").trim().toUpperCase(),
+    pairKey: "", pairColor: "", stayMin: null, tight: false
+  };
+}
+/* next/prev 포인터가 이 짝을 가리키는지 — 포인터에 날짜(day)가 있으면 그 날짜와 일치해야 한다 */
+function schedPointerMatch(arrItem, depItem) {
+  const nx = (arrItem && arrItem.rec) ? arrItem.rec.next : null;
+  if (nx && nx.f && normFid(nx.f) === depItem.fid) {
+    const nd = schedNormDay(nx.day);
+    if (!nd || nd === depItem.dateMmdd) return true;
+  }
+  const pv = (depItem && depItem.rec) ? depItem.rec.prev : null;
+  if (pv && pv.f && normFid(pv.f) === arrItem.fid) {
+    const pd = schedNormDay(pv.day);
+    if (!pd || pd === arrItem.dateMmdd) return true;
+  }
+  return false;
+}
+
+function buildSchedModel(fids, day) {
+  const isTom = day === "tomorrow";
+  const dayKey = pvDateKey(isTom ? 1 : 0);
+  const dayMmdd = schedMmddFromKey(dayKey);
+  const prevMmdd = schedTodayMmdd();
+  const todayMap = (liveData && liveData.flights) ? liveData.flights : {};
+  const tmMap = isTom ? schedPreviewMapFor(dayKey) : null;
+  const dayNum = gtDayNum(dayMmdd);
+  const prevDayNum = (dayNum != null) ? dayNum - 1 : null;
+  const model = { day: day, dayKey: dayKey, dayMmdd: dayMmdd, prevMmdd: prevMmdd,
+                  arr: [], dep: [], pairs: [], missing: [], totalFids: fids.length };
+
+  /* 1) 출발편 — 선택한 날 출발하는 편 */
+  const deps = [];
+  for (let i = 0; i < fids.length; i++) {
+    const fid = fids[i];
+    const rec = isTom ? tmMap[fid] : todayMap[fid];
+    if (!rec || rec.d !== "D") continue;
+    const it = makeSchedItem(fid, rec, "D", dayMmdd, dayNum);
+    if (it) deps.push(it);
+  }
+  /* 2) 도착 후보 — 선택한 날 도착편 + (내일이면) 오늘(live_icn) 밤 도착편 */
+  const arrCands = [];
+  for (let i = 0; i < fids.length; i++) {
+    const fid = fids[i];
+    if (isTom) {
+      const tRec = tmMap[fid];
+      if (tRec && tRec.d === "A") { const a = makeSchedItem(fid, tRec, "A", dayMmdd, dayNum); if (a) arrCands.push(a); }
+      const pRec = todayMap[fid];
+      if (pRec && pRec.d === "A") { const a = makeSchedItem(fid, pRec, "A", prevMmdd, prevDayNum); if (a) arrCands.push(a); }
+    } else {
+      const aRec = todayMap[fid];
+      if (aRec && aRec.d === "A") { const a = makeSchedItem(fid, aRec, "A", dayMmdd, dayNum); if (a) arrCands.push(a); }
+    }
+  }
+  /* 3) 연결 매칭 — ① next/prev 포인터(날짜 일치) ② 같은 기체(reg) … 점수 같으면 체류가 짧은(늦게 도착한) 쪽 */
+  const links = [];
+  for (let di = 0; di < deps.length; di++) {
+    for (let ai = 0; ai < arrCands.length; ai++) {
+      const arr = arrCands[ai], dep = deps[di];
+      const stay = dep.absMin - arr.absMin;
+      if (!isFinite(stay) || stay < 0 || stay > GT_MAX_MIN) continue;
+      let score = 0;
+      if (schedPointerMatch(arr, dep)) score += 100;
+      if (arr.reg && dep.reg && arr.reg === dep.reg) score += 10;
+      if (!score) continue;
+      links.push({ ai: ai, di: di, arr: arr, dep: dep, stay: stay, score: score });
+    }
+  }
+  links.sort((x, y) => (y.score - x.score) || (x.stay - y.stay) || (x.di - y.di) || (x.ai - y.ai));
+  const usedArr = {}, usedDep = {};
+  for (let k = 0; k < links.length; k++) {
+    const L = links[k];
+    if (usedArr[L.ai] || usedDep[L.di]) continue;
+    usedArr[L.ai] = true; usedDep[L.di] = true;
+    L.arr.pairKey = L.arr.fid + "|" + L.dep.fid;
+    L.dep.pairKey = L.arr.pairKey;
+    L.arr.stayMin = L.stay; L.dep.stayMin = L.stay;
+    L.arr.tight = L.stay < SCHED_TIGHT_MIN; L.dep.tight = L.arr.tight;
+  }
+  /* 4) 표시할 도착 카드 — 편명당 1장: 짝이 생긴 후보 → 선택한 날 도착 → 전날 밤 도착 순 */
+  const chosenArr = [];
+  for (let i = 0; i < fids.length; i++) {
+    const fid = fids[i];
+    let pick = null;
+    for (let c = 0; c < arrCands.length; c++) {
+      const a = arrCands[c];
+      if (a.fid !== fid) continue;
+      if (a.pairKey) { pick = a; break; }
+      if (!pick) pick = a;
+      else if (pick.dateMmdd !== dayMmdd && a.dateMmdd === dayMmdd) pick = a;
+    }
+    if (pick) chosenArr.push(pick);
+  }
+  chosenArr.sort((a, b) => (a.absMin - b.absMin) || String(a.fid).localeCompare(String(b.fid)));
+  deps.sort((a, b) => (a.absMin - b.absMin) || String(a.fid).localeCompare(String(b.fid)));
+  /* 5) 연결쌍 색 — 도착 순서대로 6색 순환, 120분 미만(타이트)은 주황 고정 */
+  let pi = 0;
+  for (let i = 0; i < chosenArr.length; i++) {
+    const a = chosenArr[i];
+    if (!a.pairKey) continue;
+    const color = a.tight ? SCHED_TIGHT_COLOR : SCHED_PAIR_COLORS[pi % SCHED_PAIR_COLORS.length];
+    a.pairColor = color;
+    for (let j = 0; j < deps.length; j++) { if (deps[j].pairKey === a.pairKey) { deps[j].pairColor = color; break; } }
+    model.pairs.push({ key: a.pairKey, arrFid: a.fid, depFid: a.pairKey.split("|")[1] || "", stayMin: a.stayMin, tight: a.tight, color: color });
+    pi++;
+  }
+  /* 6) 이 날 운항이 없는 편명(오늘 미운항 등) */
+  for (let i = 0; i < fids.length; i++) {
+    const fid = fids[i];
+    let found = false;
+    for (let j = 0; j < chosenArr.length; j++) { if (chosenArr[j].fid === fid) { found = true; break; } }
+    if (!found) for (let j = 0; j < deps.length; j++) { if (deps[j].fid === fid) { found = true; break; } }
+    if (!found) model.missing.push(fid);
+  }
+  model.arr = chosenArr;
+  model.dep = deps;
+  return model;
+}
+
+function schedHagiHtml(fid, ap) {
+  const nf = normKeFid(fid);
+  if (nf) {
+    let ggk = false;
+    try { ggk = isGgkFlight(nf, ap, ""); } catch (e) { ggk = false; }
+    return `<span class="sched-hagi ${ggk ? "ggk" : "ke"}">${ggk ? "GGK 하기" : "KE 하기"}</span>`;
+  }
+  return `<span class="sched-hagi other">외항사</span>`;
+}
+function schedFlightDurText(it) {
+  let t = "";
+  try { t = flightDurForDir("인천", it.ap, it.dir) || ""; } catch (e) { t = ""; }
+  if (!t) { try { t = routeFlightDurText(it.ap) || ""; } catch (e2) { t = ""; } }
+  return String(t).trim();
+}
+function schedCardHtml(it, isArr, dayMmdd) {
+  const fidDisp = fmtFid4(it.fid);
+  const cls = ["sched-card", isArr ? "sched-card-arr" : "sched-card-dep"];
+  if (it.pairKey) cls.push("has-pair");
+  if (it.tight) cls.push("is-tight");
+  if (it.pairKey && it.pairKey === schedSelPair) cls.push("is-sel");
+  const styleAttr = it.pairColor ? ` style="--sc:${esc(it.pairColor)}"` : "";
+  const idAttr = (isArr ? "schedArrCard-" : "schedDepCard-") + it.fid;
+  const rec = it.rec || {};
+  const tRaw = (rec.e && /^\d{4}$/.test(String(rec.e))) ? String(rec.e) : String(rec.s || "");
+  const timeTxt = fmtTime(tRaw);
+  const schedRow = it.changed ? `<div class="sched-sched-row">예정 ${esc(fmtTime(rec.s))}</div>` : "";
+  const delayTitle = "지연" + (it.delayMin > 0 ? " +" + it.delayMin + "분" : "");
+  const delayHtml = it.delayed ? `<span class="sched-delay" title="${esc(delayTitle)}">지연</span>` : "";
+  const dateHtml = isArr ? `<span class="sched-date-chip${it.dateMmdd !== dayMmdd ? " is-prev" : ""}">${esc(it.dateMmdd)}</span>` : "";
+  let stayHtml = "";
+  if (it.pairKey) {
+    stayHtml = `<div class="sched-stay"><span class="sched-stay-txt">체류 ${esc(formatGroundTime(it.stayMin))}</span>${it.tight ? ` <span class="sched-tight">타이트</span>` : ""}</div>`;
+  }
+  const hagi = schedHagiHtml(it.fid, it.ap);
+  const gate = it.gate || "-";
+  const city = it.nm || it.ap || "-";
+  const dur = schedFlightDurText(it);
+  const aria = fidDisp + " " + (isArr ? "도착" : "출발") + " " + timeTxt;
+  return `<div class="${cls.join(" ")}" id="${idAttr}" data-sched-card="1" data-sched-side="${isArr ? "A" : "D"}" data-sched-fid="${esc(it.fid)}" data-sched-pair="${esc(it.pairKey)}"${styleAttr} role="button" tabindex="0" aria-label="${esc(aria)}">
+    <button type="button" class="sched-del" data-sched-del="${esc(it.fid)}" aria-label="${esc(fidDisp)} 삭제">×</button>
+    <div class="sched-top">${dateHtml}<span class="sched-time">${esc(timeTxt)}</span>${delayHtml}</div>
+    ${schedRow}
+    <div class="sched-fid">${esc(fidDisp)}</div>
+    ${stayHtml}
+    <div class="sched-meta">${hagi}<span class="sched-gate">탑승구 ${esc(gate)}</span></div>
+    <div class="sched-city">${esc(city)}</div>
+    ${dur ? `<div class="sched-dur">비행 ${esc(dur)}</div>` : ""}
+  </div>`;
+}
+
+function schedSyncDayUI() {
+  const t = document.getElementById("schedDayToday");
+  const m = document.getElementById("schedDayTomorrow");
+  const isTom = schedDay === "tomorrow";
+  if (t) { t.classList.toggle("active", !isTom); t.setAttribute("aria-selected", String(!isTom)); t.textContent = "오늘 " + schedTodayMmdd(); }
+  if (m) { m.classList.toggle("active", isTom); m.setAttribute("aria-selected", String(isTom)); m.textContent = "내일 " + schedTomorrowMmdd(); }
+}
+
+function renderSchedTab() {
+  const sumEl = document.getElementById("schedSummary");
+  const boardEl = document.getElementById("schedBoard");
+  if (!sumEl || !boardEl) return;
+  schedSyncDayUI();
+  const dayName = (schedDay === "tomorrow") ? "내일" : "오늘";
+  const model = buildSchedModel(schedFids, schedDay);
+  schedLastModel = model;
+  if (!schedFids.length) {
+    sumEl.innerHTML = `<span>스케쥴 · ${esc(dayName)} (${esc(model.dayMmdd)}) <strong>0</strong>편</span>`;
+    boardEl.classList.remove("has-sel");
+    boardEl.innerHTML = `<div class="empty"><strong>아직 스케쥴 편명이 없어요</strong>위 칸에 편명을 넣어 보세요. (예: <b>KE885, KE602, RS297</b>)</div>`;
+    requestSchedLinesDraw();
+    return;
+  }
+  if (schedSelPair && !model.pairs.some(p => p.key === schedSelPair)) schedSelPair = "";
+  const tightCnt = model.pairs.reduce((n, p) => n + (p.tight ? 1 : 0), 0);
+  let sumHtml = `스케쥴 · ${esc(dayName)} (${esc(model.dayMmdd)}) <strong>${schedFids.length}</strong>편 · 연결 <strong>${model.pairs.length}</strong>쌍`;
+  if (tightCnt) sumHtml += ` · <span class="sched-sum-tight">타이트 <strong>${tightCnt}</strong></span>`;
+  if (model.missing.length) sumHtml += ` · 미운항 ${model.missing.length} (${esc(model.missing.map(f => fmtFid4(f)).join("·"))})`;
+  sumEl.innerHTML = `<span>${sumHtml}</span>`;
+
+  if (!model.arr.length && !model.dep.length) {
+    boardEl.classList.remove("has-sel");
+    boardEl.innerHTML = `<div class="empty"><strong>${esc(dayName)} (${esc(model.dayMmdd)}) 운항 자료가 없어요</strong>편명을 확인하거나 다른 날짜를 골라 보세요.</div>`;
+    requestSchedLinesDraw();
+    return;
+  }
+  const arrHtml = model.arr.length ? model.arr.map(it => schedCardHtml(it, true, model.dayMmdd)).join("") : `<div class="sched-col-empty">도착편 없음</div>`;
+  const depHtml = model.dep.length ? model.dep.map(it => schedCardHtml(it, false, model.dayMmdd)).join("") : `<div class="sched-col-empty">출발편 없음</div>`;
+  boardEl.classList.toggle("has-sel", !!schedSelPair);
+  boardEl.innerHTML = `<div class="sched-cols">
+      <div class="sched-col sched-col-arr">
+        <div class="sched-col-head sched-head-arr"><span>🛬 도착</span><span class="sched-cnt">${model.arr.length}</span></div>
+        <div class="sched-stack">${arrHtml}</div>
+      </div>
+      <div class="sched-col sched-col-dep">
+        <div class="sched-col-head sched-head-dep"><span>🛫 출발</span><span class="sched-cnt">${model.dep.length}</span></div>
+        <div class="sched-stack">${depHtml}</div>
+      </div>
+    </div>
+    <svg class="sched-lines" id="schedLines" aria-hidden="true" focusable="false"></svg>`;
+  requestSchedLinesDraw();
+}
+
+function requestSchedLinesDraw() {
+  try {
+    if (typeof requestAnimationFrame === "function") {
+      if (schedLineRaf && typeof cancelAnimationFrame === "function") { try { cancelAnimationFrame(schedLineRaf); } catch (e0) {} }
+      schedLineRaf = requestAnimationFrame(function () { schedLineRaf = 0; try { drawSchedLines(); } catch (e1) {} }) || 1;
+    } else {
+      setTimeout(function () { try { drawSchedLines(); } catch (e2) {} }, 0);
+    }
+  } catch (e) {}
+}
+/* 가운데 여백의 <svg> 연결선 — 카드 실측 좌표(getBoundingClientRect) 기준. 레이아웃 전(측정 불가)에는
+   카드 순서로 추정한 임시 좌표로 그려 두고, rAF·ResizeObserver·resize 후 실측으로 다시 그린다. */
+function drawSchedLines() {
+  const board = document.getElementById("schedBoard");
+  const svg = document.getElementById("schedLines");
+  const model = schedLastModel;
+  if (!board || !svg) return;
+  if (!model || !model.pairs || !model.pairs.length) { svg.innerHTML = ""; return; }
+  const br = (board.getBoundingClientRect ? board.getBoundingClientRect() : null) || { width: 0, height: 0, left: 0, top: 0 };
+  const hasLayout = br.width > 0 && br.height > 0;
+  const W = hasLayout ? Math.round(br.width) : 360;
+  const GAP = hasLayout ? Math.max(18, Math.min(44, Math.round(W * 0.085))) : 30;
+  const colW = (W - GAP) / 2;
+  const HEAD = 26, CARD_H = 126, CARD_GAP = 8;
+  function anchor(el, side, idx) {
+    if (hasLayout && el && el.getBoundingClientRect) {
+      const r = el.getBoundingClientRect();
+      if (r && r.height > 0) {
+        if (side === "A") return { x: Math.round(r.right - br.left), y: Math.round(r.top - br.top + r.height / 2) };
+        return { x: Math.round(r.left - br.left), y: Math.round(r.top - br.top + r.height / 2) };
+      }
+    }
+    const y = HEAD + idx * (CARD_H + CARD_GAP) + CARD_H / 2;
+    return { x: side === "A" ? Math.round(colW) : Math.round(colW + GAP), y: Math.round(y) };
+  }
+  const parts = [];
+  for (let i = 0; i < model.pairs.length; i++) {
+    const p = model.pairs[i];
+    const ai = model.arr.findIndex(x => x.fid === p.arrFid);
+    const di = model.dep.findIndex(x => x.fid === p.depFid);
+    const aEl = document.getElementById("schedArrCard-" + p.arrFid);
+    const dEl = document.getElementById("schedDepCard-" + p.depFid);
+    const A = anchor(aEl, "A", ai < 0 ? 0 : ai);
+    const D = anchor(dEl, "D", di < 0 ? 0 : di);
+    const dx = Math.max(10, Math.round((D.x - A.x) * 0.52));
+    const sel = (p.key === schedSelPair);
+    parts.push(`<path class="sched-line${p.tight ? " is-tight" : ""}${sel ? " is-sel" : ""}" data-sched-line="${esc(p.key)}" d="M ${A.x} ${A.y} C ${A.x + dx} ${A.y}, ${D.x - dx} ${D.y}, ${D.x} ${D.y}" fill="none" stroke="${esc(p.color)}" stroke-linecap="round"/>`);
+    parts.push(`<circle class="sched-dot${sel ? " is-sel" : ""}" cx="${A.x}" cy="${A.y}" r="3" fill="${esc(p.color)}"/>`);
+    parts.push(`<circle class="sched-dot${sel ? " is-sel" : ""}" cx="${D.x}" cy="${D.y}" r="3" fill="${esc(p.color)}"/>`);
+  }
+  let H = br.height || 0;
+  if (!hasLayout) {
+    const rows = Math.max(model.arr.length, model.dep.length, 1);
+    H = HEAD + rows * (CARD_H + CARD_GAP) - CARD_GAP + 4;
+  }
+  svg.setAttribute("viewBox", `0 0 ${W} ${Math.max(1, Math.round(H))}`);
+  svg.setAttribute("preserveAspectRatio", "none");
+  svg.innerHTML = parts.join("");
+}
+
+function setSchedDay(day) {
+  schedDay = normSchedDay(day);
+  try { keSessionSet(SCHED_DAY_SS_KEY, schedDay); } catch (e) {}
+  schedSelPair = "";
+  renderSchedTab();
+}
+function removeSchedFid(fid) {
+  const nf = normFid(fid);
+  const i = schedFids.indexOf(nf);
+  if (i < 0) return false;
+  schedFids.splice(i, 1);
+  if (schedSelPair && schedSelPair.split("|").indexOf(nf) >= 0) schedSelPair = "";
+  saveSchedFids();
+  showToast(fmtFid4(nf) + " 삭제했어요");
+  renderSchedTab();
+  return true;
+}
+function toggleSchedPairSel(key) {
+  const k = String(key || "");
+  if (!k) return;
+  schedSelPair = (schedSelPair === k) ? "" : k;
+  renderSchedTab();
+}
+/* 입력 토막 → 편명. "ke885"·"KE0885" → KE885, 숫자만("885")이면 오늘/내일 자료에서 같은 숫자를 찾고 없으면 KE885 */
+function schedResolveFidToken(tok) {
+  let s = String(tok || "").trim().toUpperCase().replace(/[\s\-]+/g, "").replace(/[^A-Z0-9]/g, "");
+  if (!s) return "";
+  if (/^[A-Z]{2}\d{1,4}[A-Z]?$/.test(s)) return normFid(s);
+  if (/^\d{1,4}$/.test(s)) {
+    const num = String(Number(s));
+    const maps = [liveData && liveData.flights, schedPreviewMapFor(pvDateKey(1))];
+    for (let m = 0; m < maps.length; m++) {
+      const mp = maps[m];
+      if (!mp) continue;
+      const keys = Object.keys(mp);
+      for (let k = 0; k < keys.length; k++) {
+        const km = keys[k].match(/^[A-Z]+0*(\d+)$/);
+        if (km && km[1] === num) return normFid(keys[k]);
+      }
+    }
+    return "KE" + num;
+  }
+  return "";
+}
+function addSchedFidsFromText(text, opts) {
+  opts = opts || {};
+  const toks = String(text || "").split(/[,\s]+/).map(x => x.trim().toUpperCase()).filter(Boolean);
+  const res = { requested: toks, ids: [], added: 0, existed: 0, invalid: 0, message: "" };
+  for (let i = 0; i < toks.length; i++) {
+    const nf = schedResolveFidToken(toks[i]);
+    if (!nf) { res.invalid++; continue; }
+    if (res.ids.indexOf(nf) >= 0) continue;
+    res.ids.push(nf);
+    if (schedFids.indexOf(nf) >= 0) res.existed++;
+    else { schedFids.push(nf); res.added++; }
+  }
+  if (res.added > 0) saveSchedFids();
+  if (res.added > 0) res.message = `스케쥴에 ${res.added}편 추가했어요!`;
+  else if (res.existed > 0) res.message = `이미 스케쥴에 있는 편이에요 (${res.existed}편)`;
+  else res.message = toks.length ? "해당 편명을 찾지 못했어요" : "편명을 입력해 주세요";
+  if (!opts.silent) { try { showToast(res.message); } catch (e) {} }
+  if (res.added || res.existed) renderSchedTab();
+  return res;
+}
+function clearSchedAll() {
+  const n = schedFids.length;
+  if (!n) { showToast("지울 스케쥴 편명이 없어요"); return false; }
+  if (typeof window !== "undefined" && typeof window.confirm === "function" && !window.confirm(`스케쥴 ${n}편을 모두 지울까요?`)) return false;
+  schedFids = [];
+  schedSelPair = "";
+  saveSchedFids();
+  showToast(`스케쥴 ${n}편을 모두 지웠어요`);
+  renderSchedTab();
+  return true;
+}
+
+/* ?addsched=KE602,KE2021,...&sday=tomorrow — 저장 후 스케쥴 탭 열기 · 주소에서 파라미터 제거 · 토스트 */
+function schedQueryValue(search, keyName) {
+  let s = String(search || "");
+  if (s.charAt(0) === "?") s = s.slice(1);
+  if (!s) return "";
+  const parts = s.split("&");
+  for (let i = 0; i < parts.length; i++) {
+    const kv = parts[i].split("=");
+    let k = kv[0] || "";
+    try { k = decodeURIComponent(k); } catch (e) {}
+    if (k !== keyName) continue;
+    let v = kv.slice(1).join("=") || "";
+    try { v = decodeURIComponent(v.replace(/\+/g, " ")); } catch (e2) {}
+    return v;
+  }
+  return "";
+}
+function stripSchedUrlParams() {
+  try {
+    const loc = window.location;
+    if (!loc || !loc.search) return;
+    const parts = String(loc.search).replace(/^\?/, "").split("&").filter(function (kv) {
+      if (!kv) return false;
+      let k = kv.split("=")[0] || "";
+      try { k = decodeURIComponent(k); } catch (e) {}
+      return k !== "addsched" && k !== "sday";
+    });
+    const clean = String(loc.pathname || "") + (parts.length ? "?" + parts.join("&") : "") + String(loc.hash || "");
+    if (window.history && typeof window.history.replaceState === "function") {
+      window.history.replaceState(window.history.state || null, "", clean);
+    }
+  } catch (e) {}
+}
+function applyAddSchedFromUrl() {
+  const search = (window.location && window.location.search) || "";
+  const qRaw = schedQueryValue(search, "addsched");
+  const sday = schedQueryValue(search, "sday").toLowerCase();
+  if (!qRaw && !sday) return null;
+  const toks = String(qRaw || "").split(/[,\s]+/).map(x => x.trim().toUpperCase()).filter(Boolean);
+  const ids = [];
+  let added = 0, existed = 0, invalid = 0;
+  for (let i = 0; i < toks.length; i++) {
+    const nf = schedResolveFidToken(toks[i]);
+    if (!nf) { invalid++; continue; }
+    if (ids.indexOf(nf) >= 0) continue;
+    ids.push(nf);
+    if (schedFids.indexOf(nf) >= 0) existed++;
+    else { schedFids.push(nf); added++; }
+  }
+  if (added > 0) saveSchedFids();
+  if (sday === "tomorrow" || sday === "today") {
+    schedDay = sday;
+    try { keSessionSet(SCHED_DAY_SS_KEY, schedDay); } catch (e0) {}
+  }
+  stripSchedUrlParams();
+  if (ids.length || sday) { try { switchTab("sched"); } catch (e3) {} }
+  let msg = "";
+  if (added > 0) msg = "스케쥴에 " + added + "편 추가했어요!";
+  else if (existed > 0) msg = "이미 스케쥴에 있는 편이에요 (" + existed + "편)";
+  else if (sday) msg = (schedDay === "tomorrow" ? "내일" : "오늘") + " 스케쥴을 열었어요";
+  else msg = "편명을 찾지 못했어요";
+  try { showToast(msg); } catch (e4) {}
+  return { requested: toks, ids: ids, added: added, existed: existed, invalid: invalid, day: schedDay, message: msg };
+}
+
+(function initSchedTab() {
+  const tabBtn = document.getElementById("tabSched");
+  if (tabBtn) tabBtn.addEventListener("click", () => switchTab("sched"));
+  const dayT = document.getElementById("schedDayToday");
+  const dayM = document.getElementById("schedDayTomorrow");
+  if (dayT) dayT.addEventListener("click", () => setSchedDay("today"));
+  if (dayM) dayM.addEventListener("click", () => setSchedDay("tomorrow"));
+  const addBtn = document.getElementById("schedAddBtn");
+  const addInput = document.getElementById("schedAddInput");
+  function doSchedAdd() {
+    const res = addSchedFidsFromText(addInput ? addInput.value : "");
+    if (addInput && res.added > 0) addInput.value = "";
+    return res;
+  }
+  if (addBtn) addBtn.addEventListener("click", doSchedAdd);
+  if (addInput) {
+    addInput.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" || e.keyCode === 13) {
+        e.preventDefault();
+        doSchedAdd();
+        try { addInput.blur(); } catch (err) {}
+      }
+    });
+  }
+  const clrBtn = document.getElementById("schedClearBtn");
+  if (clrBtn) clrBtn.addEventListener("click", clearSchedAll);
+
+  const board = document.getElementById("schedBoard");
+  if (board) {
+    board.addEventListener("click", function (e) {
+      const t = e && e.target;
+      const delBtn = (t && t.closest) ? t.closest("[data-sched-del]") : null;
+      if (delBtn) {
+        if (e.stopPropagation) e.stopPropagation();
+        removeSchedFid((delBtn.dataset && delBtn.dataset.schedDel) || (delBtn.getAttribute ? delBtn.getAttribute("data-sched-del") : ""));
+        return;
+      }
+      const card = (t && t.closest) ? t.closest("[data-sched-card]") : null;
+      if (card) {
+        const pk = (card.dataset && card.dataset.schedPair) || (card.getAttribute ? card.getAttribute("data-sched-pair") : "");
+        if (pk) toggleSchedPairSel(pk);
+      }
+    });
+  }
+  if (typeof window.addEventListener === "function") {
+    window.addEventListener("resize", function () { if (activeTab === "sched") requestSchedLinesDraw(); });
+    window.addEventListener("scroll", function () { if (activeTab === "sched") requestSchedLinesDraw(); }, { passive: true });
+  }
+  if (typeof ResizeObserver !== "undefined" && board) {
+    try {
+      schedResizeObs = new ResizeObserver(function () { if (activeTab === "sched") requestSchedLinesDraw(); });
+      schedResizeObs.observe(board);
+    } catch (e0) {}
+  }
+})();
+(function initAddSchedFromUrl() {
+  try {
+    const res = applyAddSchedFromUrl();
+    if (res && res.day && res.added === 0 && res.existed === 0) { try { renderSchedTab(); } catch (e) {} }
+  } catch (e) {}
+})();
+/* ==== SCHED-TAB-BLOCK-END ==== */
+
 /* ==== SAVED-TAB-RESTORE-START ====
    보던 탭(ke_active_tab)과 스크롤 위치(ke_scroll_y) 복원 — 스크립트 맨 끝, 모든 선언이 준비된 뒤 한 번에 실행.
    다른 탭일 때 첫 페인트 전에 switchTab으로 그려서 도착 화면이 깜빡이지 않는다. */
@@ -8978,11 +9569,10 @@ window.addEventListener("beforeunload", keSaveScrollNow);
 /* ==== SAVED-TAB-RESTORE-END ==== */
 
 /* ==== ADDFAV-URL-BLOCK-START ====
-   ?addfav=KE914,KE913,... 1탭 일괄 즐겨찾기 추가 (2026-12-30 추가 요청 — 폰 localStorage에는 원격으로 못 꽂으니 링크로)
-   · 2026-12-30 추가 요청: 왕복 짝편(KE885/886)이 아니라 넣은 딱 그 편명 하나만 저장한다
-     (localStorage["fav:KE885"]="1"). addfav=KE885 → KE885 1건만, KE886은 저장 안 됨.
-   · 콤마(·공백)로 나뉜 편명을 normFid로 정규화해 노선(getAllRoutes)에 있는 편만 저장. 이미 있으면 중복 없이 그대로.
-   · '알림·별' 탭의 즐겨찾기 칸(switchTab("fav"))을 자동으로 열고, history.replaceState로 주소에서 addfav만 지운다(새로고침 재추가 방지). */
+   ?addfav=KE914,KE913,... — 예전 1탭 즐겨찾기 링크 호환.
+   · 2026-12-30 통합 지시로 ⭐ 즐겨찾기(#favSection)가 없어졌으니, 예전 ?addfav= 링크로 들어오면
+     같은 편명들을 스케쥴(localStorage["ke_sched_fids"])에 넣고 스케쥴 탭을 연다.
+   · 새 링크는 ?addsched=... (applyAddSchedFromUrl) 를 쓴다. */
 function addFavQueryFids(search) {
   var s = String(search || "");
   if (s.charAt(0) === "?") s = s.slice(1);
@@ -9041,24 +9631,19 @@ function applyAddFavFromUrl() {
   var ids = [];
   var added = 0, existed = 0;
   for (var k = 0; k < q.length; k++) {
-    var nf = normFid(q[k]);
+    var nf = schedResolveFidToken(q[k]);
     if (!nf) continue;
-    var info = favLegInfoByFid(nf);
-    if (!info || !info.route) continue;     /* 노선에 없는 편명은 무시 */
     if (ids.indexOf(nf) >= 0) continue;     /* 같은 편명 중복은 1건 */
     ids.push(nf);
-    try {
-      if (favKeysForFid(nf).length) existed++;
-      else { localStorage.setItem(FAV_PREFIX + nf, "1"); added++; }  /* 딱 그 편명 하나만(짝편 안 따라옴) */
-    } catch (e) {}
+    if (schedFids.indexOf(nf) >= 0) existed++;
+    else { schedFids.push(nf); added++; }
   }
+  if (added > 0) saveSchedFids();
   stripAddFavFromUrl();
-  favChgCacheKey = "";
-  try { updateCounts(); } catch (e2) {}
-  if (ids.length) { try { switchTab("fav"); } catch (e3) {} }
+  if (ids.length) { try { switchTab("sched"); } catch (e3) {} }
   var msg = "";
-  if (added > 0) msg = "즐겨찾기 " + added + "건 추가했어요!";
-  else if (existed > 0) msg = "이미 즐겨찾기에 있는 편이에요 (" + existed + "건)";
+  if (added > 0) msg = "스케쥴에 " + added + "편 추가했어요!";
+  else if (existed > 0) msg = "이미 스케쥴에 있는 편이에요 (" + existed + "편)";
   else msg = "해당 편명을 찾지 못했어요";
   try { showToast(msg); } catch (e4) {}
   return { requested: q, ids: ids, added: added, existed: existed, message: msg };
@@ -9109,8 +9694,7 @@ function applyAddFavFromUrl() {
       else if (activeTab === "route") renderRouteTab();
       else if (activeTab === "ac") renderAc();
       else if (activeTab === "checklist") renderChecklistTab();
-      else if (activeTab === "watch") { renderWatchTab(); renderFavSection(); }
-      else if (activeTab === "fav") { renderFavSection(); }
+      else if (activeTab === "sched") { renderSchedTab(); renderWatchTab(); }
     } catch (e) {}
   }
   function applyIcn(text) {
@@ -9127,6 +9711,7 @@ function applyAddFavFromUrl() {
     previewRawCache = null; previewObjCache = null;
     try { localStorage.setItem("live_preview", text); } catch (e) {}
     if ((activeTab === "arr" || activeTab === "dep") && (previewDay === "p1" || previewDay === "p2")) { try { render(); } catch (e) {} }
+    if (activeTab === "sched") { try { renderSchedTab(); } catch (e) {} }
     return true;
   }
   function applyPast(text) {
