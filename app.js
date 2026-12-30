@@ -247,6 +247,17 @@ function oldOzTagHtml(fid) {
   const label = fmtFid4(o);
   return `<span class="old-oz-tag" title="구 아시아나 편명 ${esc(label)}">구 ${esc(label)}</span>`;
 }
+/* 도착(A)/출발(D) 방향 다리 편명 1개 고르기 — 왕복 짝편 "KE739/740"에서 출발은 앞 다리(KE739), 도착은 뒤 다리(KE740).
+   oldFlight("OZ118/117")도 출발→도착 순서로 1:1 짝지어 있으므로(oldOzFidMap과 같은 순서) 같은 인덱스의 구 OZ 편명을 고른다. */
+function pickDirFlightLeg(flight, oldFlight, dir) {
+  const legs = splitFlightPair(flight);
+  if (legs.length === 2 && (dir === "A" || dir === "D")) {
+    const idx = dir === "A" ? 1 : 0;
+    const oldLegs = splitFlightPair(oldFlight);
+    return { flight: legs[idx], old: oldLegs[idx] || "" };
+  }
+  return { flight: String(flight || ""), old: String(oldFlight || "") };
+}
 
 function getSpecificSide(r, spec) {
   // Returns { flight, oldFlight, fid } if spec matches one exact leg of a paired route, else null
@@ -3427,8 +3438,16 @@ function renderCard(r) {
   const isDirTab = (activeTab === "arr" || activeTab === "dep");
   const spec = isDirTab ? parseSpecificFlightQuery(elQ.value) : null;
   const side = spec ? getSpecificSide(r, spec) : null;
-  const dispFlight = side ? side.flight : r.flight;
-  const dispOld = side ? side.oldFlight : r.oldFlight;
+  /* 도착·출발 탭 카드는 각자 자기 방향 편명 1개만 기재 — 도착(A)은 도착 다리(KE740), 출발(D)은 출발 다리(KE739).
+     구 OZ(oldFlight) 표기도 같은 다리만 짝지어 old-route 줄에 그대로 노란 계열로 유지한다(구 OZ 변경 배지·하기·노선 태그는 무변경).
+     즐겨찾기(알림·별의 watch/fav) 카드는 도착·출발 두 줄을 한 카드에 담으므로 짝편 제목 그대로 둔다. */
+  let dispFlight = side ? side.flight : r.flight;
+  let dispOld = side ? side.oldFlight : r.oldFlight;
+  if (!side && (activeTab === "arr" || activeTab === "dep")) {
+    const dirLeg = pickDirFlightLeg(r.flight, r.oldFlight, activeTab === "arr" ? "A" : "D");
+    dispFlight = dirLeg.flight;
+    dispOld = dirLeg.old;
+  }
   let liveItems = getLiveForRoute(r, spec);
   if (activeTab === "arr") {
     liveItems = liveItems.filter(it => it.d === "A").slice().sort((a, b) => {
