@@ -1930,18 +1930,108 @@ function renderWatchTab() {
   }).join("");
 }
 
+/* ───── ⭐ 즐겨찾기 방향 필터 (전체 · 도착 · 출발) — 2026-12-30 ─────
+   · favDirFilter("ALL" | "A" | "D")는 localStorage["ke_fav_dir"]에 저장(재접속 유지, 기본 전체).
+   · 왕복 두 다리 노선(KE913/914)은 도착 모드에서 도착 다리 KE914, 출발 모드에서 출발 다리 KE913 단일 편명으로 표시.
+   · 단일 방향 노선(RS96 도착 전용 · RS297 출발 전용, liveData에서 만든 외항사 노선)은 그 방향 모드에만 표시.
+   · 별 해제(data-fav=r.id)는 어느 모드에서든 왕복 노선 id 그대로 동작한다. */
+const FAV_DIR_STORE_KEY = "ke_fav_dir";
+let favDirFilter = "ALL";
+try {
+  const v0 = localStorage.getItem(FAV_DIR_STORE_KEY);
+  if (v0 === "ALL" || v0 === "A" || v0 === "D") favDirFilter = v0;
+} catch (e0) {}
+
+/* 노선이 가진 방향(도착 A / 출발 D) — 왕복 두 다리 노선은 둘 다, 단일 편명 노선은 그 편의 d 방향만. 알 수 없으면 둘 다. */
+function favRouteDirInfo(r) {
+  if (!r) return { A: false, D: false };
+  const legs = splitFlightPair(r.flight);
+  if (legs.length === 2) return { A: true, D: true };
+  const dirs = {};
+  if (Array.isArray(r._live)) {
+    for (const it of r._live) { if (it && (it.d === "A" || it.d === "D")) dirs[it.d] = 1; }
+  }
+  if (!dirs.A && !dirs.D) {
+    const nf = normFid(r.flight);
+    const lv = (liveData && liveData.flights && nf) ? liveData.flights[nf] : null;
+    if (lv && (lv.d === "A" || lv.d === "D")) dirs[lv.d] = 1;
+  }
+  if (!dirs.A && !dirs.D) {
+    const st = (typeof keWeekInfo === "function") ? keWeekInfo(r.flight) : null;
+    if (st && (st.dir === "A" || st.dir === "D")) dirs[st.dir] = 1;
+  }
+  if (!dirs.A && !dirs.D) return { A: true, D: true };
+  return { A: !!dirs.A, D: !!dirs.D };
+}
+function favRouteMatchesDir(r, dir) {
+  if (dir !== "A" && dir !== "D") return true;
+  const inf = favRouteDirInfo(r);
+  return dir === "A" ? !!inf.A : !!inf.D;
+}
+/* renderCard가 쓸 방향 모드 — 출도착 탭은 각자 방향, 알림·별의 즐겨찾기는 필터가 도착/출발일 때만 */
+function cardRenderDir() {
+  if (activeTab === "arr") return "A";
+  if (activeTab === "dep") return "D";
+  if ((activeTab === "watch" || activeTab === "fav") && (favDirFilter === "A" || favDirFilter === "D")) return favDirFilter;
+  return "";
+}
+function syncFavDirSwitchUI() {
+  const pairs = [["favDirAll", "ALL"], ["favDirArr", "A"], ["favDirDep", "D"]];
+  for (const p of pairs) {
+    const b = document.getElementById(p[0]);
+    if (!b) continue;
+    const on = favDirFilter === p[1];
+    b.classList.toggle("active", on);
+    b.setAttribute("aria-selected", String(on));
+  }
+}
+function setFavDirFilter(dir) {
+  if (dir !== "A" && dir !== "D") dir = "ALL";
+  favDirFilter = dir;
+  try { localStorage.setItem(FAV_DIR_STORE_KEY, dir); } catch (e) {}
+  syncFavDirSwitchUI();
+  renderFavSection();
+}
 function renderFavSection() {
   const elFL = document.getElementById("favList");
   if (!elFL) return;
-  const rows = getAllRoutes().filter(r => isFav(r.id));
+  const allRows = getAllRoutes().filter(r => isFav(r.id));
   const cnt = document.getElementById("favCount");
-  if (cnt) cnt.textContent = String(rows.length);
-  if (!rows.length) {
+  if (cnt) cnt.textContent = String(allRows.length);
+  let nArr = 0, nDep = 0;
+  for (const r of allRows) {
+    const inf = favRouteDirInfo(r);
+    if (inf.A) nArr++;
+    if (inf.D) nDep++;
+  }
+  const cAll = document.getElementById("favDirCntAll");
+  if (cAll) cAll.textContent = String(allRows.length);
+  const cArr = document.getElementById("favDirCntArr");
+  if (cArr) cArr.textContent = String(nArr);
+  const cDep = document.getElementById("favDirCntDep");
+  if (cDep) cDep.textContent = String(nDep);
+  syncFavDirSwitchUI();
+  if (!allRows.length) {
     elFL.innerHTML = `<div class="empty"><strong>저장된 즐겨찾기가 없어요</strong>편명 조회 카드의 ⭐ 별 버튼을 누르면 여기에 모여요.<br><span class="key-note-yellow">즐겨찾기는 자정에 지워지지 않고 계속 보관돼요.</span></div>`;
+    return;
+  }
+  const dir = (favDirFilter === "A" || favDirFilter === "D") ? favDirFilter : "ALL";
+  const rows = dir === "ALL" ? allRows : allRows.filter(r => favRouteMatchesDir(r, dir));
+  if (!rows.length) {
+    const dTxt = dir === "A" ? "도착" : "출발";
+    elFL.innerHTML = `<div class="empty"><strong>${dTxt} 방향 즐겨찾기가 없어요</strong>저장된 즐겨찾기 중 ${dTxt} 운항이 있는 편이 없어요.<br>다른 방향을 보거나 위의 <b>전체</b>를 눌러 보세요.</div>`;
     return;
   }
   elFL.innerHTML = rows.map(renderCard).join("");
 }
+(function bindFavDirSwitch() {
+  const bAll = document.getElementById("favDirAll");
+  if (bAll) bAll.addEventListener("click", () => setFavDirFilter("ALL"));
+  const bArr = document.getElementById("favDirArr");
+  if (bArr) bArr.addEventListener("click", () => setFavDirFilter("A"));
+  const bDep = document.getElementById("favDirDep");
+  if (bDep) bDep.addEventListener("click", () => setFavDirFilter("D"));
+})();
 
 function showToast(msg) {
   elToast.textContent = msg;
@@ -3432,30 +3522,33 @@ function copyFlightLine(text, btnEl) {
 function renderCard(r) {
   const saved = isFav(r.id);
   const favChgOn = saved && !!getFavChangeState().routes[r.id];
-  const durText = flightDurForDir(r.origin, r.iata, activeTab === "arr" ? "A" : (activeTab === "dep" ? "D" : ""));
+  /* 2026-12-30: 즐겨찾기(알림·별) 방향 필터(도착/출발)도 출도착 탭과 같은 방향 모드로 카드를 그린다 —
+     도착 모드는 도착 다리 단일 편명(KE914), 출발 모드는 출발 다리 단일 편명(KE913), 전체(ALL)는 기존처럼 짝편 그대로. */
+  const cardDir = cardRenderDir();
+  const durText = flightDurForDir(r.origin, r.iata, cardDir);
   const memo = getNote(r.id);
   const isEditing = editingNoteId === r.id;
   const isDirTab = (activeTab === "arr" || activeTab === "dep");
   const spec = isDirTab ? parseSpecificFlightQuery(elQ.value) : null;
   const side = spec ? getSpecificSide(r, spec) : null;
-  /* 도착·출발 탭 카드는 각자 자기 방향 편명 1개만 기재 — 도착(A)은 도착 다리(KE740), 출발(D)은 출발 다리(KE739).
+  /* 도착·출발 탭 카드와 즐겨찾기 방향(도착/출발) 카드는 각자 자기 방향 편명 1개만 기재 — 도착(A)은 도착 다리(KE740), 출발(D)은 출발 다리(KE739).
      구 OZ(oldFlight) 표기도 같은 다리만 짝지어 old-route 줄에 그대로 노란 계열로 유지한다(구 OZ 변경 배지·하기·노선 태그는 무변경).
-     즐겨찾기(알림·별의 watch/fav) 카드는 도착·출발 두 줄을 한 카드에 담으므로 짝편 제목 그대로 둔다. */
+     즐겨찾기(알림·별의 watch/fav) 전체 모드 카드는 도착·출발 두 줄을 한 카드에 담으므로 짝편 제목 그대로 둔다. */
   let dispFlight = side ? side.flight : r.flight;
   let dispOld = side ? side.oldFlight : r.oldFlight;
-  if (!side && (activeTab === "arr" || activeTab === "dep")) {
-    const dirLeg = pickDirFlightLeg(r.flight, r.oldFlight, activeTab === "arr" ? "A" : "D");
+  if (!side && cardDir) {
+    const dirLeg = pickDirFlightLeg(r.flight, r.oldFlight, cardDir);
     dispFlight = dirLeg.flight;
     dispOld = dirLeg.old;
   }
   let liveItems = getLiveForRoute(r, spec);
-  if (activeTab === "arr") {
+  if (cardDir === "A") {
     liveItems = liveItems.filter(it => it.d === "A").slice().sort((a, b) => {
       const ta = (a.e && /^\d{4}$/.test(a.e)) ? a.e : (a.s || "9999");
       const tb = (b.e && /^\d{4}$/.test(b.e)) ? b.e : (b.s || "9999");
       return ta.localeCompare(tb) || String(a.f || "").localeCompare(String(b.f || ""));
     });
-  } else if (activeTab === "dep") liveItems = liveItems.filter(it => it.d === "D");
+  } else if (cardDir === "D") liveItems = liveItems.filter(it => it.d === "D");
   if (isDirTab && selectedKind === "WATCH" && !spec) {
     const wOnly = liveItems.filter(it => isWatchedFid(it.f));
     if (wOnly.length) liveItems = wOnly;
@@ -3551,7 +3644,7 @@ function renderCard(r) {
       </div>
     </div>
     <div class="route-line">
-      ${routeDirLineHtml(r.origin, r.dest, r.iata, activeTab === "arr")}
+      ${routeDirLineHtml(r.origin, r.dest, r.iata, cardDir === "A")}
       ${durText ? `<span class="dur-pill" title="기상·항로에 따라 달라질 수 있는 평균 예정 비행시간">${esc(durText)}</span>` : ""}
       ${wxHtml}
       ${routeDowHtml}

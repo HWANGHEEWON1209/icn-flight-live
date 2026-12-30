@@ -817,6 +817,64 @@
     padding-top: 16px;
     border-top: 1.5px solid rgba(148, 163, 184, 0.28);
   }
+  /* ⭐ 즐겨찾기 방향 필터 — 전체 · 도착 · 출발 컴팩트 세그먼트 (.dir-switch와 같은 색 체계, 더 낮은 높이) */
+  .fav-dir-switch {
+    display: flex;
+    gap: 4px;
+    padding: 3px;
+    margin-bottom: 10px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-ctrl);
+  }
+  .fav-dir-btn {
+    appearance: none;
+    flex: 1;
+    min-width: 0;
+    min-height: 36px;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--quiet);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: transform 120ms ease-out, background 150ms ease-out, color 150ms ease-out, border-color 150ms ease-out, box-shadow 150ms ease-out;
+  }
+  .fav-dir-btn:active { transform: scale(0.98); }
+  .fav-dir-btn .dir-ico { font-size: 13px; line-height: 1; flex: none; }
+  .fav-dir-btn.fav-dir-arr { color: var(--arr-text); }
+  .fav-dir-btn.fav-dir-dep { color: var(--dep-text); }
+  .fav-dir-cnt {
+    font-size: 11.5px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    opacity: 0.85;
+  }
+  .fav-dir-btn.active { color: #FFFFFF; }
+  .fav-dir-btn.fav-dir-all.active {
+    background: #1E3A5F;
+    border-color: #60A5FA;
+    color: #FFFFFF;
+    box-shadow: 0 0 0 1px rgba(96, 165, 250, 0.25);
+  }
+  .fav-dir-btn.fav-dir-arr.active {
+    background: linear-gradient(180deg, var(--arr) 0%, var(--arr-strong) 100%);
+    border-color: #60A5FA;
+    box-shadow: 0 0 0 1px rgba(96, 165, 250, 0.30), 0 2px 8px rgba(37, 99, 235, 0.40);
+  }
+  .fav-dir-btn.fav-dir-dep.active {
+    background: linear-gradient(180deg, var(--dep) 0%, var(--dep-strong) 100%);
+    border-color: #FB923C;
+    box-shadow: 0 0 0 1px rgba(251, 146, 60, 0.30), 0 2px 8px rgba(194, 65, 12, 0.40);
+  }
+  .fav-dir-btn.active .fav-dir-cnt { opacity: 1; }
 
   .tab-btn:active { transform: scale(0.98); }
 
@@ -5175,6 +5233,10 @@
   body.night-dim .chg-search, body.night-dim .track-input, body.night-dim .track-box, body.night-dim .watch-add-input, body.night-dim .live-box, body.night-dim .ac-reg, body.night-dim .route-search-box { background: #05090F; color: #E2E8F2; }
   body.night-dim .chg-chip, body.night-dim .chg-qchip, body.night-dim .hagi-chip, body.night-dim .route-chip, body.night-dim .recent-chip { background: #0C1626; color: #A9B7CB; }
   body.night-dim .hagi-chip.active { background: #14304F; color: #EAF1FA; border-color: #5C93DE; }
+  body.night-dim .fav-dir-switch { background: var(--card); border-color: var(--border); }
+  body.night-dim .fav-dir-btn.fav-dir-all.active { background: #0E2A46; border-color: #3F76B5; color: #E6EEF9; box-shadow: none; }
+  body.night-dim .fav-dir-btn.fav-dir-arr.active { box-shadow: none; border-color: #2F5FA8; }
+  body.night-dim .fav-dir-btn.fav-dir-dep.active { box-shadow: none; border-color: #8A4A22; }
   body.night-dim .chg-item, body.night-dim .issue-item, body.night-dim .reg-item { background: #0A101A; }
   body.night-dim .reg-tool-btn { background: #0E1826; }
   body.night-dim .reg-day { background: #0E1826; color: #B7C3D4; }
@@ -5388,6 +5450,11 @@
     <div class="unified-sec-head">
       <span class="unified-sec-title">⭐ 즐겨찾기 <span id="favCount" style="color:#93C5FD;font-weight:800;margin-left:2px">0</span>건</span>
       <span class="unified-sec-sub key-note-yellow">영구 보관 · 자정 초기화 없음</span>
+    </div>
+    <div class="fav-dir-switch" id="favDirSwitch" role="tablist" aria-label="즐겨찾기 방향 필터">
+      <button class="fav-dir-btn fav-dir-all active" id="favDirAll" type="button" role="tab" aria-selected="true" data-fav-dir="ALL">전체 <span class="fav-dir-cnt" id="favDirCntAll">0</span></button>
+      <button class="fav-dir-btn fav-dir-arr" id="favDirArr" type="button" role="tab" aria-selected="false" data-fav-dir="A"><span class="dir-ico" aria-hidden="true">🛬</span>도착 <span class="fav-dir-cnt" id="favDirCntArr">0</span></button>
+      <button class="fav-dir-btn fav-dir-dep" id="favDirDep" type="button" role="tab" aria-selected="false" data-fav-dir="D"><span class="dir-ico" aria-hidden="true">🛫</span>출발 <span class="fav-dir-cnt" id="favDirCntDep">0</span></button>
     </div>
     <div class="list" id="favList"></div>
   </section>
@@ -6082,7 +6149,7 @@
   }
   function startApp() {
     var s = document.createElement("script");
-    s.src = "app.js?v=20261230g";
+    s.src = "app.js?v=20261230h";
     s.async = false;
     document.body.appendChild(s);
   }
