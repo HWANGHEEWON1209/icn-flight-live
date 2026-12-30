@@ -2244,6 +2244,37 @@
     color: #FCD34D;
   }
 
+  /* 🗓️ 스케쥴 등록/해제 토글 (2026-12-30) — 도착·출발 카드에서 1탭 등록. 인라인 SVG #glyph-cal-plus / #glyph-cal-check */
+  .sched-toggle-btn {
+    appearance: none;
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--fill);
+    color: var(--quiet);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0;
+    flex: none;
+    transition: transform 100ms ease, background 120ms ease, border-color 120ms ease, color 120ms ease;
+    touch-action: manipulation;
+  }
+  .sched-toggle-btn .glyph { width: 18px; height: 18px; }
+  .sched-toggle-btn:active { transform: scale(0.93); }
+  .sched-toggle-btn.on {
+    background: rgba(56, 189, 248, 0.22);
+    border-color: rgba(125, 211, 252, 0.62);
+    color: #BAE6FD;
+  }
+  .sched-toggle-btn.sched-toggle-sm { width: 34px; height: 34px; min-width: 34px; border-radius: 9px; position: relative; }
+  .sched-toggle-btn.sched-toggle-sm .glyph { width: 16px; height: 16px; }
+  .sched-toggle-btn.sched-toggle-sm::after { content: ""; position: absolute; inset: -5px; }
+  body.night-dim .sched-toggle-btn { background: #0B111C; border-color: rgba(255, 255, 255, 0.12); color: #A7B4C8; }
+  body.night-dim .sched-toggle-btn.on { background: rgba(56, 189, 248, 0.18); border-color: rgba(125, 211, 252, 0.55); color: #BAE6FD; }
+
   .live-watch-pill {
     appearance: none;
     display: inline-flex;
@@ -5561,7 +5592,7 @@
 </head>
 <body>
 <script>try{if(localStorage.getItem("ke_night_dim")==="1"){document.documentElement.classList.add("night-dim");document.body.classList.add("night-dim");}}catch(e){}</script>
-<svg aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden"><symbol id="glyph-plane" viewBox="0 0 24 24"><path style="fill:currentColor;stroke:none" transform="rotate(90 12 12)" d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></symbol><symbol id="glyph-pencil" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17v3z"/><path d="M14.5 7.5l2 2"/></symbol><symbol id="glyph-arrow-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13"/><path d="M12 5l7 7-7 7"/></symbol><symbol id="glyph-chevron-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></symbol><symbol id="glyph-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12"/><path d="M18 6L6 18"/></symbol><symbol id="glyph-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4.2-4.2"/></symbol><symbol id="glyph-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></symbol><symbol id="glyph-bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 16v-5a6 6 0 1 0-12 0v5l-2 2h16l-2-2z"/><path d="M10 20a2 2 0 0 0 4 0"/></symbol><symbol id="glyph-bell-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 11v5l-2 2h14"/><path d="M18 16v-5a6 6 0 0 0-8.8-5.4"/><path d="M9.4 6.6A6 6 0 0 1 18 11"/><path d="M10 20a2 2 0 0 0 4 0"/><path d="M4 4l16 16"/></symbol><symbol id="glyph-galley" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18"/><path d="M9 4v16"/></symbol><symbol id="glyph-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol><symbol id="glyph-star" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.7 6.8 19.1l1-5.8L3.5 9.2l5.9-.9L12 3z"/></symbol></svg>
+<svg aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden"><symbol id="glyph-plane" viewBox="0 0 24 24"><path style="fill:currentColor;stroke:none" transform="rotate(90 12 12)" d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></symbol><symbol id="glyph-pencil" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17v3z"/><path d="M14.5 7.5l2 2"/></symbol><symbol id="glyph-arrow-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13"/><path d="M12 5l7 7-7 7"/></symbol><symbol id="glyph-chevron-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></symbol><symbol id="glyph-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12"/><path d="M18 6L6 18"/></symbol><symbol id="glyph-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4.2-4.2"/></symbol><symbol id="glyph-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></symbol><symbol id="glyph-bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 16v-5a6 6 0 1 0-12 0v5l-2 2h16l-2-2z"/><path d="M10 20a2 2 0 0 0 4 0"/></symbol><symbol id="glyph-bell-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 11v5l-2 2h14"/><path d="M18 16v-5a6 6 0 0 0-8.8-5.4"/><path d="M9.4 6.6A6 6 0 0 1 18 11"/><path d="M10 20a2 2 0 0 0 4 0"/><path d="M4 4l16 16"/></symbol><symbol id="glyph-galley" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18"/><path d="M9 4v16"/></symbol><symbol id="glyph-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol><symbol id="glyph-star" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.7 6.8 19.1l1-5.8L3.5 9.2l5.9-.9L12 3z"/></symbol><symbol id="glyph-cal-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4"/><path d="M16 3v4"/><path d="M3 10h18"/><path d="M12 13.5v5"/><path d="M9.5 16h5"/></symbol><symbol id="glyph-cal-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4"/><path d="M16 3v4"/><path d="M3 10h18"/><path d="M9.2 15.4l2.1 2.1 4.2-4.4"/></symbol></svg>
 <div class="wrap">
   <header class="hero">
     <span class="hero-spark hero-spark-tl" aria-hidden="true">✦</span>
@@ -6470,7 +6501,7 @@
   }
   function startApp() {
     var s = document.createElement("script");
-    s.src = "app.js?v=20261230o";
+    s.src = "app.js?v=20261230p";
     s.async = false;
     document.body.appendChild(s);
   }

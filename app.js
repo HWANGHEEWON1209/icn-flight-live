@@ -3079,6 +3079,7 @@ function pvCardHtml(it) {
         ${hagi}
         ${dow}
         ${copyBtnHtml(buildCopyLine(it), "copy-btn-sm")}
+        ${schedToggleBtnHtml(fid, { cls: "sched-toggle-sm" })}
       </div>
       ${pvTimeHtml(it)}
     </div>
@@ -3717,6 +3718,51 @@ function copyBtnHtml(text, extraCls, tagName) {
   }
   return `<button class="${cls}" type="button" data-copy-line="${esc(t)}" aria-label="한 줄 복사" title="한 줄 복사">${ICO_COPY}</button>`;
 }
+/* ───── 🗓️ 스케쥴 등록/해제 토글 버튼 (2026-12-30) — 도착·출발 카드에서 1탭 등록
+   · 저장 위치: localStorage["ke_sched_fids"] (SCHED 블록의 schedFids와 같은 키 · 단일 편명만 저장 · 짝편 아님)
+   · SCHED 블록(let schedFids)보다 renderCard가 먼저 돌 수 있어 읽기는 저장소를 직접 본다.
+   · 토글 쓰기·화면 갱신은 SCHED 블록의 toggleSchedFidFromCard()가 schedFids·저장소를 함께 맞춘다. */
+const SCHED_CARD_LS_KEY = "ke_sched_fids";
+const ICO_CAL_PLUS = '<svg class="glyph" aria-hidden="true" focusable="false"><use href="#glyph-cal-plus"></use></svg>';
+const ICO_CAL_CHECK = '<svg class="glyph" aria-hidden="true" focusable="false"><use href="#glyph-cal-check"></use></svg>';
+function isSchedFidOn(fid) {
+  const nf = normFid(fid);
+  if (!nf) return false;
+  try {
+    const raw = localStorage.getItem(SCHED_CARD_LS_KEY);
+    if (!raw) return false;
+    const arr = JSON.parse(raw);
+    if (!Array.isArray(arr)) return false;
+    for (let i = 0; i < arr.length; i++) { if (normFid(arr[i]) === nf) return true; }
+  } catch (e) {}
+  return false;
+}
+function schedToggleBtnHtml(fid, opts) {
+  const nf = normFid(fid);
+  if (!nf || !/^[A-Z]{2}\d{1,4}[A-Z]?$/.test(nf)) return "";
+  const on = isSchedFidOn(nf);
+  const extra = (opts && opts.cls) ? " " + opts.cls : "";
+  const disp = fmtFid4(nf);
+  const aria = on ? (disp + " 스케쥴에서 빼기") : (disp + " 스케쥴에 등록");
+  const tip = on ? "스케쥴 해제" : "스케쥴 등록";
+  return `<button class="sched-toggle-btn${extra}${on ? " on" : ""}" type="button" data-sched-toggle="${esc(nf)}" aria-pressed="${on ? "true" : "false"}" aria-label="${esc(aria)}" title="${tip}">${on ? ICO_CAL_CHECK : ICO_CAL_PLUS}</button>`;
+}
+function updateSchedToggleButtons(fid, on) {
+  const nf = normFid(fid);
+  if (!nf) return;
+  let btns = [];
+  try { btns = document.querySelectorAll("[data-sched-toggle]"); } catch (e) { btns = []; }
+  for (let i = 0; i < btns.length; i++) {
+    const b = btns[i];
+    if (normFid(b.getAttribute("data-sched-toggle") || "") !== nf) continue;
+    b.classList.toggle("on", !!on);
+    b.setAttribute("aria-pressed", on ? "true" : "false");
+    const disp = fmtFid4(nf);
+    b.setAttribute("aria-label", on ? (disp + " 스케쥴에서 빼기") : (disp + " 스케쥴에 등록"));
+    b.setAttribute("title", on ? "스케쥴 해제" : "스케쥴 등록");
+    if (b.innerHTML !== (on ? ICO_CAL_CHECK : ICO_CAL_PLUS)) b.innerHTML = on ? ICO_CAL_CHECK : ICO_CAL_PLUS;
+  }
+}
 /* 한 줄 복사 문자열 — 도착: KE498(DEL) 06:00→05:56 T2 236 · HL7207(789) · GGK 하기 · 착륙
    없는 필드는 생략, 예정과 변경이 같으면 시각 하나만, 구 OZ 편명이 있으면 편명 뒤에 (구 OZ101). */
 function buildCopyLine(it) {
@@ -3971,6 +4017,7 @@ function renderCard(r) {
         ${getCardHagiRowHtml(r, dispFlight, side)}
       </div>
       <div class="card-actions">
+        ${(isDirTab && dispFid) ? schedToggleBtnHtml(dispFid) : ""}
         <button class="watch-btn ${isRouteWatched(r) ? "watching" : ""}" type="button" data-watch-route="${esc(r.id)}" aria-label="${isRouteWatched(r) ? "관심편 알림 해제" : "관심편 알림 등록"}">${isRouteWatched(r) ? ICO_BELL : ICO_BELL_OFF}</button>
         <button class="memo-btn ${memo ? "has-note" : ""}" type="button" data-note-open="${esc(r.id)}" aria-label="${memo ? "메모 수정" : "메모 추가"}">
           <svg class="glyph glyph-sm" aria-hidden="true"><use href="#glyph-pencil"></use></svg>
@@ -4828,6 +4875,13 @@ function handleResultListClick(e) {
   if (listCopy) {
     e.stopPropagation();
     copyFlightLine((listCopy.dataset && listCopy.dataset.copyLine) || listCopy.getAttribute("data-copy-line") || "", listCopy);
+    return;
+  }
+  const listSchedTog = e.target.closest("[data-sched-toggle]");
+  if (listSchedTog) {
+    e.stopPropagation();
+    e.preventDefault();
+    toggleSchedFidFromCard((listSchedTog.dataset && listSchedTog.dataset.schedToggle) || listSchedTog.getAttribute("data-sched-toggle") || "");
     return;
   }
   const acJump = e.target.closest("[data-jump-ac]");
@@ -9014,6 +9068,28 @@ function loadSchedFids() {
 }
 function saveSchedFids() {
   try { localStorage.setItem(SCHED_LS_KEY, JSON.stringify(schedFids)); } catch (e) {}
+}
+/* 카드의 🗓️ 스케쥴 등록/해제 토글 — 저장소를 다시 읽어 schedFids를 맞춘 뒤 단일 편명을 넣거나 뺀다 */
+function toggleSchedFidFromCard(fid) {
+  const nf = normFid(fid);
+  if (!nf || !/^[A-Z]{2}\d{1,4}[A-Z]?$/.test(nf)) return false;
+  schedFids = loadSchedFids();
+  const i = schedFids.indexOf(nf);
+  let on = false;
+  if (i >= 0) {
+    schedFids.splice(i, 1);
+    if (schedSelPair && schedSelPair.split("|").indexOf(nf) >= 0) schedSelPair = "";
+    saveSchedFids();
+    showToast(fmtFid4(nf) + " 스케쥴에서 뺐어요");
+  } else {
+    schedFids.push(nf);
+    saveSchedFids();
+    on = true;
+    showToast(fmtFid4(nf) + " 스케쥴에 추가했어요");
+  }
+  updateSchedToggleButtons(nf, on);
+  if (activeTab === "sched") { try { renderSchedTab(); } catch (e) {} }
+  return on;
 }
 function schedMmddFromKey(k) { const s = String(k || ""); return s.slice(4, 6) + "/" + s.slice(6, 8); }
 function schedTodayMmdd() { return schedMmddFromKey(pvDateKey(0)); }
