@@ -914,6 +914,44 @@
     box-shadow: 0 0 0 1px rgba(251, 146, 60, 0.30), 0 2px 8px rgba(194, 65, 12, 0.40);
   }
   .fav-dir-btn.active .fav-dir-cnt { opacity: 1; }
+  /* ⭐ 즐겨찾기·관심편 정렬 드롭다운 — 방향 스위치 아래 · 결과줄 오른쪽 컴팩트 */
+  .fav-sort-row {
+    display: flex;
+    justify-content: flex-end;
+    margin: 0 2px 10px;
+    min-width: 0;
+  }
+  .pick-field.fav-sort-field {
+    flex: 0 0 auto;
+    width: 148px;
+    max-width: 100%;
+  }
+  .fav-sort-select {
+    min-height: 38px;
+    padding: 0 22px 0 34px;
+    font-size: 12.5px;
+  }
+  .watch-result-bar {
+    gap: 8px;
+    min-width: 0;
+  }
+  .watch-result-bar .result-count { min-width: 0; flex: 1 1 auto; }
+  .watch-result-bar .pick-field.fav-sort-field { width: 148px; }
+  body.night-dim .fav-sort-select {
+    background-color: #08101C;
+    border-color: rgba(147, 197, 253, 0.35);
+    color: #DCE3EE;
+  }
+  body.night-dim .fav-sort-select.active {
+    background-color: #12304E;
+    border-color: rgba(96, 165, 250, 0.65);
+    color: #E3ECF8;
+  }
+  body.night-dim .fav-sort-select option { background: #08101C; color: #DCE3EE; }
+  @media (max-width: 359px) {
+    .pick-field.fav-sort-field, .watch-result-bar .pick-field.fav-sort-field { width: 100%; }
+    .watch-result-bar { flex-wrap: wrap; }
+  }
 
   .tab-btn:active { transform: scale(0.98); }
 
@@ -4679,8 +4717,27 @@
     touch-action: manipulation;
   }
   .galley-jump-btn:active { transform: scale(0.96); }
+  /* 📋 체크 점프 버튼 (도착·출발·관심편·즐겨찾기 카드 → 체크 탭) — 📐 도면 버튼과 같은 작은 pill, 파랑 계열 */
+  .check-jump-btn {
+    appearance: none; display: inline-flex; align-items: center; gap: 3px;
+    min-height: 30px; padding: 3px 8px; border-radius: 8px;
+    border: 1px solid rgba(96, 165, 250, 0.5); background: rgba(37, 99, 235, 0.16); color: #BFDBFE;
+    font: inherit; font-size: 12px; font-weight: 800; line-height: 1.2; cursor: pointer; white-space: nowrap;
+    touch-action: manipulation; flex: none;
+  }
+  .check-jump-btn:active { transform: scale(0.96); }
+  .check-jump-btn.watch-check-jump { min-height: 30px; padding: 3px 7px; font-size: 11.5px; }
+  body.night-dim .check-jump-btn { background: rgba(37, 99, 235, 0.14); border-color: rgba(96, 165, 250, 0.38); color: #C7DBF5; }
+  .cl-card.cl-jump-hit {
+    border-color: #FACC15;
+    box-shadow: 0 0 0 1.5px rgba(250, 204, 21, 0.55), 0 0 14px rgba(250, 204, 21, 0.18);
+  }
+  body.night-dim .cl-card.cl-jump-hit {
+    border-color: #D4B24C;
+    box-shadow: 0 0 0 1.5px rgba(212, 178, 76, 0.45);
+  }
   .live-reg-btn.live-reg-plain { border-color: rgba(148, 163, 184, 0.4); background: rgba(148, 163, 184, 0.16); color: #E5EDF8; }
-  .pv-galley-row { margin-top: 6px; display: flex; }
+  .pv-galley-row { margin-top: 6px; display: flex; gap: 6px; flex-wrap: wrap; }
   .hagi-reg-link:active { opacity: 0.7; }
   /* 필터 줄 줄바꿈 허용 */
   .filter-row { flex-wrap: wrap; }
@@ -5478,9 +5535,17 @@
         </div>
       </div>
     </div>
-    <div class="result-bar">
+    <div class="result-bar watch-result-bar">
       <div class="result-count" id="watchListCount">등록된 알림 <strong>0</strong>건</div>
-      <span style="font-size:11.5px;color:var(--faint)">도착 시각순</span>
+      <label class="pick-field fav-sort-field">
+        <span class="pick-prefix" aria-hidden="true">정렬</span>
+        <select id="watchSortSelect" class="pick-select fav-sort-select" aria-label="관심편 정렬 기준">
+          <option value="time" selected>시간순</option>
+          <option value="arr">도착시간순</option>
+          <option value="dep">출발시간순</option>
+          <option value="fid">편명순</option>
+        </select>
+      </label>
     </div>
     <div class="list" id="watchList"></div>
   </section>
@@ -5497,6 +5562,17 @@
       <button class="fav-dir-btn fav-dir-all active" id="favDirAll" type="button" role="tab" aria-selected="true" data-fav-dir="ALL">전체 <span class="fav-dir-cnt" id="favDirCntAll">0</span></button>
       <button class="fav-dir-btn fav-dir-arr" id="favDirArr" type="button" role="tab" aria-selected="false" data-fav-dir="A"><span class="dir-ico" aria-hidden="true">🛬</span>도착 <span class="fav-dir-cnt" id="favDirCntArr">0</span></button>
       <button class="fav-dir-btn fav-dir-dep" id="favDirDep" type="button" role="tab" aria-selected="false" data-fav-dir="D"><span class="dir-ico" aria-hidden="true">🛫</span>출발 <span class="fav-dir-cnt" id="favDirCntDep">0</span></button>
+    </div>
+    <div class="fav-sort-row">
+      <label class="pick-field fav-sort-field">
+        <span class="pick-prefix" aria-hidden="true">정렬</span>
+        <select id="favSortSelect" class="pick-select fav-sort-select" aria-label="즐겨찾기 정렬 기준">
+          <option value="time" selected>시간순</option>
+          <option value="arr">도착시간순</option>
+          <option value="dep">출발시간순</option>
+          <option value="fid">편명순</option>
+        </select>
+      </label>
     </div>
     <div class="list" id="favList"></div>
   </section>
@@ -6191,7 +6267,7 @@
   }
   function startApp() {
     var s = document.createElement("script");
-    s.src = "app.js?v=20261230i";
+    s.src = "app.js?v=20261230j";
     s.async = false;
     document.body.appendChild(s);
   }
