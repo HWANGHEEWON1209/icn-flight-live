@@ -9161,6 +9161,7 @@ function toggleSchedFidFromCard(fid) {
     schedFids.splice(i, 1);
     if (schedSelPair && schedSelPair.split("|").indexOf(nf) >= 0) schedSelPair = "";
     saveSchedFids();
+    clearSchedDock(nf); /* 2026-12-31: 스케쥴에서 빼면 그 편 도크 배정도 같이 정리 */
     showToast(fmtFid4(nf) + " 스케쥴에서 뺐어요");
   } else {
     schedFids.push(nf);
@@ -9171,6 +9172,78 @@ function toggleSchedFidFromCard(fid) {
   updateSchedToggleButtons(nf, on);
   if (activeTab === "sched") { try { renderSchedTab(); } catch (e) {} }
   return on;
+}
+/* ───── 2026-12-31 지시: 스케쥴 출발편 도크 번호 (ke_sched_docks)
+   · localStorage["ke_sched_docks"] = 편명→도크 JSON 맵 (예: {"KE2021":"1R","KE885":"15R","KE913":"4"})
+   · 도크는 당일 배정 — ke_sched_docks_day 에 그 날짜(YYYYMMDD)를 함께 저장하고 자정 날짜가 바뀌면 자동 초기화.
+   · ?addsched=...&dock=KE2021:1R,KE885:15R,KE913:4 1탭 링크로 저장(주소에서 dock 파라미터 제거).
+   · × 삭제 · 전체 지우기 · 카드 🗓️ 해제 때 해당 편(또는 전체) 도크도 같이 정리.
+   · 출발편(D) 카드에만 '도크1R' 빨강 배지(.sched-dock-badge) — 도착편(A)엔 달지 않는다. */
+const SCHED_DOCKS_LS_KEY = "ke_sched_docks";
+const SCHED_DOCKS_DAY_LS_KEY = "ke_sched_docks_day";
+let schedDocks = loadSchedDocks();
+function schedCleanDockVal(v) {
+  let s = String(v == null ? "" : v).trim();
+  s = s.replace(/^도크\s*/i, "").trim();
+  if (s.length > 24) s = s.slice(0, 24);
+  return s;
+}
+function loadSchedDocks() {
+  const out = Object.create(null);
+  try {
+    const raw = localStorage.getItem(SCHED_DOCKS_LS_KEY);
+    if (!raw) return out;
+    const day = localStorage.getItem(SCHED_DOCKS_DAY_LS_KEY) || "";
+    const today = pvDateKey(0);
+    if (day !== today) {
+      /* 자정 날짜 전환 → 전날 도크 자동 초기화 */
+      try { localStorage.removeItem(SCHED_DOCKS_LS_KEY); localStorage.removeItem(SCHED_DOCKS_DAY_LS_KEY); } catch (e0) {}
+      return out;
+    }
+    const obj = JSON.parse(raw);
+    if (!obj || typeof obj !== "object" || Array.isArray(obj)) return out;
+    const ks = Object.keys(obj);
+    for (let i = 0; i < ks.length; i++) {
+      const nf = normFid(ks[i]);
+      const val = schedCleanDockVal(obj[ks[i]]);
+      if (nf && /^[A-Z]{2}\d{1,4}[A-Z]?$/.test(nf) && val) out[nf] = val;
+    }
+  } catch (e) {}
+  return out;
+}
+function saveSchedDocks() {
+  try {
+    const clean = {};
+    const ks = Object.keys(schedDocks || {});
+    for (let i = 0; i < ks.length; i++) {
+      const nf = normFid(ks[i]);
+      const val = schedCleanDockVal(schedDocks[ks[i]]);
+      if (nf && /^[A-Z]{2}\d{1,4}[A-Z]?$/.test(nf) && val) clean[nf] = val;
+    }
+    if (!Object.keys(clean).length) {
+      localStorage.removeItem(SCHED_DOCKS_LS_KEY);
+      localStorage.removeItem(SCHED_DOCKS_DAY_LS_KEY);
+    } else {
+      localStorage.setItem(SCHED_DOCKS_LS_KEY, JSON.stringify(clean));
+      localStorage.setItem(SCHED_DOCKS_DAY_LS_KEY, pvDateKey(0));
+    }
+  } catch (e) {}
+}
+function schedDockOf(fid) {
+  const nf = normFid(fid);
+  if (!nf) return "";
+  return (schedDocks && schedDocks[nf]) ? String(schedDocks[nf]) : "";
+}
+function clearSchedDock(fid) {
+  const nf = normFid(fid);
+  if (!nf || !schedDocks || !schedDocks[nf]) return false;
+  delete schedDocks[nf];
+  saveSchedDocks();
+  return true;
+}
+function clearAllSchedDocks() {
+  schedDocks = Object.create(null);
+  saveSchedDocks();
 }
 function schedMmddFromKey(k) { const s = String(k || ""); return s.slice(4, 6) + "/" + s.slice(6, 8); }
 function schedTodayMmdd() { return schedMmddFromKey(pvDateKey(0)); }
@@ -9491,6 +9564,9 @@ function schedCardHtml(it, isArr, dayMmdd) {
   }
   /* 2026-12-31 지시: 하기 장소는 왼쪽 도착 연결편 카드에만 — 오른쪽 출발편 카드엔 넣지 않는다 */
   const hagi = isArr ? schedHagiHtml(it.fid, it.ap) : "";
+  /* 2026-12-31 지시: 도크 번호는 출발편(D) 카드에만 빨강 배지 '도크1R' — 도착편(A)엔 달지 않는다 */
+  const dockVal = isArr ? "" : schedDockOf(it.fid);
+  const dockHtml = dockVal ? `\n    <div class="sched-dock-line"><span class="sched-dock-badge" title="도크 ${esc(dockVal)}">도크${esc(dockVal)}</span></div>` : "";
   const gate = it.gate || "-";
   const city = it.nm || it.ap || "-";
   const dur = schedFlightDurText(it);
@@ -9503,7 +9579,7 @@ function schedCardHtml(it, isArr, dayMmdd) {
   if (regChg) acChgHtml += `<span class="sched-chg-badge chg-ac" title="AC변경 ${esc(regChg.from)} → ${esc(regChg.to)}" aria-label="AC변경 ${esc(regChg.from)} → ${esc(regChg.to)}">AC변경</span>`;
   if (subChg) acChgHtml += `<span class="sched-chg-badge chg-type" title="기종변경 ${esc(subChg.from)} → ${esc(subChg.to)}" aria-label="기종변경 ${esc(subChg.from)} → ${esc(subChg.to)}">기종변경</span>`;
   const acHtml = `<div class="sched-ac-line"><span class="sched-ac-reg">${esc(regDisp || "-")}</span><span class="sched-ac-dot">·</span><span class="sched-ac-sub">${esc(subDisp || "-")}</span>${acChgHtml}</div>`;
-  const aria = fidDisp + " " + (isArr ? "도착" : "출발") + " " + timeTxt;
+  const aria = fidDisp + " " + (isArr ? "도착" : "출발") + " " + timeTxt + (dockVal ? " 도크 " + dockVal : "");
   const jumpLabel = (isArr ? "도착" : "출발") + " 탭에서 보기";
   /* 2026-12-30 지시: 편명 버튼 대신 카드 전체(× 제외) 클릭 → 해당 탭 카드로 점프 — data-sched-jump·date를 카드 루트에 */
   return `<div class="${cls.join(" ")}" id="${idAttr}" data-sched-card="1" data-sched-side="${isArr ? "A" : "D"}" data-sched-fid="${esc(it.fid)}" data-sched-jump="${esc(it.fid)}" data-sched-date="${esc(it.dateMmdd)}" data-sched-pair="${esc(it.pairKey)}"${styleAttr} role="button" tabindex="0" aria-label="${esc(aria + " · " + jumpLabel)}" title="${esc(jumpLabel)}">
@@ -9511,6 +9587,7 @@ function schedCardHtml(it, isArr, dayMmdd) {
     <div class="sched-top">${dateHtml}<span class="sched-time">${esc(timeTxt)}</span>${delayHtml}</div>
     ${schedRow}
     <div class="sched-fid">${esc(fidDisp)}</div>
+    ${dockHtml}
     ${stayHtml}
     ${acHtml}
     <div class="sched-meta">${hagi}${hagi ? " " : ""}<span class="sched-gate">탑승구 ${esc(gate)}</span></div>
@@ -9775,6 +9852,7 @@ function renderSchedTab() {
   const boardEl = document.getElementById("schedBoard");
   if (!sumEl || !boardEl) return;
   schedSyncDayUI();
+  schedDocks = loadSchedDocks(); /* 2026-12-31: 자정 날짜 전환 시 전날 도크 자동 초기화 반영 */
   const dayName = "오늘";
   const model = buildSchedModel(schedFids);
   schedLastModel = model;
@@ -9913,6 +9991,7 @@ function removeSchedFid(fid) {
   schedFids.splice(i, 1);
   if (schedSelPair && schedSelPair.split("|").indexOf(nf) >= 0) schedSelPair = "";
   saveSchedFids();
+  clearSchedDock(nf); /* 2026-12-31: × 삭제 시 그 편 도크 배정도 같이 정리 */
   showToast(fmtFid4(nf) + " 삭제했어요");
   renderSchedTab();
   return true;
@@ -9927,7 +10006,7 @@ function toggleSchedPairSel(key) {
    · × 버튼 = 삭제만 / 카드 안 글씨(텍스트 요소) = 도착·출발 탭 점프 / 카드 빈 여백 = 점프 없이
      누른 카드 + 연결된 상대 카드 + 가운데 SVG 연결선을 20초간 빤짝빤짝(@keyframes schedPairBlink 0.5s×40).
    · 연결편 없는 단독 카드는 자기 카드만 빤짝. 20초 안에 다른 카드 빈 곳을 누르면 기존 타이머 clearTimeout 후 새 쌍으로 20초 재시작. */
-const SCHED_CARD_TEXT_SEL = ".sched-fid,.sched-time,.sched-date-chip,.sched-due,.sched-sched-row,.sched-delay,.sched-upcoming-tag,.sched-city,.sched-gate,.sched-hagi,.sched-dur,.sched-ac-reg,.sched-ac-dot,.sched-ac-sub,.sched-sub,.sched-stay-txt,.sched-tight,.sched-conn-arr,.sched-chg-badge";
+const SCHED_CARD_TEXT_SEL = ".sched-fid,.sched-time,.sched-date-chip,.sched-due,.sched-sched-row,.sched-delay,.sched-upcoming-tag,.sched-city,.sched-gate,.sched-hagi,.sched-dur,.sched-ac-reg,.sched-ac-dot,.sched-ac-sub,.sched-sub,.sched-stay-txt,.sched-tight,.sched-conn-arr,.sched-chg-badge,.sched-dock-badge";
 let schedBlinkTimer = 0;
 let schedBlinkPairKey = "";
 let schedBlinkEls = [];
@@ -10143,6 +10222,7 @@ function clearSchedAll() {
   schedFids = [];
   schedSelPair = "";
   saveSchedFids();
+  clearAllSchedDocks(); /* 2026-12-31: 전체 지우기 시 도크 배정도 전부 초기화 */
   showToast(`스케쥴 ${n}편을 모두 지웠어요`);
   renderSchedTab();
   return true;
@@ -10173,7 +10253,7 @@ function stripSchedUrlParams() {
       if (!kv) return false;
       let k = kv.split("=")[0] || "";
       try { k = decodeURIComponent(k); } catch (e) {}
-      return k !== "addsched" && k !== "sday";
+      return k !== "addsched" && k !== "sday" && k !== "dock";
     });
     const clean = String(loc.pathname || "") + (parts.length ? "?" + parts.join("&") : "") + String(loc.hash || "");
     if (window.history && typeof window.history.replaceState === "function") {
@@ -10185,7 +10265,8 @@ function applyAddSchedFromUrl() {
   const search = (window.location && window.location.search) || "";
   const qRaw = schedQueryValue(search, "addsched");
   const sdayParam = schedQueryValue(search, "sday");
-  if (!qRaw && !sdayParam) return null;
+  const dockRaw = schedQueryValue(search, "dock");
+  if (!qRaw && !sdayParam && !dockRaw) return null;
   const toks = String(qRaw || "").split(/[,\s]+/).map(x => x.trim().toUpperCase()).filter(Boolean);
   const ids = [];
   let added = 0, existed = 0, invalid = 0;
@@ -10199,15 +10280,34 @@ function applyAddSchedFromUrl() {
   }
   if (added > 0) saveSchedFids();
   /* 2026-12-30: '오늘/내일' 토글 제거 — ?sday= 파라미터는 호환상 읽지 않고 주소에서만 지운다 */
+  /* 2026-12-31: &dock=KE2021:1R,KE885:15R,KE913:4 — 출발편 도크 번호를 ke_sched_docks(당일)에 함께 저장 */
+  /* 도크 값에 공백이 있을 수 있어 쉼표로만 나눈다 (예: 몰 40) */
+  const dockToks = String(dockRaw || "").split(/[,\n]+/).map(x => x.trim()).filter(Boolean);
+  let docksSet = 0;
+  if (dockToks.length) {
+    schedDocks = loadSchedDocks();
+    for (let di = 0; di < dockToks.length; di++) {
+      const tk = dockToks[di];
+      let cut = tk.indexOf(":");
+      if (cut < 0) cut = tk.indexOf("=");
+      if (cut <= 0) continue;
+      const nf = normFid(tk.slice(0, cut));
+      const dv = schedCleanDockVal(tk.slice(cut + 1));
+      if (!nf || !/^[A-Z]{2}\d{1,4}[A-Z]?$/.test(nf) || !dv) continue;
+      schedDocks[nf] = dv;
+      docksSet++;
+    }
+    if (docksSet > 0) saveSchedDocks();
+  }
   stripSchedUrlParams();
-  if (ids.length || sdayParam) { try { switchTab("sched"); } catch (e3) {} }
+  if (ids.length || docksSet || sdayParam) { try { switchTab("sched"); } catch (e3) {} }
   let msg = "";
   if (added > 0) msg = "스케쥴에 " + added + "편 추가했어요!";
   else if (existed > 0) msg = "이미 스케쥴에 있는 편이에요 (" + existed + "편)";
   else if (sdayParam) msg = "오늘 스케쥴을 열었어요";
   else msg = "편명을 찾지 못했어요";
   try { showToast(msg); } catch (e4) {}
-  return { requested: toks, ids: ids, added: added, existed: existed, invalid: invalid, day: "today", message: msg };
+  return { requested: toks, ids: ids, added: added, existed: existed, invalid: invalid, docksSet: docksSet, day: "today", message: msg };
 }
 
 (function initSchedTab() {
