@@ -24,16 +24,17 @@ scripts/sync_github.py  동기화 스크립트(공공데이터포털 + Open-Mete
 
 1. GitHub에 **공개(Public)** 저장소를 만듭니다(예: `icn-flight-live`).
    - GitHub Free에서는 **공개 저장소에서만 GitHub Pages가 무료**입니다.
-   - 이 폴더의 파일을 그대로 올립니다(`main` 브랜치 루트).
+   - 이 폴더의 파일을 그대로 올립니다(`main` 브랜치 루트). 같은 커밋을 `gh-pages` 브랜치에도 두면 **GitHub Pages가 `gh-pages` 브랜치 루트에서 자동으로 배포**됩니다.
 2. 저장소 → **Settings → Secrets and variables → Actions → New repository secret**
    - Name: `DATA_GO_KR_SERVICE_KEY`
    - Secret: 공공데이터포털(data.go.kr) **일반 인증키(Encoding 아님, Decoding 원문)** 값
    - 키는 코드·데이터·로그 어디에도 저장되지 않고 Actions 실행 시 환경변수로만 전달됩니다.
 3. 저장소 → **Settings → Pages**
-   - Source: `Deploy from a branch` / Branch: `main` / 폴더: `/ (root)` → Save
-4. 저장소 → **Actions** 탭이 활성화돼 있는지 확인(공개 저장소는 기본 활성화).
+   - Source: `Deploy from a branch` / Branch: `gh-pages` / 폴더: `/ (root)` → Save (또는 `main` / `/ (root)`로 둬도 됨)
+4. `.github/workflows/sync.yml` 이 저장소에 있어야 합니다. (GitHub App 연결로는 workflow 파일 푸시가 막히면 GitHub 웹에서 **Add file → Create new file** 로 `.github/workflows/sync.yml` 내용을 붙여넣어 커밋)
+5. 저장소 → **Actions** 탭이 활성화돼 있는지 확인(공개 저장소는 기본 활성화).
    - `ICN flight live sync` 워크플로를 한 번 **Run workflow**로 수동 실행해 성공(초록) 확인.
-5. 몇 분 뒤 `https://<아이디>.github.io/icn-flight-live/` 접속 →
+6. 몇 분 뒤 `https://<아이디>.github.io/icn-flight-live/` 접속 →
    안드로이드 크롬/삼성 인터넷 메뉴에서 **홈 화면에 추가**하면 앱 아이콘으로 실행됩니다.
 
 ## 자동 갱신 방식
@@ -41,7 +42,7 @@ scripts/sync_github.py  동기화 스크립트(공공데이터포털 + Open-Mete
 - GitHub Actions `schedule: cron '*/5 * * * *'` → `python scripts/sync_github.py`
   - 공공데이터포털 `statusOfAllFltDeOdp`(오늘 도착·출발, D-3~D+3 연결편·기체번호), `StatusOfPassengerWorldWeatherInfo`(상대 공항 날씨, 15분마다)
   - Open-Meteo(무료·무키): 인천공항 현재 날씨 + 영종구 날씨(오늘~D+9) + 대기질(모델 추정)
-  - `data/*.json` 중 내용이 바뀐 파일만 커밋(`git add data/`), `concurrency`로 중복 실행 방지
+  - `data/*.json` 중 내용이 바뀐 파일만 커밋(`git add data/`) 후 `main`·`gh-pages` 두 브랜치에 푸시 → `gh-pages`를 서빙하는 GitHub Pages가 자동 재배포, `concurrency`로 중복 실행 방지
 - **참고**: GitHub Actions의 예약(cron) 실행은 GitHub 스케줄러 특성상 실제로는 수 분(보통 1~10분) 지연될 수 있고, 트래픽이 몰릴 때는 간혹 건너뛰어질 수 있습니다. 이 경우 다음 주기에 자동으로 따라잡습니다.
 - 페이지를 열어 두고 있으면 **120초마다** `data/*.json`을 조용히 다시 읽어 새 내용이면 보던 탭·스크롤 위치를 유지한 채 화면만 갱신합니다. 상단 `지금 새로고침`으로 즉시 확인할 수 있습니다.
 
