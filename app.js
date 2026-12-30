@@ -9065,8 +9065,9 @@ function yjWxStep(delta) {
      (도착편은 롤포워드하지 않는다 — 오늘 도착편이 내일 출발편과 reg로 이어지므로 그대로 둔다.) */
 const SCHED_LS_KEY = "ke_sched_fids";
 const SCHED_TIGHT_MIN = 120;
-const SCHED_PAIR_COLORS = ["#22D3EE", "#FBBF24", "#34D399", "#A78BFA", "#60A5FA", "#F472B6"];
-const SCHED_TIGHT_COLOR = "#FB923C";
+/* 2026-12-31 지시: 연결쌍마다 전부 다른 진한 색 — 테두리·SVG 연결선·편명 글자색이 1:1 일치. 타이트(<120분)는 진한 주황/빨강 */
+const SCHED_PAIR_COLORS = ["#00E5FF", "#FFC400", "#00E676", "#FF4D8D", "#C084FC", "#C6FF00"];
+const SCHED_TIGHT_COLOR = "#FF4D00";
 let schedFids = loadSchedFids();
 let schedSelPair = "";
 let schedLastModel = null;
@@ -9440,7 +9441,8 @@ function schedCardHtml(it, isArr, dayMmdd) {
       stayHtml = `<div class="sched-stay">${arrTxt ? `<span class="sched-stay-txt">${esc(arrTxt)}</span>` : ""}${arrTxt && tightHtml ? " " : ""}${tightHtml}</div>`;
     }
   }
-  const hagi = schedHagiHtml(it.fid, it.ap);
+  /* 2026-12-31 지시: 하기 장소는 왼쪽 도착 연결편 카드에만 — 오른쪽 출발편 카드엔 넣지 않는다 */
+  const hagi = isArr ? schedHagiHtml(it.fid, it.ap) : "";
   const gate = it.gate || "-";
   const city = it.nm || it.ap || "-";
   const dur = schedFlightDurText(it);
@@ -9463,7 +9465,7 @@ function schedCardHtml(it, isArr, dayMmdd) {
     <div class="sched-fid">${esc(fidDisp)}</div>
     ${stayHtml}
     ${acHtml}
-    <div class="sched-meta">${hagi}<span class="sched-gate">탑승구 ${esc(gate)}</span></div>
+    <div class="sched-meta">${hagi}${hagi ? " " : ""}<span class="sched-gate">탑승구 ${esc(gate)}</span></div>
     <div class="sched-city">${esc(city)}</div>
     ${dur ? `<div class="sched-dur">비행 ${esc(dur)}</div>` : ""}
   </div>`;
