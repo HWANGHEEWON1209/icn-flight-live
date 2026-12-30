@@ -1642,6 +1642,25 @@
   .live-bar.stale .live-dot { background: #FBBF24; }
   .live-bar.stale .live-refresh-link { color: #FCD34D; }
   .live-stale-badge { font-weight: 800; color: #FCD34D; white-space: nowrap; }
+  /* 2026-12-30: live_icn.json partial(도착/출발 한쪽 이전 데이터 보존) 경고 배지 — stale과 공존 가능 */
+  .live-bar.partial {
+    background: rgba(245, 158, 11, 0.16);
+    border-color: rgba(251, 191, 36, 0.62);
+    color: #FDE68A;
+  }
+  .live-bar.partial .live-dot { background: #FBBF24; }
+  .live-bar.partial .live-refresh-link { color: #FCD34D; }
+  .live-partial-badge {
+    display: inline-block;
+    margin-left: 4px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: rgba(245, 158, 11, 0.28);
+    border: 1px solid rgba(251, 191, 36, 0.7);
+    color: #FDE68A;
+    font-weight: 800;
+    white-space: nowrap;
+  }
   .live-bar-right {
     display: inline-flex;
     align-items: center;
@@ -3270,6 +3289,8 @@
     opacity: 1;
     visibility: visible;
   }
+  /* 2026-12-30: 닫힌 체크리스트 원본 모달이 전체 화면 덮개로 남아 탭 클릭을 가로채지 않도록 */
+  .clraw-modal:not(.open) { pointer-events: none; }
   .clraw-sheet {
     position: relative;
     width: 100%;
@@ -4229,6 +4250,8 @@
     transition: opacity 160ms ease, visibility 160ms ease;
   }
   .chg-modal.open { opacity: 1; visibility: visible; }
+  /* 2026-12-30: 닫힌 변경/이상/기체 모달이 전체 화면 덮개로 남아 탭 클릭을 가로채지 않도록 */
+  .chg-modal:not(.open) { pointer-events: none; }
   .chg-sheet {
     position: relative;
     width: 100%;
@@ -5815,7 +5838,7 @@
   }
   function startApp() {
     var s = document.createElement("script");
-    s.src = "app.js?v=20261230c";
+    s.src = "app.js?v=20261230d";
     s.async = false;
     document.body.appendChild(s);
   }

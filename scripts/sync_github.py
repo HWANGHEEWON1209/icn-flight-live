@@ -685,7 +685,7 @@ def fetch_world_weather(service_key: str) -> dict:
                     "type": "json",
                 },
                 timeout=20,
-                max_retries=1,
+                max_retries=3,  # 2026-12-30: 상대 공항 날씨 일시 오류 대비 재시도 강화(지수 백오프 RETRY_DELAYS)
                 what=endpoint,
             )
             hdr = d.get("response", {}).get("header", {})

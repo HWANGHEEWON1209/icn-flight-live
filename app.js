@@ -348,7 +348,7 @@ function updateLiveBar() {
   const txt = document.getElementById("liveBarText");
   if (!liveData || !liveData.flights) {
     bar.classList.add("offline");
-    bar.classList.remove("stale");
+    bar.classList.remove("stale", "partial");
     txt.textContent = "실시간 정보 대기 중 · 갱신 요청으로 불러올 수 있어요";
     updateFilterOptionLabels();
     return;
@@ -370,6 +370,18 @@ function updateLiveBar() {
     badge.className = "live-stale-badge";
     badge.textContent = ` ⚠️ 갱신 지연 (${staleMin}분 전)`;
     txt.appendChild(badge);
+  }
+  // 2026-12-30: 부분 실패(partial) — 도착/출발 중 한쪽 API가 실패해 직전 데이터로 보존된 경우 호박색 경고 배지 표시
+  const partialRaw = Array.isArray(liveData.partial) ? liveData.partial : [];
+  const partialArr = partialRaw.indexOf("arr") >= 0;
+  const partialDep = partialRaw.indexOf("dep") >= 0;
+  const partialLabel = (partialArr && partialDep) ? "도착·출발 이전 데이터" : partialArr ? "도착 이전 데이터" : partialDep ? "출발 이전 데이터" : "";
+  bar.classList.toggle("partial", !!partialLabel);
+  if (partialLabel) {
+    const pbadge = document.createElement("span");
+    pbadge.className = "live-partial-badge";
+    pbadge.textContent = `⚠️ ${partialLabel}`;
+    txt.appendChild(pbadge);
   }
   updateFilterOptionLabels();
 }
@@ -8403,14 +8415,21 @@ window.addEventListener("beforeunload", keSaveScrollNow);
   }
 
   async function refresh(manual) {
-    if (busy) return 0;
+    if (busy) {
+      // 2026-12-30: 갱신 중 클릭은 조용히 무시하지 않고 정확한 안내를 띄운다
+      if (manual && typeof showToast === "function") showToast("이미 갱신 중이에요");
+      return 0;
+    }
     busy = true;
     let changed = 0;
+    let icnOk = false;
     try {
       const icnText = await fetchText(S_URLS.live_icn);
       let icnChanged = false;
       if (icnText && icnText !== lastText.live_icn) {
-        if (applyIcn(icnText)) { lastText.live_icn = icnText; icnChanged = true; changed++; }
+        if (applyIcn(icnText)) { lastText.live_icn = icnText; icnChanged = true; changed++; icnOk = true; }
+      } else if (icnText) {
+        icnOk = true;
       }
       if (icnChanged || manual || !icnText) {
         const rest = await Promise.all([fetchText(S_URLS.live_preview), fetchText(S_URLS.live_past), fetchText(S_URLS.live_yj_wx), fetchText(S_URLS.cafe)]);
@@ -8420,7 +8439,11 @@ window.addEventListener("beforeunload", keSaveScrollNow);
         if (rest[3] && rest[3] !== lastText.cafe) { if (applyCafe(rest[3])) { lastText.cafe = rest[3]; changed++; } }
       }
     } finally { busy = false; }
-    if (manual && typeof showToast === "function") showToast(changed ? "최신 데이터를 불러왔어요" : "이미 최신 데이터예요");
+    if (manual && typeof showToast === "function") {
+      // 2026-12-30: 네트워크 오류·모든 fetch null이면 '이미 최신' 대신 실패를 정확히 알린다
+      if (!icnOk) showToast("불러오지 못했어요 · 연결 확인");
+      else showToast(changed ? "최신 데이터를 불러왔어요" : "이미 최신 데이터예요");
+    }
     return changed;
   }
 
