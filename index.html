@@ -5635,8 +5635,8 @@
   .sched-dot.is-blink { animation: schedPairBlink 0.5s ease-in-out 40; }
   .watch-sched-note { margin-top: 6px; font-size: 11.5px; font-weight: 700; color: #93C5FD; line-height: 1.35; }
 
-  /* 스케쥴 보드 아래 통합된 🔔 실시간 알림 섹션 구분선 */
-  #schedSection + #watchSection {
+  /* 2026-12-31 지시: 🔔 실시간 알림을 위로, 스케쥴 보드를 아래로 — 알림 아래 스케쥴 보드 섹션 구분선 */
+  #watchSection + #schedSection {
     margin-top: 18px;
     padding-top: 14px;
     border-top: 1.5px solid rgba(148, 163, 184, 0.28);
@@ -5819,23 +5819,6 @@
   </section>
 
 
-  <section id="schedSection" style="display:none">
-    <div class="sched-panel">
-      <div class="sched-ctl-row">
-        <div class="sched-day-current" id="schedDayLabel" aria-label="스케쥴 날짜 (오늘 · 자정 자동 전환)"><span id="schedDayLabelTxt">오늘</span><span class="sched-day-auto">자정 자동 전환</span></div>
-        <button class="sched-mini-btn sched-clear-btn" id="schedClearBtn" type="button">전체 지우기</button>
-      </div>
-      <div class="track-row sched-add-row">
-        <input id="schedAddInput" class="track-input" type="text" inputmode="text" enterkeyhint="done"
-               placeholder="편명 추가 (예: KE885, KE602,RS297)" autocomplete="off" spellcheck="false">
-        <button id="schedAddBtn" class="track-btn" type="button">+ 추가</button>
-      </div>
-      <div class="sched-note">왼쪽 도착편 · 오른쪽 출발편 · 연결편은 선으로 이어져요 · 입력한 편명은 <strong>내 폰에만</strong> 저장돼요</div>
-    </div>
-    <div id="schedSummary" class="result-bar" style="margin-bottom:8px"></div>
-    <div id="schedBoard" class="sched-board" aria-live="polite"></div>
-  </section>
-
   <section id="watchSection" style="display:none">
     <div class="unified-sec-head">
       <span class="unified-sec-title">🔔 실시간 알림</span>
@@ -5884,6 +5867,23 @@
       </label>
     </div>
     <div class="list" id="watchList"></div>
+  </section>
+
+  <section id="schedSection" style="display:none">
+    <div class="sched-panel">
+      <div class="sched-ctl-row">
+        <div class="sched-day-current" id="schedDayLabel" aria-label="스케쥴 날짜 (오늘 · 자정 자동 전환)"><span id="schedDayLabelTxt">오늘</span><span class="sched-day-auto">자정 자동 전환</span></div>
+        <button class="sched-mini-btn sched-clear-btn" id="schedClearBtn" type="button">전체 지우기</button>
+      </div>
+      <div class="track-row sched-add-row">
+        <input id="schedAddInput" class="track-input" type="text" inputmode="text" enterkeyhint="done"
+               placeholder="편명 추가 (예: KE885, KE602,RS297)" autocomplete="off" spellcheck="false">
+        <button id="schedAddBtn" class="track-btn" type="button">+ 추가</button>
+      </div>
+      <div class="sched-note">왼쪽 도착편 · 오른쪽 출발편 · 연결편은 선으로 이어져요 · 입력한 편명은 <strong>내 폰에만</strong> 저장돼요</div>
+    </div>
+    <div id="schedSummary" class="result-bar" style="margin-bottom:8px"></div>
+    <div id="schedBoard" class="sched-board" aria-live="polite"></div>
   </section>
 
   <section id="searchSection" class="search-panel">
@@ -6576,7 +6576,7 @@
   }
   function startApp() {
     var s = document.createElement("script");
-    s.src = "app.js?v=20261231c";
+    s.src = "app.js?v=20261231d";
     s.async = false;
     document.body.appendChild(s);
   }
