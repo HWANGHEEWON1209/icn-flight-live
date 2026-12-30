@@ -85,6 +85,15 @@ RETRY_DELAYS = (1.0, 2.5, 5.0)  # 5xx/타임아웃/연결오류/깨진 JSON 시 
 # (2026-12-30 실측: connect 10s는 GitHub 러너에서 ConnectTimeout을 오히려 늘림 → 기존 20s 이상으로 유지)
 DATA_GO_KR_TIMEOUT = (20, 40)
 DATA_GO_KR_MAX_RETRIES = 3
+# 2026-12-31: 오늘 도착·출발 2콜을 캐시 잡(10개)보다 먼저 별도 2-worker 실행기로 완료한다.
+# (기존에는 10워커가 캐시 잡으로 다 차 있어 오늘 2콜이 42초 늦게 시작 → 재시도 여유도 잃었음)
+# 둘 다 실패하면 18초 대기 후 최대 2회 더 시도한다(워크플로 timeout 10분 내).
+TODAY_FETCH_WORKERS = 2
+TODAY_FETCH_ATTEMPTS = 3          # 최초 1회 + 추가 재시도 최대 2회
+TODAY_RETRY_DELAY_SECONDS = 18    # 15~20초
+TODAY_RETRY_BUDGET_SECONDS = 300  # 이 시간을 넘기면 추가 재시도 생략(10분 timeout 보호)
+# 캐시 잡 동시 연결 수: 10 → 5 (data.go.kr 동시 버스트 완화)
+CACHE_JOB_WORKERS = 5
 _SECRET_KEY = ""
 _HTTP_STATS = {"calls": 0, "quota": {}}  # 응답 헤더 X-RateLimit-Limit/Remaining 실측용(한도별 최신 잔여량)
 
@@ -1676,20 +1685,45 @@ def main() -> int:
             prev_flights = {}
             prev_doc = {}
 
-    cache_res = {}
-    with ThreadPoolExecutor(max_workers=10) as pool:
-        futs = {pool.submit(load_cached_by_reg_safe, key, d, is_arr, label): label for label, d, is_arr in cache_jobs}
-        fut_arr = pool.submit(fetch_all, key, "getFltArrivalsDeOdp", True, today, True)
-        fut_dep = pool.submit(fetch_all, key, "getFltDeparturesDeOdp", False, today)
-        for fut in as_completed(futs):
-            cache_res[futs[fut]] = fut.result()
-        arr_res, arr_err = _safe_future_result(fut_arr, "arrivals")
-        dep_res, dep_err = _safe_future_result(fut_dep, "departures")
+    # 2026-12-31: 오늘 도착·출발 2콜 최우선 실행 — 캐시 잡 10개보다 먼저 별도 2-worker 실행기에서 완료한다.
+    # 둘 다 실패하면 18초 대기 후 최대 2회 더 시도한다. 캐시 잡은 오늘 데이터 확보 뒤에만 시작한다.
+    def _today_round():
+        with ThreadPoolExecutor(max_workers=TODAY_FETCH_WORKERS) as tpool:
+            fut_arr = tpool.submit(fetch_all, key, "getFltArrivalsDeOdp", True, today, True)
+            fut_dep = tpool.submit(fetch_all, key, "getFltDeparturesDeOdp", False, today)
+            a_res, a_err = _safe_future_result(fut_arr, "arrivals")
+            d_res, d_err = _safe_future_result(fut_dep, "departures")
+        return a_res, a_err, d_res, d_err
+
+    arr_res = dep_res = None
+    arr_err = dep_err = ""
+    for _attempt in range(1, TODAY_FETCH_ATTEMPTS + 1):
+        arr_res, arr_err, dep_res, dep_err = _today_round()
+        if arr_res is not None or dep_res is not None:
+            break
+        if _attempt >= TODAY_FETCH_ATTEMPTS:
+            break
+        elapsed_now = time.time() - t_start
+        if elapsed_now >= TODAY_RETRY_BUDGET_SECONDS:
+            print(f"WARN today retry skipped: elapsed {elapsed_now:.1f}s >= {TODAY_RETRY_BUDGET_SECONDS}s", file=sys.stderr)
+            break
+        print(
+            f"WARN today arr/dep both failed (attempt {_attempt}/{TODAY_FETCH_ATTEMPTS}) — retry in {TODAY_RETRY_DELAY_SECONDS}s",
+            file=sys.stderr,
+        )
+        time.sleep(TODAY_RETRY_DELAY_SECONDS)
 
     # 2026-12-30 견고화: 양쪽 다 실패하면 기존 data/live_icn.json을 그대로 두고 실패(앱의 '갱신 지연' 표시가 뜨게).
     # 한쪽만 실패하면 성공한 쪽은 새 데이터, 실패한 쪽은 직전 live_icn.json의 같은 방향 데이터로 보존해 전체 실패를 줄인다.
     if arr_res is None and dep_res is None:
         raise UpstreamError(f"today arrivals/departures both failed ({arr_err} / {dep_err})")
+
+    # 캐시 잡(D-3~D-1/D+1~D+3 10개): 오늘 데이터 확보 뒤 동시 연결 5개로 완만하게 실행
+    cache_res = {}
+    with ThreadPoolExecutor(max_workers=CACHE_JOB_WORKERS) as pool:
+        futs = {pool.submit(load_cached_by_reg_safe, key, d, is_arr, label): label for label, d, is_arr in cache_jobs}
+        for fut in as_completed(futs):
+            cache_res[futs[fut]] = fut.result()
     partial_sides = []
     if arr_res is not None:
         arr, today_arr_by_reg = arr_res
