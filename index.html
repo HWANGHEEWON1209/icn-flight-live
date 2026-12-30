@@ -1028,6 +1028,10 @@
   }
 
   .glyph-sm { width: 15px; height: 15px; }
+  /* 스케쥴 탭 종 아이콘 (2026-12-30) — 이모지 대신 인라인 SVG #glyph-bell · currentColor로 야간 모드도 선명 */
+  .tab-btn .tab-bell { width: 12px; height: 12px; stroke-width: 2; }
+  .tab-btn#tabSched { gap: 2px; padding: 0 2px; }
+  .tab-btn#tabSched .watch-badge-cnt { min-width: 15px; height: 16px; padding: 0 3px; font-size: 10px; }
   /* 인라인 SVG 아이콘(이모지 대체) — currentColor 상속으로 야간 모드에서도 보임 */
   .ico { display: inline-block; flex: none; vertical-align: -2px; }
 
@@ -5628,6 +5632,7 @@
       <span>출도착</span>
     </button>
     <button class="tab-btn" id="tabSched" role="tab" aria-selected="false" type="button">
+      <svg class="glyph tab-bell" aria-hidden="true" focusable="false"><use href="#glyph-bell"></use></svg>
       <span>스케쥴 <span class="watch-badge-cnt" id="watchTabCount">0</span></span>
     </button>
     <button class="tab-btn" id="tabHagi" role="tab" aria-selected="false" type="button">
@@ -6465,7 +6470,7 @@
   }
   function startApp() {
     var s = document.createElement("script");
-    s.src = "app.js?v=20261230n";
+    s.src = "app.js?v=20261230o";
     s.async = false;
     document.body.appendChild(s);
   }
