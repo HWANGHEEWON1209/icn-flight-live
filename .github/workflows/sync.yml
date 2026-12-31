@@ -45,5 +45,5 @@ jobs:
           else
             git commit -m "data: live sync $(TZ=Asia/Seoul date +'%Y-%m-%d %H:%M KST')"
             git fetch origin main && git rebase -X theirs origin/main && git push origin HEAD:main
-            git push origin HEAD:gh-pages
+            git push --force-with-lease origin HEAD:gh-pages
           fi
