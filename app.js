@@ -9719,10 +9719,19 @@ function yjGradeColor(g) {
   if (s.indexOf("좋음") >= 0) return "#7DD3FC";
   return "";
 }
+function yjGradeKey(g) {
+  const s = String(g || "");
+  if (s.indexOf("매우") >= 0) return "verybad";
+  if (s.indexOf("나쁨") >= 0) return "bad";
+  if (s.indexOf("보통") >= 0) return "normal";
+  if (s.indexOf("좋음") >= 0) return "good";
+  return "";
+}
 function yjGradeChip(label, g) {
   if (!g) return "";
   const c = yjGradeColor(g);
-  return `<span class="yjwx-pm">${esc(label)} <b style="color:${c || "inherit"}">${esc(g)}</b></span>`;
+  const k = yjGradeKey(g);
+  return `<span class="yjwx-pm">${esc(label)} <b${k ? ` data-g="${k}"` : ""} style="color:${c || "inherit"}">${esc(g)}</b></span>`;
 }
 function yjAttrSafeText(s) {
   return String(s || "")
