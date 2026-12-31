@@ -2155,6 +2155,7 @@ function getSchedAlertFids() {
 
 function checkWatchedFlights() {
   cleanupExpiredWatches();
+  try { schedTabGlowRender(); } catch (eGlow0) {}
   if (!liveData || !liveData.flights) return;
   const today = todayKST();
   /* 편명 Set으로 합쳐 1번만 검사 — 🔔 수동 등록 + 🗓️ 스케쥴 등록이 겹쳐도 중복 알림 0 */
@@ -2167,6 +2168,8 @@ function checkWatchedFlights() {
   for (let wi = 0; wi < watched.length; wi++) { if (!seen[watched[wi]]) { seen[watched[wi]] = 1; fidSet.push(watched[wi]); } }
   for (let sj = 0; sj < schedList.length; sj++) { if (!seen[schedList[sj]]) { seen[schedList[sj]] = 1; fidSet.push(schedList[sj]); } }
   const hits = [];
+  /* 2026-12-31 지시: 스케쥴 등록 도착편(연결 도착편 포함)이 착륙·지연·도착으로 바뀌면 하단 스케쥴 탭(#tabSched) 60초 화려한 깜빡임 */
+  const schedGlowHits = [];
   for (const fid of fidSet) {
     const it = liveData.flights[fid];
     if (!it) continue;
@@ -2194,7 +2197,11 @@ function checkWatchedFlights() {
       try {
         if (localStorage.getItem(nKey) !== "1") {
           localStorage.setItem(nKey, "1");
-          if (!isFirst) hits.push({ it, label: stage, detail: "" });
+          if (!isFirst) {
+            hits.push({ it, label: stage, detail: "" });
+            const gk = schedTabGlowKindFor(it, stage, inSched);
+            if (gk) schedGlowHits.push({ kind: gk, label: stage, f: it.f || fid });
+          }
         }
       } catch (e) {}
     }
@@ -2216,6 +2223,8 @@ function checkWatchedFlights() {
               label: `${adLabel} 지연`,
               detail: delayMin >= 5 ? `${timeInfo} (+${delayMin}분)` : timeInfo
             });
+            const gkd = schedTabGlowKindFor(it, `${adLabel} 지연`, inSched);
+            if (gkd) schedGlowHits.push({ kind: gkd, label: `${adLabel} 지연`, f: it.f || fid });
           }
         }
       } catch (e) {}
@@ -2265,7 +2274,112 @@ function checkWatchedFlights() {
     showAlertBanner(msg, sub);
     playAlertChime();
   }
+  /* 2026-12-31 지시: 스케쥴 도착편 착륙·지연·도착 전환 → 하단 스케쥴 탭 60초 깜빡임 시작(지연 > 착륙 > 도착 우선) */
+  if (schedGlowHits.length) {
+    const gPick = schedGlowHits[schedTabGlowPickIdx(schedGlowHits)];
+    try { schedTabGlowStart(gPick.kind, `${gPick.f} ${gPick.label}`); } catch (eGlow1) {}
+  }
 }
+
+/* ───── 2026-12-31 지시: 스케쥴 도착편 '착륙 · 지연 · 도착' 전환 시 하단 '스케쥴' 탭(#tabSched) 1분 화려한 깜빡임
+   · 대상: ke_sched_fids(스케쥴 등록편) + 오늘 운항 중인 연결 도착편(getSchedAlertFids와 같은 대상) 중 도착편(it.d === "A").
+   · 발동: checkWatchedFlights()의 기존 baseKey/전환 감지(hits)와 같은 순간 — 첫 관측·초기 등록은 기준값만 저장하고 조용히 지나간다.
+   · 지속: 60초(60,000ms) · localStorage["ke_sched_tab_glow"]에 만료 시각(until)을 저장해 새로고침·폴링에도 남은 시간만큼만 유지, 1분 지나면 자동 정지.
+   · 상태 색: 착륙=노랑(glow-land) · 도착=초록(glow-arr) · 지연=강렬한 빨강/주황(glow-delay) + 탭 위 작은 상태 배지(착륙/도착/지연).
+   · 스케쥴 탭을 이미 보고 있을 때 그 탭을 한 번 더 누르면 깔끔하게 해제. 기존 sched 카드 빤짝임(착륙 무한/도착 3분)은 그대로 둔다. */
+const SCHED_TAB_GLOW_KEY = "ke_sched_tab_glow";
+const SCHED_TAB_GLOW_MS = 60000;
+let schedTabGlowTimer = 0;
+const SCHED_TAB_GLOW_META = {
+  land: { cls: "glow-land", badge: "착륙" },
+  arr: { cls: "glow-arr", badge: "도착" },
+  delay: { cls: "glow-delay", badge: "지연" }
+};
+const SCHED_TAB_GLOW_PRIO = { delay: 3, land: 2, arr: 1 };
+/* 알림 라벨 → 깜빡임 상태(지연 > 착륙 > 도착) — 해당 없으면 "" */
+function schedTabGlowKindOfLabel(label) {
+  const s = String(label || "");
+  if (/지연/.test(s)) return "delay";
+  if (/착륙/.test(s)) return "land";
+  if (/도착/.test(s)) return "arr";
+  return "";
+}
+/* 그 편이 깜빡임 대상인지 — 스케쥴 알림 대상(inSched) + 도착편(d === "A")만 */
+function schedTabGlowKindFor(it, label, inSched) {
+  if (!inSched || !it || it.d !== "A") return "";
+  return schedTabGlowKindOfLabel(label);
+}
+/* 여러 감지가 겹치면 우선순위(지연 > 착륙 > 도착)가 가장 높은 항목의 인덱스 */
+function schedTabGlowPickIdx(list) {
+  let best = 0;
+  for (let i = 1; i < (list || []).length; i++) {
+    if ((SCHED_TAB_GLOW_PRIO[list[i].kind] || 0) > (SCHED_TAB_GLOW_PRIO[list[best].kind] || 0)) best = i;
+  }
+  return best;
+}
+function schedTabGlowState() {
+  try {
+    const raw = localStorage.getItem(SCHED_TAB_GLOW_KEY);
+    if (!raw) return null;
+    const o = JSON.parse(raw);
+    if (!o || typeof o.until !== "number" || !SCHED_TAB_GLOW_META[o.kind]) return null;
+    return o;
+  } catch (e) { return null; }
+}
+function schedTabGlowStop() {
+  if (schedTabGlowTimer) { try { clearTimeout(schedTabGlowTimer); } catch (e) {} schedTabGlowTimer = 0; }
+  try { localStorage.removeItem(SCHED_TAB_GLOW_KEY); } catch (e2) {}
+  const el = document.getElementById("tabSched");
+  if (el) {
+    el.classList.remove("tab-glow");
+    el.classList.remove("glow-land");
+    el.classList.remove("glow-arr");
+    el.classList.remove("glow-delay");
+    el.removeAttribute("data-glow-kind");
+    el.removeAttribute("title");
+  }
+  const badge = document.getElementById("schedTabGlowBadge");
+  if (badge) badge.textContent = "";
+}
+/* 남은 시간만큼만 깜빡임 적용 — until이 지났으면 즉시 해제(타이머 재설정) */
+function schedTabGlowRender(nowMs) {
+  const now = (typeof nowMs === "number") ? nowMs : Date.now();
+  const st = schedTabGlowState();
+  if (!st) { schedTabGlowStop(); return false; }
+  const remain = st.until - now;
+  if (remain <= 0) { schedTabGlowStop(); return false; }
+  if (schedTabGlowTimer) { try { clearTimeout(schedTabGlowTimer); } catch (e) {} schedTabGlowTimer = 0; }
+  schedTabGlowTimer = setTimeout(function () { schedTabGlowTimer = 0; schedTabGlowRender(); }, remain + 30);
+  const el = document.getElementById("tabSched");
+  const meta = SCHED_TAB_GLOW_META[st.kind];
+  if (el) {
+    el.classList.add("tab-glow");
+    el.classList.toggle("glow-land", st.kind === "land");
+    el.classList.toggle("glow-arr", st.kind === "arr");
+    el.classList.toggle("glow-delay", st.kind === "delay");
+    el.setAttribute("data-glow-kind", st.kind);
+    el.setAttribute("title", `${st.label || meta.badge} · 스케쥴 탭 확인 (${Math.ceil(remain / 1000)}초)`);
+  }
+  const badge = document.getElementById("schedTabGlowBadge");
+  if (badge) badge.textContent = meta.badge;
+  return true;
+}
+/* 착륙/도착/지연 전환 감지 시 호출 — 지금부터 60초. 진행 중 새 전환이 오면 새 상태로 다시 60초 */
+function schedTabGlowStart(kind, label, nowMs) {
+  if (!SCHED_TAB_GLOW_META[kind]) return false;
+  const now = (typeof nowMs === "number") ? nowMs : Date.now();
+  try { localStorage.setItem(SCHED_TAB_GLOW_KEY, JSON.stringify({ until: now + SCHED_TAB_GLOW_MS, kind: kind, label: label || "", at: now })); } catch (e) {}
+  schedTabGlowRender(now);
+  return true;
+}
+/* 새로고침·첫 로드 때 남은 시간만큼 이어서 깜빡임 */
+function schedTabGlowResume(nowMs) { return schedTabGlowRender(nowMs); }
+try { schedTabGlowResume(); } catch (eGlowInit) {}
+document.addEventListener("visibilitychange", function () {
+  if (!document.visibilityState || document.visibilityState === "visible") {
+    try { schedTabGlowRender(); } catch (eGlowVis) {}
+  }
+});
 
 function updateCounts() {
   const favN = getFavEntries().length;
@@ -9824,6 +9938,8 @@ function yjWxStep(delta) {
      live_icn + live_preview를 함께 탐색해 연결·체류시간·도착 날짜를 정확히 계산한다.
    · 2026-12-30 통합 지시: '알림·별' 탭을 없애고 #watchSection(🔔 실시간 알림)을 이 탭과 함께 보여 준다.
    · 2026-12-31 지시: 스케쥴 보드(#schedSection)를 위로, #watchSection(🔔 실시간 알림)을 아래로 순서 변경.
+   · 2026-12-31 추가 지시: 스케쥴 등록 도착편(연결 도착편 포함)이 착륙·지연·도착으로 바뀌면 하단 '스케쥴' 탭(#tabSched)이 60초 화려하게 깜빡임
+     (SCHED_TAB_GLOW_* · localStorage["ke_sched_tab_glow"] 만료 시각 · 상태색 착륙=노랑/도착=초록/지연=빨강 · 기존 카드 빤짝임은 그대로).
      #favSection(⭐ 즐겨찾기)과 카드의 ⭐ 별 버튼은 제거했다.
    · 2026-12-30 점선 예정 카드: 오늘(live_icn)에 없는 등록 편명이 내일(live_preview[내일YYYYMMDD])에 있으면
      도착/출발 열 끝에 점선 카드(날짜 칩 · 예정 시간 · 편명 · AC · 기종 · ×)로 표시, 내일에도 없을 때만 '미운항'.
@@ -11067,7 +11183,12 @@ const SCHED_HELP_COPY_TEXT = "이 앱(https://hwangheewon1209.github.io/icn-flig
 })();
 (function initSchedTab() {
   const tabBtn = document.getElementById("tabSched");
-  if (tabBtn) tabBtn.addEventListener("click", () => switchTab("sched"));
+  if (tabBtn) tabBtn.addEventListener("click", () => {
+    const wasSched = activeTab === "sched";
+    switchTab("sched");
+    /* 2026-12-31: 이미 스케쥴 탭을 보고 있을 때 한 번 더 누르면 깜빡임을 깔끔하게 해제(그 외엔 60초 자동 종료) */
+    if (wasSched) { try { schedTabGlowStop(); } catch (eGlowTap) {} }
+  });
   const addBtn = document.getElementById("schedAddBtn");
   const addInput = document.getElementById("schedAddInput");
   function doSchedAdd() {

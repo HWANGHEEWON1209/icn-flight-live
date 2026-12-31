@@ -1104,8 +1104,90 @@
   .glyph-sm { width: 15px; height: 15px; }
   /* 스케쥴 탭 종 아이콘 (2026-12-30) — 이모지 대신 인라인 SVG #glyph-bell · currentColor로 야간 모드도 선명 */
   .tab-btn .tab-bell { width: 12px; height: 12px; stroke-width: 2; }
-  .tab-btn#tabSched { gap: 2px; padding: 0 2px; }
+  .tab-btn#tabSched { gap: 2px; padding: 0 2px; position: relative; overflow: visible; }
   .tab-btn#tabSched .watch-badge-cnt { min-width: 15px; height: 16px; padding: 0 3px; font-size: 10px; }
+  /* ==== 2026-12-31 지시: 스케쥴 도착편 착륙·지연·도착 전환 → 하단 '스케쥴' 탭(#tabSched) 1분 화려한 깜빡임 ====
+     · 상태 색: 착륙=노랑(glow-land) · 도착=초록(glow-arr) · 지연=강렬한 빨강·주황(glow-delay)
+     · 배경·테두리·글로우·확대를 0.55초 주기로 번갈아 펄스 + 종 아이콘 흔들림 + 탭 위 작은 상태 배지(착륙/도착/지연) */
+  .tab-btn#tabSched.tab-glow {
+    --tab-glow: #FACC15;
+    --tab-glow-2: #FEF9C3;
+    --tab-glow-deep: #854D0E;
+    z-index: 5;
+    font-weight: 900;
+    animation: schedTabGlowPulse 0.55s ease-in-out infinite;
+  }
+  .tab-btn#tabSched.tab-glow.glow-land  { --tab-glow: #FACC15; --tab-glow-2: #FEF9C3; --tab-glow-deep: #854D0E; }
+  .tab-btn#tabSched.tab-glow.glow-arr   { --tab-glow: #22C55E; --tab-glow-2: #BBF7D0; --tab-glow-deep: #166534; }
+  .tab-btn#tabSched.tab-glow.glow-delay { --tab-glow: #FF3B30; --tab-glow-2: #FDBA74; --tab-glow-deep: #991B1B; }
+  .tab-btn#tabSched.tab-glow .tab-bell { animation: schedTabGlowBell 0.55s ease-in-out infinite; }
+  .tab-btn#tabSched.tab-glow .watch-badge-cnt { background: #0B1020; color: var(--tab-glow); box-shadow: 0 0 0 1px var(--tab-glow); }
+  .tab-glow-badge {
+    display: none;
+    position: absolute;
+    top: -7px;
+    right: -4px;
+    padding: 1px 5px;
+    border-radius: 999px;
+    background: #0B1020;
+    border: 1.5px solid var(--tab-glow, #FACC15);
+    color: var(--tab-glow, #FACC15);
+    font-size: 9.5px;
+    font-weight: 900;
+    line-height: 1.25;
+    letter-spacing: -0.2px;
+    box-shadow: 0 0 8px var(--tab-glow, #FACC15);
+    animation: schedTabGlowBadge 0.55s ease-in-out infinite;
+    pointer-events: none;
+    z-index: 6;
+  }
+  .tab-btn#tabSched.tab-glow .tab-glow-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  @keyframes schedTabGlowPulse {
+    0%, 100% {
+      background: var(--tab-glow);
+      border-color: #FFFFFF;
+      color: #0B1020;
+      box-shadow: 0 0 0 2px var(--tab-glow), 0 0 12px 3px var(--tab-glow), 0 0 26px 8px var(--tab-glow);
+      transform: scale(1.08);
+      filter: brightness(1.15) saturate(1.35);
+    }
+    20% {
+      background: #FFFFFF;
+      border-color: var(--tab-glow);
+      color: var(--tab-glow-deep);
+      box-shadow: 0 0 0 3px #FFFFFF, 0 0 18px 6px var(--tab-glow-2);
+      transform: scale(1.14);
+      filter: brightness(1.3);
+    }
+    50% {
+      background: var(--tab-glow-deep);
+      border-color: var(--tab-glow);
+      color: #FFFFFF;
+      box-shadow: 0 0 0 2px var(--tab-glow), 0 0 10px 2px var(--tab-glow);
+      transform: scale(1.04);
+      filter: brightness(1.25);
+    }
+    75% {
+      background: var(--tab-glow-2);
+      border-color: #FFFFFF;
+      color: #0B1020;
+      box-shadow: 0 0 0 3px var(--tab-glow), 0 0 22px 8px var(--tab-glow);
+      transform: scale(1.12);
+      filter: brightness(1.2);
+    }
+  }
+  @keyframes schedTabGlowBell {
+    0%, 100% { transform: rotate(-18deg) scale(1.15); }
+    50% { transform: rotate(18deg) scale(1.4); }
+  }
+  @keyframes schedTabGlowBadge {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.18); opacity: 0.75; }
+  }
   /* 인라인 SVG 아이콘(이모지 대체) — currentColor 상속으로 야간 모드에서도 보임 */
   .ico { display: inline-block; flex: none; vertical-align: -2px; }
 
@@ -6061,6 +6143,7 @@
     <button class="tab-btn" id="tabSched" role="tab" aria-selected="false" type="button">
       <svg class="glyph tab-bell" aria-hidden="true" focusable="false"><use href="#glyph-bell"></use></svg>
       <span>스케쥴 <span class="watch-badge-cnt" id="watchTabCount">0</span></span>
+      <span class="tab-glow-badge" id="schedTabGlowBadge" aria-hidden="true"></span>
     </button>
     <button class="tab-btn" id="tabHagi" role="tab" aria-selected="false" type="button">
       <span>하기</span>
@@ -6930,7 +7013,7 @@
   }
   function startApp() {
     var s = document.createElement("script");
-    s.src = "app.js?v=20261231l";
+    s.src = "app.js?v=20261231m";
     s.async = false;
     document.body.appendChild(s);
   }
