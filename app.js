@@ -7884,7 +7884,16 @@ function routeSearchEnter() {
   }
 })();
 
-document.getElementById("tabChecklist")?.addEventListener("click", () => { clJumpClear(); switchTab("checklist"); });
+document.getElementById("tabChecklist")?.addEventListener("click", () => {
+  /* 스케쥴 출발편 배지로 점프해 둔 상태였다면 — 직접 체크 탭을 눌렀을 땐 강조·검색어를 지우고 전체 목록으로 */
+  if (clJumpHits) {
+    clJumpClear();
+    clQuery = "";
+    const inp = document.getElementById("clSearchInput");
+    if (inp) inp.value = "";
+  }
+  switchTab("checklist");
+});
 document.getElementById("tabCafe")?.addEventListener("click", () => switchTab("cafe"));
 document.getElementById("clSearchInput")?.addEventListener("input", e => {
   clQuery = e.target.value || "";
