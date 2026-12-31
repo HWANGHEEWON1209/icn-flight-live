@@ -4482,7 +4482,7 @@ function switchTab(tab, arg) {
   else if (tab === "ac") renderAc();
   else if (tab === "checklist") renderChecklistTab();
   else if (tab === "sched") {
-    /* 스케쥴 탭 = 위: 🔔 실시간 알림(#watchSection) / 아래: 좌 도착 · 우 출발 보드 */
+    /* 스케쥴 탭 = 위: 좌 도착 · 우 출발 보드(#schedSection) / 아래: 🔔 실시간 알림(#watchSection) */
     renderSchedTab();
     renderWatchTab();
   }
@@ -9823,7 +9823,7 @@ function yjWxStep(delta) {
    · 날짜: 오늘(live_icn) / 내일(live_preview[내일YYYYMMDD]) — 전날 밤 도착편이 내일 출발편과 연결되면
      live_icn + live_preview를 함께 탐색해 연결·체류시간·도착 날짜를 정확히 계산한다.
    · 2026-12-30 통합 지시: '알림·별' 탭을 없애고 #watchSection(🔔 실시간 알림)을 이 탭과 함께 보여 준다.
-   · 2026-12-31 지시: #watchSection(🔔 실시간 알림)을 위로, 스케쥴 보드(#schedSection)를 아래로 순서 변경.
+   · 2026-12-31 지시: 스케쥴 보드(#schedSection)를 위로, #watchSection(🔔 실시간 알림)을 아래로 순서 변경.
      #favSection(⭐ 즐겨찾기)과 카드의 ⭐ 별 버튼은 제거했다.
    · 2026-12-30 점선 예정 카드: 오늘(live_icn)에 없는 등록 편명이 내일(live_preview[내일YYYYMMDD])에 있으면
      도착/출발 열 끝에 점선 카드(날짜 칩 · 예정 시간 · 편명 · AC · 기종 · ×)로 표시, 내일에도 없을 때만 '미운항'.
