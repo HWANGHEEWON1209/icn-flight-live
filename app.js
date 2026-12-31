@@ -11692,7 +11692,7 @@ function applyNightDim(on) {
   }
   try {
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute("content", flag ? "#010308" : "#071A38");
+    if (meta) meta.setAttribute("content", flag ? "#010308" : (function () { try { return skinThemeColor(); } catch (e) { return "#071A38"; } })());
   } catch (e) {}
   return flag;
 }
@@ -11715,3 +11715,66 @@ function writeNightDim(on) {
   }
 })();
 /* ==== NIGHT-DIM-BLOCK-END ==== */
+
+/* ==== THEME-SKIN-BLOCK-START ====
+   🎨 테마 스킨 4종 — 헤더 🎨 버튼(#skinBtn) 한 번 누를 때마다 순환.
+   · localStorage["ke_app_skin"] = default | ke_sky | tower_neon | oled_black
+   · 실제 색 변화는 index.html CSS(html[data-skin="..."] ...)에서 처리.
+   · default 는 data-skin 속성을 지우므로 기존 색(아무것도 안 건드린 화면) 100% 그대로. */
+const SKIN_KEY = "ke_app_skin";
+const SKIN_LIST = [
+  { id: "default",    label: "🎨 기본",   name: "기본",           toast: "기본 스킨 적용",          theme: "#071A38" },
+  { id: "ke_sky",     label: "🎨 스카이", name: "KE 스카이블루",  toast: "KE 스카이블루 스킨 적용", theme: "#0A2E5C" },
+  { id: "tower_neon", label: "🎨 관제탑", name: "관제탑 네온",    toast: "관제탑 네온 스킨 적용",   theme: "#041413" },
+  { id: "oled_black", label: "🎨 올블랙", name: "올블랙",         toast: "올블랙 스킨 적용",        theme: "#000000" }
+];
+function skinById(id) {
+  for (let i = 0; i < SKIN_LIST.length; i++) {
+    if (SKIN_LIST[i].id === id) return SKIN_LIST[i];
+  }
+  return SKIN_LIST[0];
+}
+function currentSkin() {
+  try { return skinById(localStorage.getItem(SKIN_KEY) || "default"); } catch (e) { return SKIN_LIST[0]; }
+}
+function skinThemeColor() {
+  return currentSkin().theme || "#071A38";
+}
+function applySkin(id) {
+  const sk = skinById(id);
+  try {
+    if (sk.id === "default") document.documentElement.removeAttribute("data-skin");
+    else document.documentElement.setAttribute("data-skin", sk.id);
+  } catch (e) {}
+  const btn = document.getElementById("skinBtn");
+  if (btn) {
+    btn.textContent = sk.label;
+    btn.setAttribute("aria-label", "테마 스킨 바꾸기 (현재: " + sk.name + ")");
+    btn.setAttribute("title", "테마 스킨 바꾸기 · 현재 " + sk.name);
+  }
+  try {
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", document.body.classList.contains("night-dim") ? "#010308" : sk.theme);
+  } catch (e) {}
+  return sk;
+}
+function writeSkin(id) {
+  try { localStorage.setItem(SKIN_KEY, id); } catch (e) {}
+}
+(function initSkin() {
+  applySkin(currentSkin().id);
+  const btn = document.getElementById("skinBtn");
+  if (btn) {
+    btn.addEventListener("click", function () {
+      const cur = currentSkin();
+      let idx = 0;
+      for (let i = 0; i < SKIN_LIST.length; i++) { if (SKIN_LIST[i].id === cur.id) idx = i; }
+      const next = SKIN_LIST[(idx + 1) % SKIN_LIST.length];
+      applySkin(next.id);
+      writeSkin(next.id);
+      if (typeof showToast === "function") showToast(next.toast);
+    });
+  }
+})();
+/* ==== THEME-SKIN-BLOCK-END ==== */
+

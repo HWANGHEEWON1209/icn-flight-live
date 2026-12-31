@@ -6090,10 +6090,173 @@
   body.night-dim .sched-chg-badge.chg-ac { background: rgba(251, 191, 36, 0.16); border-color: rgba(252, 211, 77, 0.5); color: #FDE68A; }
   body.night-dim .sched-chg-badge.chg-type { background: rgba(167, 139, 250, 0.16); border-color: rgba(196, 181, 253, 0.5); color: #DDD6FE; }
   body.night-dim .sched-line { opacity: 0.82; }
+
+  /* ==== 🎨 2026-12-31: 테마 스킨 4종 (html[data-skin="..."]) ====
+     · default = data-skin 속성 없음 → 아래 규칙이 하나도 적용되지 않아 기존 색 100% 그대로.
+     · ke_sky(KE 스카이블루) · tower_neon(관제탑 네온) · oled_black(올블랙)만 표면/변수 색을 바꾼다.
+     · 현장 핵심 배지(도착 초록 · 착륙 노랑 · 지연 빨강 · HL 노란 배지 · 체크 파란 배지)는
+       --ok/--arr/--dep/--oz-*/--ke-* 와 배지 고정색을 건드리지 않으므로 어떤 스킨에서도 그대로다. */
+  html[data-skin] { --skin-card-line: transparent; }
+  .hero-chg-btn.skin-btn { border-color: rgba(56, 189, 248, 0.58); background: rgba(56, 189, 248, 0.16); color: #E0F7FF; }
+  .hero-chg-btn.skin-btn:active { background: rgba(56, 189, 248, 0.30); }
+  html[data-skin] .item:not(.card-dep-urgent) { box-shadow: inset 0 0 0 1px var(--skin-card-line); }
+
+  /* ① KE 스카이블루 — 청량한 하늘색 + 딥네이비 */
+  html[data-skin="ke_sky"] {
+    --ground: #061428;
+    --header-top: #0A2E5C;
+    --header-bot: #0E4E8C;
+    --card: #0D2442;
+    --card-press: #123055;
+    --fill: #102B4E;
+    --fill-strong: #173A66;
+    --border: rgba(125, 211, 252, 0.24);
+    --text: #F2F8FF;
+    --quiet: #B6CCE6;
+    --faint: #7F9CBF;
+    --accent: #38BDF8;
+    --accent-soft: rgba(56, 189, 248, 0.20);
+    --accent-text: #BAE6FD;
+    --btn-bg: #0F4C81;
+    --btn-bg-hover: #14609F;
+    --btn-text: #F8FBFF;
+    --skin-card-line: rgba(125, 211, 252, 0.20);
+  }
+  html[data-skin="ke_sky"] .hero {
+    background:
+      linear-gradient(160deg, var(--header-top), var(--header-bot)) padding-box,
+      linear-gradient(115deg, #E0F2FE 0%, #7DD3FC 22%, #2563EB 50%, #BAE6FD 76%, #38BDF8 100%) border-box;
+    box-shadow: 0 0 16px rgba(56, 189, 248, 0.26), 0 0 3px rgba(186, 230, 253, 0.42);
+  }
+  html[data-skin="ke_sky"] .hero-ny {
+    background: linear-gradient(90deg, rgba(12, 74, 138, 0.55) 0%, rgba(29, 78, 216, 0.42) 50%, rgba(12, 74, 138, 0.55) 100%);
+    border-color: rgba(125, 211, 252, 0.55);
+  }
+  html[data-skin="ke_sky"] .hero-ny-year { color: #BAE6FD; }
+  html[data-skin="ke_sky"] .hero-ny-msg { color: #E0F2FE; }
+  html[data-skin="ke_sky"] .hero-spark { color: #7DD3FC; text-shadow: 0 0 5px rgba(56, 189, 248, 0.9); }
+  html[data-skin="ke_sky"] .hero-chg-btn.skin-btn { border-color: rgba(186, 230, 253, 0.65); background: rgba(56, 189, 248, 0.24); color: #F0F9FF; }
+  html[data-skin="ke_sky"] .tab-btn.active { border-color: rgba(125, 211, 252, 0.65); box-shadow: inset 0 0 0 1px rgba(125, 211, 252, 0.24); }
+  html[data-skin="ke_sky"] .live-box { background: #0A2038; border-color: rgba(56, 189, 248, 0.30); }
+  html[data-skin="ke_sky"] .sched-card { background: #0E2543; }
+  html[data-skin="ke_sky"] .sched-card.is-tight { background: linear-gradient(180deg, rgba(255, 77, 0, 0.18) 0%, #0E2543 72%); }
+  html[data-skin="ke_sky"] .sched-card-upcoming { background: rgba(14, 37, 67, 0.55); }
+
+  /* ② 관제탑 네온 — 어두운 관제탑·레이더 감성, 시안·에메랄드 절제된 글로우 */
+  html[data-skin="tower_neon"] {
+    --ground: #030B0B;
+    --header-top: #041413;
+    --header-bot: #082B26;
+    --card: #08171A;
+    --card-press: #0C2325;
+    --fill: #0A1E20;
+    --fill-strong: #102C2D;
+    --border: rgba(45, 212, 191, 0.24);
+    --text: #E6FFF8;
+    --quiet: #9BC7BD;
+    --faint: #5F8C82;
+    --accent: #22D3EE;
+    --accent-soft: rgba(34, 211, 238, 0.16);
+    --accent-text: #67E8F9;
+    --btn-bg: #073B36;
+    --btn-bg-hover: #0B524B;
+    --btn-text: #E6FFF8;
+    --skin-card-line: rgba(45, 212, 191, 0.20);
+  }
+  html[data-skin="tower_neon"] .hero {
+    background:
+      radial-gradient(120% 90% at 50% 0%, rgba(34, 211, 238, 0.14) 0%, rgba(34, 211, 238, 0) 55%) padding-box,
+      linear-gradient(160deg, var(--header-top), var(--header-bot)) padding-box,
+      linear-gradient(115deg, #34D399 0%, #22D3EE 30%, #0E7490 55%, #6EE7B7 80%, #22D3EE 100%) border-box;
+    box-shadow: 0 0 14px rgba(16, 185, 129, 0.22), 0 0 2px rgba(34, 211, 238, 0.38);
+  }
+  html[data-skin="tower_neon"] .hero-ny {
+    background: linear-gradient(90deg, rgba(6, 78, 59, 0.55) 0%, rgba(8, 51, 68, 0.50) 50%, rgba(6, 78, 59, 0.55) 100%);
+    border-color: rgba(45, 212, 191, 0.50);
+  }
+  html[data-skin="tower_neon"] .hero-ny-year { color: #6EE7B7; }
+  html[data-skin="tower_neon"] .hero-ny-msg { color: #D1FAE5; }
+  html[data-skin="tower_neon"] .hero-spark { color: #34D399; text-shadow: 0 0 5px rgba(16, 185, 129, 0.9); }
+  html[data-skin="tower_neon"] .hero-chg-btn.skin-btn { border-color: rgba(52, 211, 153, 0.60); background: rgba(16, 185, 129, 0.20); color: #D1FAE5; }
+  html[data-skin="tower_neon"] .tab-btn.active { border-color: rgba(45, 212, 191, 0.60); box-shadow: inset 0 0 0 1px rgba(45, 212, 191, 0.24), 0 0 10px rgba(34, 211, 238, 0.14); }
+  html[data-skin="tower_neon"] .live-box { background: #051517; border-color: rgba(45, 212, 191, 0.28); }
+  html[data-skin="tower_neon"] .sched-card { background: #07181A; }
+  html[data-skin="tower_neon"] .sched-card.is-tight { background: linear-gradient(180deg, rgba(255, 77, 0, 0.18) 0%, #07181A 72%); }
+  html[data-skin="tower_neon"] .sched-card-upcoming { background: rgba(7, 24, 26, 0.55); }
+
+  /* ③ 올블랙 OLED — 순수 블랙(#000000) 배경 + 미니멀 다크 그레이 카드 */
+  html[data-skin="oled_black"] {
+    --ground: #000000;
+    --header-top: #000000;
+    --header-bot: #121214;
+    --card: #111113;
+    --card-press: #18181B;
+    --fill: #17171A;
+    --fill-strong: #202024;
+    --border: rgba(255, 255, 255, 0.10);
+    --text: #F4F4F5;
+    --quiet: #A1A1AA;
+    --faint: #6B6B73;
+    --accent: #A1A1AA;
+    --accent-soft: rgba(255, 255, 255, 0.09);
+    --accent-text: #D4D4D8;
+    --btn-bg: #1F1F23;
+    --btn-bg-hover: #2A2A2F;
+    --btn-text: #FAFAFA;
+    --skin-card-line: rgba(255, 255, 255, 0.07);
+  }
+  html[data-skin="oled_black"], html[data-skin="oled_black"] body { background: #000000; }
+  html[data-skin="oled_black"] .hero {
+    background:
+      linear-gradient(160deg, var(--header-top), var(--header-bot)) padding-box,
+      linear-gradient(115deg, #3F3F46 0%, #52525B 25%, #27272A 50%, #52525B 75%, #3F3F46 100%) border-box;
+    box-shadow: none;
+  }
+  html[data-skin="oled_black"] .hero-ny { background: rgba(255, 255, 255, 0.05); border-color: rgba(255, 255, 255, 0.18); }
+  html[data-skin="oled_black"] .hero-ny-year { color: #E4E4E7; }
+  html[data-skin="oled_black"] .hero-ny-msg { color: #D4D4D8; }
+  html[data-skin="oled_black"] .hero-spark { color: #A1A1AA; text-shadow: none; }
+  html[data-skin="oled_black"] .hero-chg-btn.skin-btn { border-color: rgba(255, 255, 255, 0.30); background: rgba(255, 255, 255, 0.08); color: #F4F4F5; }
+  html[data-skin="oled_black"] .tab-btn.active { border-color: rgba(255, 255, 255, 0.30); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.10); }
+  html[data-skin="oled_black"] .live-box { background: #0A0A0B; border-color: rgba(255, 255, 255, 0.12); }
+  html[data-skin="oled_black"] .sched-card { background: #101012; }
+  html[data-skin="oled_black"] .sched-card.is-tight { background: linear-gradient(180deg, rgba(255, 77, 0, 0.18) 0%, #101012 72%); }
+  html[data-skin="oled_black"] .sched-card-upcoming { background: rgba(16, 16, 18, 0.55); }
+
+  /* ④ 스킨 + 🌙 야간 초다크 동시에 켠 경우 — 야간 토글이 이기고 스킨 포인트만 어둡게 남는다 */
+  html[data-skin] body.night-dim .hero { box-shadow: none; }
+  html[data-skin="ke_sky"] body.night-dim .hero {
+    background:
+      linear-gradient(160deg, #03101F, #071E36) padding-box,
+      linear-gradient(115deg, #33546E 0%, #3D6C94 22%, #234E7A 50%, #3A6488 76%, #2E5570 100%) border-box;
+  }
+  html[data-skin="ke_sky"] body.night-dim .hero-ny { background: linear-gradient(90deg, rgba(16, 42, 74, 0.5) 0%, rgba(20, 46, 92, 0.45) 50%, rgba(16, 42, 74, 0.5) 100%); border-color: rgba(125, 211, 252, 0.28); }
+  html[data-skin="ke_sky"] body.night-dim .hero-ny-year { color: #8FC7E8; }
+  html[data-skin="ke_sky"] body.night-dim .hero-ny-msg { color: #B6D4EA; }
+  html[data-skin="ke_sky"] body.night-dim .hero-spark { color: #4E88AE; text-shadow: none; }
+  html[data-skin="tower_neon"] body.night-dim .hero {
+    background:
+      linear-gradient(160deg, #020908, #051B18) padding-box,
+      linear-gradient(115deg, #1F6E5E 0%, #1F7E86 30%, #0E4A56 55%, #2A7F6C 80%, #1F7E86 100%) border-box;
+  }
+  html[data-skin="tower_neon"] body.night-dim .hero-ny { background: linear-gradient(90deg, rgba(6, 44, 36, 0.5) 0%, rgba(6, 32, 42, 0.45) 50%, rgba(6, 44, 36, 0.5) 100%); border-color: rgba(45, 212, 191, 0.28); }
+  html[data-skin="tower_neon"] body.night-dim .hero-ny-year { color: #57B49A; }
+  html[data-skin="tower_neon"] body.night-dim .hero-ny-msg { color: #9ACFC2; }
+  html[data-skin="tower_neon"] body.night-dim .hero-spark { color: #2E8B72; text-shadow: none; }
+  html[data-skin="oled_black"] body.night-dim .hero {
+    background:
+      linear-gradient(160deg, #000000, #0B0B0D) padding-box,
+      linear-gradient(115deg, #2A2A2E 0%, #34343A 25%, #1C1C1F 50%, #34343A 75%, #2A2A2E 100%) border-box;
+  }
+  html[data-skin="oled_black"] body.night-dim .hero-ny { background: rgba(255, 255, 255, 0.035); border-color: rgba(255, 255, 255, 0.12); }
+  html[data-skin="oled_black"] body.night-dim .hero-ny-year { color: #BDBDC4; }
+  html[data-skin="oled_black"] body.night-dim .hero-ny-msg { color: #A8A8B0; }
+  html[data-skin="oled_black"] body.night-dim .hero-spark { color: #6E6E76; text-shadow: none; }
+  html[data-skin] body.night-dim .hero-chg-btn.skin-btn { background: rgba(148, 163, 184, 0.10); color: #B8C4D6; }
 </style>
 </head>
 <body>
-<script>try{if(localStorage.getItem("ke_night_dim")==="1"){document.documentElement.classList.add("night-dim");document.body.classList.add("night-dim");}}catch(e){}</script>
+<script>try{if(localStorage.getItem("ke_night_dim")==="1"){document.documentElement.classList.add("night-dim");document.body.classList.add("night-dim");}var __keSkin=localStorage.getItem("ke_app_skin")||"default";if(__keSkin&&__keSkin!=="default"){document.documentElement.setAttribute("data-skin",__keSkin);}}catch(e){}</script>
 <svg aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden"><symbol id="glyph-plane" viewBox="0 0 24 24"><path style="fill:currentColor;stroke:none" transform="rotate(90 12 12)" d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></symbol><symbol id="glyph-pencil" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17v3z"/><path d="M14.5 7.5l2 2"/></symbol><symbol id="glyph-arrow-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13"/><path d="M12 5l7 7-7 7"/></symbol><symbol id="glyph-chevron-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></symbol><symbol id="glyph-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12"/><path d="M18 6L6 18"/></symbol><symbol id="glyph-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4.2-4.2"/></symbol><symbol id="glyph-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></symbol><symbol id="glyph-bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 16v-5a6 6 0 1 0-12 0v5l-2 2h16l-2-2z"/><path d="M10 20a2 2 0 0 0 4 0"/></symbol><symbol id="glyph-bell-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 11v5l-2 2h14"/><path d="M18 16v-5a6 6 0 0 0-8.8-5.4"/><path d="M9.4 6.6A6 6 0 0 1 18 11"/><path d="M10 20a2 2 0 0 0 4 0"/><path d="M4 4l16 16"/></symbol><symbol id="glyph-galley" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18"/><path d="M9 4v16"/></symbol><symbol id="glyph-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol><symbol id="glyph-star" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.7 6.8 19.1l1-5.8L3.5 9.2l5.9-.9L12 3z"/></symbol><symbol id="glyph-cal-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4"/><path d="M16 3v4"/><path d="M3 10h18"/><path d="M12 13.5v5"/><path d="M9.5 16h5"/></symbol><symbol id="glyph-cal-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4"/><path d="M16 3v4"/><path d="M3 10h18"/><path d="M9.2 15.4l2.1 2.1 4.2-4.4"/></symbol></svg>
 <div class="wrap">
   <header class="hero">
@@ -6121,6 +6284,7 @@
       <button class="hero-chg-btn" id="chgOpenBtn" type="button" aria-haspopup="dialog" aria-controls="chgModal" aria-label="오늘 바뀐 내역 보기">🔔 변경 <span id="chgCount" class="hero-chg-cnt">0</span></button>
       <button class="hero-chg-btn hero-issue-btn" id="issueOpenBtn" type="button" aria-haspopup="dialog" aria-controls="issueModal" aria-label="오늘 지연·결항·회항 편 모아보기">⚠️ 이상 <span id="issueCount" class="hero-chg-cnt hero-issue-cnt">0</span></button>
       <button class="hero-chg-btn night-btn" id="nightDimBtn" type="button" aria-pressed="false" aria-label="야간 근무 초다크 모드 켜기">🌙 야간</button>
+      <button class="hero-chg-btn skin-btn" id="skinBtn" type="button" aria-label="테마 스킨 바꾸기 (현재: 기본)" title="테마 스킨 바꾸기">🎨 기본</button>
     </div>
     <p style="margin:5px 0 0;font-size:clamp(10.5px,3.25vw,12px);line-height:1.55;color:#CBD5E1;font-weight:600">모든 운항정보(도착·출발·기체·연결편)<br>5분마다 자동 갱신됩니다</p>
   </header>
@@ -7040,7 +7204,7 @@
   }
   function startApp() {
     var s = document.createElement("script");
-    s.src = "app.js?v=20261231o";
+    s.src = "app.js?v=20261231p";
     s.async = false;
     document.body.appendChild(s);
   }
