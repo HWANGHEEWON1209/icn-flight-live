@@ -11731,14 +11731,17 @@ function writeNightDim(on) {
 /* ==== NIGHT-DIM-BLOCK-END ==== */
 
 /* ==== THEME-SKIN-BLOCK-START ====
-   🎨 테마 스킨 5종 — 헤더 🎨 버튼(#skinBtn) 한 번 누를 때마다 아시아나 5종 순환.
-   · localStorage["ke_app_skin"] = oz_saekdong(기본) | oz_dawn | oz_sunset | oz_aurora | oz_stratosphere
-   · 실제 색 변화는 index.html CSS(html[data-skin="..."] ...)에서 처리.
-   · 2026-12-31 희원님 지시: 버튼은 아시아나 5종만 순환(예전 default·ke_sky·tower_neon·oled_black 는 제외).
-     저장값이 옛 스킨이거나 비어 있으면 기본 oz_saekdong 으로 자동 매핑한다.
-     (옛 4종 CSS 블록은 복구 요청에 대비해 index.html 에 그대로 남겨 두었고, 버튼·저장값으로는 도달하지 않는다.) */
+   🎨 테마 스킨 — 2027-01-01 희원님 지시 "색동만남기고 다숨겨" → 색동(oz_saekdong) 단독 고정.
+   · 헤더의 🎨 스킨 전환 버튼(#skinBtn)은 완전히 숨긴다(index.html CSS display:none !important + hidden/aria-hidden).
+     헤더 .hero-pills 에는 🔔 변경 · ⚠️ 이상 · 🌙 야간 3개 버튼만 보인다.
+   · localStorage["ke_app_skin"] 에 oz_dawn/oz_sunset/oz_aurora/oz_stratosphere 또는 구버전 스킨(ke_sky 등)이
+     저장돼 있어도 무조건 무시하고 oz_saekdong 으로 강제 적용한다.
+     (document.documentElement.dataset.skin = "oz_saekdong")
+   · 실제 색 변화는 index.html CSS(html[data-skin="oz_saekdong"] ...)에서 처리.
+     (다른 스킨 CSS 블록은 복구 요청에 대비해 index.html 에 그대로 남겨 두었고, 저장값·버튼으로는 도달하지 않는다.) */
 const SKIN_KEY = "ke_app_skin";
 const SKIN_DEFAULT = "oz_saekdong";
+const SKIN_LOCKED = "oz_saekdong";
 const SKIN_LIST = [
   { id: "oz_saekdong",     label: "🎨 색동",   name: "아시아나 색동", toast: "아시아나 색동 스킨 적용",   theme: "#141118" },
   { id: "oz_dawn",         label: "🌅 새벽",   name: "새벽 골든아워", toast: "새벽 골든아워 스킨 적용",   theme: "#16100C" },
@@ -11747,24 +11750,29 @@ const SKIN_LIST = [
   { id: "oz_stratosphere", label: "🌠 성층권", name: "성층권",        toast: "성층권 스킨 적용",          theme: "#060A16" }
 ];
 function skinById(id) {
-  for (let i = 0; i < SKIN_LIST.length; i++) {
-    if (SKIN_LIST[i].id === id) return SKIN_LIST[i];
-  }
+  /* 색동 단독 고정: 어떤 id 가 들어와도 항상 색동(SKIN_LIST[0])만 돌려준다 */
   return SKIN_LIST[0];
 }
 function currentSkin() {
-  try { return skinById(localStorage.getItem(SKIN_KEY) || SKIN_DEFAULT); } catch (e) { return SKIN_LIST[0]; }
+  /* 저장값을 읽지 않는다 — localStorage 값이 무엇이든 항상 색동 */
+  return SKIN_LIST[0];
 }
 function skinThemeColor() {
-  return currentSkin().theme || SKIN_LIST[0].theme;
+  return SKIN_LIST[0].theme || SKIN_DEFAULT;
 }
 function applySkin(id) {
-  const sk = skinById(id);
-  try { document.documentElement.setAttribute("data-skin", sk.id); } catch (e) {}
+  const sk = SKIN_LIST[0]; /* 색동 고정 */
+  try {
+    document.documentElement.setAttribute("data-skin", SKIN_LOCKED);
+    document.documentElement.dataset.skin = SKIN_LOCKED;
+  } catch (e) {}
   const btn = document.getElementById("skinBtn");
   if (btn) {
     btn.textContent = sk.label;
     btn.setAttribute("aria-label", "테마 스킨 바꾸기 (현재: " + sk.name + ")");
+    btn.hidden = true;
+    btn.setAttribute("hidden", "");
+    btn.setAttribute("aria-hidden", "true");
   }
   try {
     const meta = document.querySelector('meta[name="theme-color"]');
@@ -11773,25 +11781,23 @@ function applySkin(id) {
   return sk;
 }
 function writeSkin(id) {
-  try { localStorage.setItem(SKIN_KEY, skinById(id).id); } catch (e) {}
+  /* 색동 단독 고정: 무엇을 넘겨도 저장값은 항상 oz_saekdong */
+  try { localStorage.setItem(SKIN_KEY, SKIN_LOCKED); } catch (e) {}
 }
 (function initSkin() {
-  const first = currentSkin();
-  applySkin(first.id);
-  /* 저장값이 옛 스킨(ke_sky 등)·미지정이면 기본 oz_saekdong 으로 정리해 둔다 */
+  applySkin(SKIN_LOCKED);
+  /* 저장값이 옛 스킨(ke_sky 등)·다른 스킨(oz_aurora 등)·미지정이어도 oz_saekdong 으로 정리해 둔다 */
   try {
-    if (localStorage.getItem(SKIN_KEY) !== first.id) localStorage.setItem(SKIN_KEY, first.id);
+    if (localStorage.getItem(SKIN_KEY) !== SKIN_LOCKED) localStorage.setItem(SKIN_KEY, SKIN_LOCKED);
   } catch (e) {}
   const btn = document.getElementById("skinBtn");
   if (btn) {
+    btn.hidden = true;
+    btn.setAttribute("aria-hidden", "true");
     btn.addEventListener("click", function () {
-      const cur = currentSkin();
-      let idx = 0;
-      for (let i = 0; i < SKIN_LIST.length; i++) { if (SKIN_LIST[i].id === cur.id) idx = i; }
-      const next = SKIN_LIST[(idx + 1) % SKIN_LIST.length];
-      applySkin(next.id);
-      writeSkin(next.id);
-      if (typeof showToast === "function") showToast(next.toast);
+      /* 버튼은 숨겨져 있다. 눌리더라도 스킨은 색동 그대로 고정 */
+      applySkin(SKIN_LOCKED);
+      writeSkin(SKIN_LOCKED);
     });
   }
 })();
