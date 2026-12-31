@@ -175,6 +175,23 @@
     .hero-ny-year, .hero-ny-msg { font-size: 11px; }
   }
 
+  /* 2027-01-01 — 히어로 전용 비행기 배너 1줄(.hero-ny 바로 아래 · 시계 바로 위). 글씨·오버레이 없음, 날개·엔진·꼬리날개 그대로 */
+  .oz-jet-banner {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 960 / 229;
+    object-fit: cover;
+    object-position: center;
+    border-radius: 12px;
+    overflow: hidden;
+    margin: 2px 0 4px;
+    background: #1D4ED8;
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.16);
+    transition: filter 180ms ease-out;
+  }
+  body.night-dim .oz-jet-banner { filter: brightness(0.45) contrast(1.05); }
+
   /* Bottom tabs: 2-row 4-column grid — 8 tabs all visible at once on a 360px phone, no sideways scroll */
   .tabs {
     display: grid;
@@ -6315,10 +6332,9 @@
   }
   html[data-skin="oz_saekdong"], html[data-skin="oz_saekdong"] body { background: #141118; }
   html[data-skin="oz_saekdong"] .hero {
+    /* 2027-01-01: 히어로 배경 이미지(oz_white_jet.jpg) 제거 — 순백(#FFFFFF~#F8FAFC) 미세 그라데이션만 */
     background:
-      linear-gradient(90deg, rgba(255, 255, 255, 0.84) 0%, rgba(255, 255, 255, 0.82) 24%, rgba(255, 255, 255, 0.62) 42%, rgba(255, 255, 255, 0.32) 57%, rgba(255, 255, 255, 0.10) 70%, rgba(255, 255, 255, 0.03) 82%, rgba(255, 255, 255, 0.02) 100%) padding-box,
-      url("assets/oz_white_jet.jpg") right center / cover no-repeat padding-box,
-      linear-gradient(180deg, #FFFFFF 0%, #ECF3FD 100%) padding-box,
+      linear-gradient(180deg, #FFFFFF 0%, #F8FAFC 100%) padding-box,
       linear-gradient(135deg, #D50032 0%, #F5B700 48%, #D50032 100%) border-box;
     box-shadow: 0 4px 14px rgba(15, 23, 42, 0.14), 0 0 2px rgba(213, 0, 50, 0.30);
   }
@@ -6340,10 +6356,9 @@
   html[data-skin="oz_saekdong"] .sched-card.is-tight { background: linear-gradient(180deg, rgba(255, 77, 0, 0.18) 0%, #241D2D 72%); }
   html[data-skin="oz_saekdong"] .sched-card-upcoming { background: rgba(36, 29, 45, 0.62); }
   html[data-skin="oz_saekdong"] body.night-dim .hero {
+    /* 🌙 야간: 어두운 플럼 톤 + 흰 글씨(배경 이미지 없음). 비행기 배너만 brightness(0.45)로 낮춤 */
     background:
-      linear-gradient(90deg, rgba(14, 11, 19, 0.95) 0%, rgba(14, 11, 19, 0.915) 45%, rgba(14, 11, 19, 0.86) 100%) padding-box,
-      url("assets/oz_white_jet.jpg") right center / cover no-repeat padding-box,
-      linear-gradient(180deg, #0E0B13 0%, #0A080E 100%) padding-box,
+      linear-gradient(180deg, #1A1422 0%, #0E0B13 100%) padding-box,
       linear-gradient(135deg, rgba(150, 18, 50, 0.44) 0%, rgba(150, 18, 50, 0.18) 45%, rgba(150, 18, 50, 0.34) 100%) border-box;
     box-shadow: none;
   }
@@ -6795,6 +6810,7 @@
       <span class="hero-ny-dday" id="nyDday" hidden></span>
       <span class="hero-ny-msg" id="heroNyMsg">새해 복 많이 받으세요 · 오늘도 안전운항하세요!</span>
     </div>
+    <img class="oz-jet-banner" src="assets/oz_top_banner_strip.jpg" alt="" aria-hidden="true" width="960" height="229" decoding="async">
     <div id="liveClockBox"></div>
     <section class="yjwx-card" id="yjWxCard" aria-label="영종구 날씨" hidden>
       <div class="yjwx-top">
@@ -7732,7 +7748,7 @@
   }
   function startApp() {
     var s = document.createElement("script");
-    s.src = "app.js?v=20270101a";
+    s.src = "app.js?v=20270101b";
     s.async = false;
     document.body.appendChild(s);
   }
