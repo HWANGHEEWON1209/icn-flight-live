@@ -11718,16 +11718,22 @@ function writeNightDim(on) {
 /* ==== NIGHT-DIM-BLOCK-END ==== */
 
 /* ==== THEME-SKIN-BLOCK-START ====
-   🎨 테마 스킨 4종 — 헤더 🎨 버튼(#skinBtn) 한 번 누를 때마다 순환.
-   · localStorage["ke_app_skin"] = default | ke_sky | tower_neon | oled_black
+   🎨 테마 스킨 — 원래 헤더 🎨 버튼(#skinBtn) 한 번 누를 때마다 4종 순환.
+   · localStorage["ke_app_skin"] = default | ke_sky | tower_neon | oled_black | oz_saekdong
    · 실제 색 변화는 index.html CSS(html[data-skin="..."] ...)에서 처리.
-   · default 는 data-skin 속성을 지우므로 기존 색(아무것도 안 건드린 화면) 100% 그대로. */
+   · default 는 data-skin 속성을 지우므로 기존 색(아무것도 안 건드린 화면) 100% 그대로.
+   · 2026-12-31 희원님 지시: 아시아나 색동(oz_saekdong)으로 전원 고정, 다른 스킨은 숨김.
+     → SKIN_LOCK 이 켜져 있는 동안 localStorage["ke_app_skin"] 에 ke_sky·tower_neon·oled_black
+       등이 저장돼 있어도 무조건 무시하고 oz_saekdong 을 강제 적용한다. 전환 버튼(#skinBtn)도 숨김.
+     → 나중에 복구 요청이 오면 SKIN_LOCK = null 한 줄만 바꾸면 기존 4종 순환·저장 로직이 그대로 살아난다. */
 const SKIN_KEY = "ke_app_skin";
+const SKIN_LOCK = "oz_saekdong";
 const SKIN_LIST = [
   { id: "default",    label: "🎨 기본",   name: "기본",           toast: "기본 스킨 적용",          theme: "#071A38" },
   { id: "ke_sky",     label: "🎨 스카이", name: "KE 스카이블루",  toast: "KE 스카이블루 스킨 적용", theme: "#0A2E5C" },
   { id: "tower_neon", label: "🎨 관제탑", name: "관제탑 네온",    toast: "관제탑 네온 스킨 적용",   theme: "#041413" },
-  { id: "oled_black", label: "🎨 올블랙", name: "올블랙",         toast: "올블랙 스킨 적용",        theme: "#000000" }
+  { id: "oled_black", label: "🎨 올블랙", name: "올블랙",         toast: "올블랙 스킨 적용",        theme: "#000000" },
+  { id: "oz_saekdong", label: "🎨 색동", name: "아시아나 색동", toast: "아시아나 색동 스킨 적용", theme: "#141118" }
 ];
 function skinById(id) {
   for (let i = 0; i < SKIN_LIST.length; i++) {
@@ -11736,13 +11742,14 @@ function skinById(id) {
   return SKIN_LIST[0];
 }
 function currentSkin() {
+  if (SKIN_LOCK) return skinById(SKIN_LOCK);
   try { return skinById(localStorage.getItem(SKIN_KEY) || "default"); } catch (e) { return SKIN_LIST[0]; }
 }
 function skinThemeColor() {
   return currentSkin().theme || "#071A38";
 }
 function applySkin(id) {
-  const sk = skinById(id);
+  const sk = skinById(SKIN_LOCK || id);
   try {
     if (sk.id === "default") document.documentElement.removeAttribute("data-skin");
     else document.documentElement.setAttribute("data-skin", sk.id);
@@ -11751,6 +11758,11 @@ function applySkin(id) {
   if (btn) {
     btn.textContent = sk.label;
     btn.setAttribute("aria-label", "테마 스킨 바꾸기 (현재: " + sk.name + ")");
+    if (SKIN_LOCK) {
+      btn.style.display = "none";
+      btn.setAttribute("aria-hidden", "true");
+      btn.tabIndex = -1;
+    }
   }
   try {
     const meta = document.querySelector('meta[name="theme-color"]');
@@ -11759,22 +11771,23 @@ function applySkin(id) {
   return sk;
 }
 function writeSkin(id) {
+  if (SKIN_LOCK) return;
   try { localStorage.setItem(SKIN_KEY, id); } catch (e) {}
 }
 (function initSkin() {
   applySkin(currentSkin().id);
   const btn = document.getElementById("skinBtn");
-  if (btn) {
-    btn.addEventListener("click", function () {
-      const cur = currentSkin();
-      let idx = 0;
-      for (let i = 0; i < SKIN_LIST.length; i++) { if (SKIN_LIST[i].id === cur.id) idx = i; }
-      const next = SKIN_LIST[(idx + 1) % SKIN_LIST.length];
-      applySkin(next.id);
-      writeSkin(next.id);
-      if (typeof showToast === "function") showToast(next.toast);
-    });
-  }
+  if (!btn) return;
+  if (SKIN_LOCK) { btn.style.display = "none"; btn.setAttribute("aria-hidden", "true"); btn.tabIndex = -1; return; }
+  btn.addEventListener("click", function () {
+    const cur = currentSkin();
+    let idx = 0;
+    for (let i = 0; i < SKIN_LIST.length; i++) { if (SKIN_LIST[i].id === cur.id) idx = i; }
+    const next = SKIN_LIST[(idx + 1) % SKIN_LIST.length];
+    applySkin(next.id);
+    writeSkin(next.id);
+    if (typeof showToast === "function") showToast(next.toast);
+  });
 })();
 /* ==== THEME-SKIN-BLOCK-END ==== */
 
