@@ -1412,7 +1412,7 @@ function renderLiveBlock(items) {
       </div>`;
     } else if (isArr) {
       prevHtml = `<div class="live-prev">
-        <span class="live-prev-lbl none">운항예정없음</span>
+        <span class="live-prev-lbl none">연결편 예정없음</span>
         <span class="live-prev-none-txt">다음 연결편 없음</span>
       </div>`;
     }
