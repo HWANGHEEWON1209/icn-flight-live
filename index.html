@@ -5632,6 +5632,17 @@
   }
   .sched-help-copy:active { transform: scale(0.97); }
   .sched-help-copy.copied { background: #22C55E; border-color: #86EFAC; color: #052E16; }
+  .sched-help-caution {
+    margin: 10px 0 0;
+    padding: 8px 10px 9px;
+    border-radius: 10px;
+    background: rgba(248, 113, 113, 0.08);
+    border: 1px solid rgba(248, 113, 113, 0.38);
+  }
+  .sched-help-caution-title { font-size: 12px; font-weight: 900; color: #FCA5A5; margin-bottom: 4px; }
+  .sched-help-caution ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 5px; }
+  .sched-help-caution li { font-size: 12px; line-height: 1.45; color: var(--text); word-break: keep-all; overflow-wrap: anywhere; }
+  .sched-help-caution b { color: #FEF08A; font-weight: 900; }
   .sched-help-full { margin-top: 8px; font-size: 11.5px; }
   .sched-help-full summary { cursor: pointer; font-weight: 800; color: #93C5FD; padding: 4px 0; }
   .sched-help-pre {
@@ -6197,6 +6208,15 @@
         </ol>
         <div class="sched-help-tip" id="schedHelpTip">💡 <b>한 번만</b> 이렇게 학습시켜 놓으면, 다음번엔 <span class="sched-help-tip-q">"몇 조 스케쥴 올려줘"</span> 한 마디면 다 올라가요!</div>
         <button class="sched-help-copy" id="schedHelpCopyBtn" type="button" data-label="📋 안내 문구 복사">📋 안내 문구 복사</button>
+        <div class="sched-help-caution" id="schedHelpCaution">
+          <div class="sched-help-caution-title">⚠️ 주의사항</div>
+          <ul>
+            <li><b>사진은 또렷하게!</b> 흐리거나 글씨가 잘리면 편명·도크 번호가 틀리거나 빠질 수 있어요.</li>
+            <li><b>크롬 · 삼성 인터넷으로 열기!</b> 카톡 안에서 바로 열면 스케쥴이 저장되지 않을 수 있어요.</li>
+            <li><b>한 번은 눈으로 확인!</b> 올라온 뒤 편명과 도크 번호가 사진이랑 맞는지 꼭 가볍게 확인하세요.</li>
+            <li><b>새 채팅방이면 다시 등록!</b> 기억이 이어지는 같은 채팅방에서만 <span class="sched-help-tip-q">"몇 조 스케쥴 올려줘"</span>가 바로 통하고, 새 방이면 안내 문구를 한 번 다시 붙여 넣어 주세요.</li>
+          </ul>
+        </div>
         <details class="sched-help-full">
           <summary>복사될 안내 문구 보기</summary>
           <pre class="sched-help-pre" id="schedHelpCopyText"></pre>
