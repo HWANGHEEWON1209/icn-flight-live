@@ -6254,12 +6254,44 @@
   html[data-skin="oled_black"] body.night-dim .hero-spark { color: #6E6E76; text-shadow: none; }
   html[data-skin] body.night-dim .hero-chg-btn.skin-btn { background: rgba(148, 163, 184, 0.10); color: #B8C4D6; }
 
-  /* ==== ⑤ 2026-12-31: 아시아나 색동 스킨 (oz_saekdong) — 전원 고정 · 스킨 전환 버튼 숨김 ====
-     희원님 지시("다른 스킨 아무도 못 하게 숨겨놓고 저걸로 적용해")로 전 사용자 oz_saekdong 고정.
-     · 바탕 #141118(짙은 차콜플럼) · 카드 #1E1926 · 카드 테두리 버건디-레드 rgba(213,0,50,0.28)
-     · 헤더 카드 오른쪽에 여객기 이미지(assets/oz_hero_jet_bg.jpg) + 하단 색동 리본 라인
-     · 도착 초록 · 착륙 노랑 · 지연 빨강 · HL 노랑 · 체크 파랑 배지 색과 판정 로직은 절대 건드리지 않는다. */
-  .hero-chg-btn.skin-btn { display: none !important; }
+  /* ==== ⑤ 2026-12-31: 아시아나 스킨 5종 — 헤더 🎨 버튼으로 순환 (oz_saekdong 기본) ====
+     · oz_saekdong(아시아나 색동·기본) · oz_dawn(새벽 골든아워) · oz_sunset(인디고 선셋) · oz_aurora(아틱 오로라) · oz_stratosphere(성층권)
+     · 모든 스킨 공통: 헤더 카드 오른쪽에 여객기 이미지(assets/*.jpg, right center / cover) + 다크 그라데이션 오버레이로
+       시계·날씨·버튼·문구 가독성 100% 유지, 헤더 하단 가장자리에 색동 리본 라인(빨→노→파→초 3px).
+     · 핵심 배지(도착 초록 · 착륙 노랑 · 지연 빨강 · HL 노랑 · 체크 파랑) 색·판정 로직은 절대 건드리지 않는다.
+     · 🌙 야간 모드(body.night-dim)와 같이 켜도 더 어두워지며 깨지지 않는다. */
+  html[data-skin^="oz_"] .hero::before { opacity: 0.04; }
+  html[data-skin^="oz_"] .hero::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    transform: translateX(-50%);
+    width: 72%;
+    height: 3px;
+    z-index: 2;
+    border-radius: 999px;
+    pointer-events: none;
+    background: linear-gradient(90deg,
+      #D50032 0%, #D50032 23.2%, rgba(0,0,0,0) 23.2%, rgba(0,0,0,0) 24.6%,
+      #F5B700 24.6%, #F5B700 48.2%, rgba(0,0,0,0) 48.2%, rgba(0,0,0,0) 49.6%,
+      #1D4ED8 49.6%, #1D4ED8 73.2%, rgba(0,0,0,0) 73.2%, rgba(0,0,0,0) 74.6%,
+      #10B981 74.6%, #10B981 100%);
+  }
+  html[data-skin^="oz_"] body.night-dim .hero::before { opacity: 0.03; }
+  html[data-skin^="oz_"] body.night-dim .hero::after { filter: brightness(0.72) saturate(0.9); }
+  /* 스킨 + 🌙 야간 초다크: 페이지 바탕을 #010308 로 확실히 더 어둡게 (특이도 (0,2,2) — 스킨 바탕 규칙을 덮는다) */
+  html[data-skin^="oz_"].night-dim,
+  html[data-skin^="oz_"] body.night-dim { background: #010308; }
+  /* 스킨 + 🌙 야간에서도 새해 배너(.hero-ny.is-newyear)의 금빛·적색 강조가 덮이지 않게 (00:00 정각용) */
+  body.night-dim .hero-ny.is-newyear {
+    background: linear-gradient(90deg, rgba(150, 24, 28, 0.60) 0%, rgba(160, 70, 14, 0.50) 50%, rgba(150, 24, 28, 0.60) 100%);
+    border-color: #C9A94B;
+  }
+  body.night-dim .hero-ny.is-newyear .hero-ny-year { color: #F5E6B0; }
+  body.night-dim .hero-ny.is-newyear .hero-ny-msg { color: #E3C866; }
+
+  /* ① 아시아나 색동 (기본) */
   html[data-skin="oz_saekdong"] {
     --ground: #141118;
     --header-top: #1E1926;
@@ -6289,33 +6321,13 @@
       linear-gradient(135deg, rgba(213, 0, 50, 0.62) 0%, rgba(213, 0, 50, 0.24) 45%, rgba(213, 0, 50, 0.50) 100%) border-box;
     box-shadow: 0 0 14px rgba(213, 0, 50, 0.20), 0 0 2px rgba(213, 0, 50, 0.38);
   }
-  html[data-skin="oz_saekdong"] .hero::before { opacity: 0.04; }
-  html[data-skin="oz_saekdong"] .hero::after {
-    content: "";
-    position: absolute;
-    left: 50%;
-    bottom: 0;
-    transform: translateX(-50%);
-    width: 72%;
-    height: 3px;
-    z-index: 2;
-    border-radius: 999px;
-    pointer-events: none;
-    background: linear-gradient(90deg,
-      #D50032 0%, #D50032 23.2%, rgba(0,0,0,0) 23.2%, rgba(0,0,0,0) 24.6%,
-      #F5B700 24.6%, #F5B700 48.2%, rgba(0,0,0,0) 48.2%, rgba(0,0,0,0) 49.6%,
-      #1D4ED8 49.6%, #1D4ED8 73.2%, rgba(0,0,0,0) 73.2%, rgba(0,0,0,0) 74.6%,
-      #10B981 74.6%, #10B981 100%);
-  }
-  html[data-skin="oz_saekdong"] .hero-ny {
-    background: linear-gradient(90deg, rgba(120, 22, 48, 0.62) 0%, rgba(84, 24, 44, 0.52) 50%, rgba(120, 22, 48, 0.62) 100%);
-    border-color: rgba(245, 183, 0, 0.45);
-  }
+  html[data-skin="oz_saekdong"] .hero-ny { background: linear-gradient(90deg, rgba(120, 22, 48, 0.62) 0%, rgba(84, 24, 44, 0.52) 50%, rgba(120, 22, 48, 0.62) 100%); border-color: rgba(245, 183, 0, 0.45); }
   html[data-skin="oz_saekdong"] .hero-ny-year { color: #F5D47A; }
   html[data-skin="oz_saekdong"] .hero-ny-msg { color: #FFE3E8; }
   html[data-skin="oz_saekdong"] .hero-ny-dday { background: rgba(245, 183, 0, 0.14); border-color: rgba(245, 183, 0, 0.55); color: #FBE7A8; }
   html[data-skin="oz_saekdong"] .hero-ny-dday .ny-dd-pre { color: #F5D47A; }
   html[data-skin="oz_saekdong"] .hero-spark { color: #F5B700; text-shadow: 0 0 5px rgba(245, 183, 0, 0.8); }
+  html[data-skin="oz_saekdong"] .hero-chg-btn.skin-btn { border-color: rgba(213, 0, 50, 0.65); background: rgba(213, 0, 50, 0.24); color: #FFE3E8; }
   html[data-skin="oz_saekdong"] .tab-btn.active {
     background: linear-gradient(180deg, #B0123A 0%, #8F1032 100%);
     border-color: rgba(213, 0, 50, 0.75);
@@ -6326,25 +6338,303 @@
   html[data-skin="oz_saekdong"] .sched-card { background: #241D2D; }
   html[data-skin="oz_saekdong"] .sched-card.is-tight { background: linear-gradient(180deg, rgba(255, 77, 0, 0.18) 0%, #241D2D 72%); }
   html[data-skin="oz_saekdong"] .sched-card-upcoming { background: rgba(36, 29, 45, 0.62); }
-  /* ⑤-b 색동 스킨 + 🌙 야간 초다크 동시에 켠 경우 — 더 어둡게, 깨짐 없음 */
   html[data-skin="oz_saekdong"] body.night-dim .hero {
     background:
       linear-gradient(90deg, rgba(8, 6, 10, 0.96) 0%, rgba(8, 6, 10, 0.88) 34%, rgba(8, 6, 10, 0.68) 62%, rgba(8, 6, 10, 0.64) 100%) padding-box,
       url("assets/oz_hero_jet_bg.jpg") right center / cover no-repeat padding-box,
       linear-gradient(180deg, #0E0B13 0%, #0A080E 100%) padding-box,
       linear-gradient(135deg, rgba(150, 18, 50, 0.44) 0%, rgba(150, 18, 50, 0.18) 45%, rgba(150, 18, 50, 0.34) 100%) border-box;
+    box-shadow: none;
   }
-  html[data-skin="oz_saekdong"] body.night-dim .hero::before { opacity: 0.03; }
-  html[data-skin="oz_saekdong"] body.night-dim .hero::after { filter: brightness(0.72) saturate(0.9); }
   html[data-skin="oz_saekdong"] body.night-dim .hero-ny { background: linear-gradient(90deg, rgba(56, 14, 28, 0.52) 0%, rgba(40, 14, 26, 0.46) 50%, rgba(56, 14, 28, 0.52) 100%); border-color: rgba(245, 183, 0, 0.28); }
   html[data-skin="oz_saekdong"] body.night-dim .hero-ny-year { color: #B39A55; }
   html[data-skin="oz_saekdong"] body.night-dim .hero-ny-msg { color: #C4B0B6; }
   html[data-skin="oz_saekdong"] body.night-dim .hero-spark { color: #8A6C20; text-shadow: none; }
+  html[data-skin="oz_saekdong"] body.night-dim .hero-chg-btn.skin-btn { border-color: rgba(213, 0, 50, 0.32); background: rgba(148, 163, 184, 0.10); color: #C4B0B6; }
   html[data-skin="oz_saekdong"] body.night-dim .tab-btn.active { background: linear-gradient(180deg, #5E1228 0%, #48101F 100%); border-color: rgba(150, 18, 50, 0.60); box-shadow: none; }
   html[data-skin="oz_saekdong"] body.night-dim .live-box { background: #0B0910; border-color: rgba(213, 0, 50, 0.20); }
   html[data-skin="oz_saekdong"] body.night-dim .pv-date-row { background: #14101A; border-color: rgba(213, 0, 50, 0.20); }
   html[data-skin="oz_saekdong"] body.night-dim .sched-card { background: #14101A; }
   html[data-skin="oz_saekdong"] body.night-dim .sched-card-upcoming { background: rgba(20, 16, 26, 0.62); }
+
+  /*  새벽 골든아워 */
+  html[data-skin="oz_dawn"] {
+    --ground: #16100C;
+    --header-top: #2A1C13;
+    --header-bot: #1A110C;
+    --card: #241A14;
+    --card-press: #2E211A;
+    --fill: #2C1F18;
+    --fill-strong: #3A2A20;
+    --border: rgba(245, 183, 0, 0.26);
+    --text: #FFF8EE;
+    --quiet: #DCC8B2;
+    --faint: #A78D73;
+    --accent: #F5B700;
+    --accent-soft: rgba(245, 183, 0, 0.18);
+    --accent-text: #FFD27A;
+    --btn-bg: #8F1D2C;
+    --btn-bg-hover: #A82434;
+    --btn-text: #FFF7EF;
+    --skin-card-line: rgba(245, 183, 0, 0.24);
+  }
+  html[data-skin="oz_dawn"], html[data-skin="oz_dawn"] body { background: #16100C; }
+  html[data-skin="oz_dawn"] .hero {
+    background:
+      linear-gradient(90deg, rgba(22, 15, 10, 0.96) 0%, rgba(22, 15, 10, 0.87) 34%, rgba(22, 15, 10, 0.68) 62%, rgba(22, 15, 10, 0.58) 100%) padding-box,
+      url("assets/oz_sky_13_dawn.jpg") right center / cover no-repeat padding-box,
+      linear-gradient(180deg, #2A1C13 0%, #1A110C 100%) padding-box,
+      linear-gradient(135deg, rgba(245, 183, 0, 0.62) 0%, rgba(213, 110, 40, 0.30) 45%, rgba(245, 183, 0, 0.50) 100%) border-box;
+    box-shadow: 0 0 14px rgba(245, 183, 0, 0.18), 0 0 2px rgba(245, 183, 0, 0.35);
+  }
+  html[data-skin="oz_dawn"] .hero-ny { background: linear-gradient(90deg, rgba(146, 64, 14, 0.58) 0%, rgba(127, 29, 29, 0.48) 50%, rgba(146, 64, 14, 0.58) 100%); border-color: rgba(245, 183, 0, 0.50); }
+  html[data-skin="oz_dawn"] .hero-ny-year { color: #FFE08A; }
+  html[data-skin="oz_dawn"] .hero-ny-msg { color: #FFF0DC; }
+  html[data-skin="oz_dawn"] .hero-ny-dday { background: rgba(245, 183, 0, 0.16); border-color: rgba(245, 183, 0, 0.60); color: #FCEBB8; }
+  html[data-skin="oz_dawn"] .hero-ny-dday .ny-dd-pre { color: #FFE08A; }
+  html[data-skin="oz_dawn"] .hero-spark { color: #FFD166; text-shadow: 0 0 5px rgba(245, 183, 0, 0.8); }
+  html[data-skin="oz_dawn"] .hero-chg-btn.skin-btn { border-color: rgba(245, 183, 0, 0.62); background: rgba(245, 183, 0, 0.20); color: #FFE9B8; }
+  html[data-skin="oz_dawn"] .tab-btn.active {
+    background: linear-gradient(180deg, #B32234 0%, #8A1826 100%);
+    border-color: rgba(245, 183, 0, 0.70);
+    box-shadow: inset 0 0 0 1px rgba(255, 220, 150, 0.20), 0 0 10px rgba(245, 183, 0, 0.20);
+  }
+  html[data-skin="oz_dawn"] .live-box { background: #1E1510; border-color: rgba(245, 183, 0, 0.28); }
+  html[data-skin="oz_dawn"] .pv-date-row { background: #2A1F17; border-color: rgba(245, 183, 0, 0.28); }
+  html[data-skin="oz_dawn"] .sched-card { background: #2A1F17; }
+  html[data-skin="oz_dawn"] .sched-card.is-tight { background: linear-gradient(180deg, rgba(255, 77, 0, 0.18) 0%, #2A1F17 72%); }
+  html[data-skin="oz_dawn"] .sched-card-upcoming { background: rgba(42, 31, 23, 0.62); }
+  html[data-skin="oz_dawn"] body.night-dim .hero {
+    background:
+      linear-gradient(90deg, rgba(8, 6, 4, 0.96) 0%, rgba(8, 6, 4, 0.89) 34%, rgba(8, 6, 4, 0.74) 62%, rgba(8, 6, 4, 0.66) 100%) padding-box,
+      url("assets/oz_sky_13_dawn.jpg") right center / cover no-repeat padding-box,
+      linear-gradient(180deg, #0F0A07 0%, #0A0705 100%) padding-box,
+      linear-gradient(135deg, rgba(150, 110, 30, 0.44) 0%, rgba(140, 70, 26, 0.18) 45%, rgba(150, 110, 30, 0.34) 100%) border-box;
+    box-shadow: none;
+  }
+  html[data-skin="oz_dawn"] body.night-dim .hero-ny { background: linear-gradient(90deg, rgba(70, 28, 10, 0.52) 0%, rgba(72, 16, 22, 0.46) 50%, rgba(70, 28, 10, 0.52) 100%); border-color: rgba(245, 183, 0, 0.26); }
+  html[data-skin="oz_dawn"] body.night-dim .hero-ny-year { color: #B39A55; }
+  html[data-skin="oz_dawn"] body.night-dim .hero-ny-msg { color: #C9B79E; }
+  html[data-skin="oz_dawn"] body.night-dim .hero-spark { color: #8A6C20; text-shadow: none; }
+  html[data-skin="oz_dawn"] body.night-dim .hero-chg-btn.skin-btn { border-color: rgba(245, 183, 0, 0.32); background: rgba(245, 183, 0, 0.08); color: #C9B79E; }
+  html[data-skin="oz_dawn"] body.night-dim .tab-btn.active { background: linear-gradient(180deg, #5A2112 0%, #3E160C 100%); border-color: rgba(150, 110, 30, 0.55); box-shadow: none; }
+  html[data-skin="oz_dawn"] body.night-dim .live-box { background: #0B0806; border-color: rgba(245, 183, 0, 0.18); }
+  html[data-skin="oz_dawn"] body.night-dim .pv-date-row { background: #14100B; border-color: rgba(245, 183, 0, 0.18); }
+  html[data-skin="oz_dawn"] body.night-dim .sched-card { background: #14100B; }
+  html[data-skin="oz_dawn"] body.night-dim .sched-card-upcoming { background: rgba(20, 16, 11, 0.62); }
+
+  /*  인디고 선셋 */
+  html[data-skin="oz_sunset"] {
+    --ground: #110E1B;
+    --header-top: #251A38;
+    --header-bot: #150F24;
+    --card: #1D1830;
+    --card-press: #272040;
+    --fill: #251E3A;
+    --fill-strong: #32284C;
+    --border: rgba(255, 111, 97, 0.26);
+    --text: #FCF5F7;
+    --quiet: #D3C5D6;
+    --faint: #9C8AA6;
+    --accent: #FF6B5E;
+    --accent-soft: rgba(255, 107, 94, 0.20);
+    --accent-text: #FFA79E;
+    --btn-bg: #BE123C;
+    --btn-bg-hover: #D61F4C;
+    --btn-text: #FFF5F6;
+    --skin-card-line: rgba(255, 111, 97, 0.24);
+  }
+  html[data-skin="oz_sunset"], html[data-skin="oz_sunset"] body { background: #110E1B; }
+  html[data-skin="oz_sunset"] .hero {
+    background:
+      linear-gradient(90deg, rgba(17, 14, 27, 0.95) 0%, rgba(17, 14, 27, 0.85) 34%, rgba(17, 14, 27, 0.60) 62%, rgba(17, 14, 27, 0.52) 100%) padding-box,
+      url("assets/oz_sky_14_sunset.jpg") right center / cover no-repeat padding-box,
+      linear-gradient(180deg, #251A38 0%, #150F24 100%) padding-box,
+      linear-gradient(135deg, rgba(255, 111, 97, 0.62) 0%, rgba(129, 80, 200, 0.30) 45%, rgba(255, 111, 97, 0.50) 100%) border-box;
+    box-shadow: 0 0 14px rgba(255, 107, 94, 0.20), 0 0 2px rgba(255, 111, 97, 0.38);
+  }
+  html[data-skin="oz_sunset"] .hero-ny { background: linear-gradient(90deg, rgba(88, 28, 135, 0.56) 0%, rgba(190, 40, 70, 0.42) 50%, rgba(88, 28, 135, 0.56) 100%); border-color: rgba(255, 150, 130, 0.48); }
+  html[data-skin="oz_sunset"] .hero-ny-year { color: #FFB3A8; }
+  html[data-skin="oz_sunset"] .hero-ny-msg { color: #FFE4E0; }
+  html[data-skin="oz_sunset"] .hero-ny-dday { background: rgba(245, 183, 0, 0.14); border-color: rgba(245, 183, 0, 0.55); color: #FBE7A8; }
+  html[data-skin="oz_sunset"] .hero-ny-dday .ny-dd-pre { color: #FFC7BD; }
+  html[data-skin="oz_sunset"] .hero-spark { color: #FF8A7A; text-shadow: 0 0 5px rgba(255, 107, 94, 0.8); }
+  html[data-skin="oz_sunset"] .hero-chg-btn.skin-btn { border-color: rgba(255, 111, 97, 0.65); background: rgba(255, 111, 97, 0.22); color: #FFD9D4; }
+  html[data-skin="oz_sunset"] .tab-btn.active {
+    background: linear-gradient(180deg, #D61F4C 0%, #A3123A 100%);
+    border-color: rgba(255, 111, 97, 0.75);
+    box-shadow: inset 0 0 0 1px rgba(255, 190, 180, 0.18), 0 0 10px rgba(255, 107, 94, 0.22);
+  }
+  html[data-skin="oz_sunset"] .live-box { background: #1A1428; border-color: rgba(255, 111, 97, 0.28); }
+  html[data-skin="oz_sunset"] .pv-date-row { background: #251F3A; border-color: rgba(255, 111, 97, 0.28); }
+  html[data-skin="oz_sunset"] .sched-card { background: #251F3A; }
+  html[data-skin="oz_sunset"] .sched-card.is-tight { background: linear-gradient(180deg, rgba(255, 77, 0, 0.18) 0%, #251F3A 72%); }
+  html[data-skin="oz_sunset"] .sched-card-upcoming { background: rgba(37, 31, 58, 0.62); }
+  html[data-skin="oz_sunset"] body.night-dim .hero {
+    background:
+      linear-gradient(90deg, rgba(6, 5, 10, 0.96) 0%, rgba(6, 5, 10, 0.88) 34%, rgba(6, 5, 10, 0.70) 62%, rgba(6, 5, 10, 0.66) 100%) padding-box,
+      url("assets/oz_sky_14_sunset.jpg") right center / cover no-repeat padding-box,
+      linear-gradient(180deg, #0D0A16 0%, #08060F 100%) padding-box,
+      linear-gradient(135deg, rgba(160, 60, 70, 0.44) 0%, rgba(90, 50, 140, 0.18) 45%, rgba(160, 60, 70, 0.34) 100%) border-box;
+    box-shadow: none;
+  }
+  html[data-skin="oz_sunset"] body.night-dim .hero-ny { background: linear-gradient(90deg, rgba(46, 16, 72, 0.52) 0%, rgba(96, 20, 36, 0.44) 50%, rgba(46, 16, 72, 0.52) 100%); border-color: rgba(255, 150, 130, 0.26); }
+  html[data-skin="oz_sunset"] body.night-dim .hero-ny-year { color: #9C87B8; }
+  html[data-skin="oz_sunset"] body.night-dim .hero-ny-msg { color: #C4B4C4; }
+  html[data-skin="oz_sunset"] body.night-dim .hero-spark { color: #7E6B8E; text-shadow: none; }
+  html[data-skin="oz_sunset"] body.night-dim .hero-chg-btn.skin-btn { border-color: rgba(255, 111, 97, 0.32); background: rgba(255, 111, 97, 0.08); color: #C4B4C4; }
+  html[data-skin="oz_sunset"] body.night-dim .tab-btn.active { background: linear-gradient(180deg, #5E1F38 0%, #401528 100%); border-color: rgba(190, 70, 60, 0.55); box-shadow: none; }
+  html[data-skin="oz_sunset"] body.night-dim .live-box { background: #0A0811; border-color: rgba(255, 111, 97, 0.18); }
+  html[data-skin="oz_sunset"] body.night-dim .pv-date-row { background: #131020; border-color: rgba(255, 111, 97, 0.18); }
+  html[data-skin="oz_sunset"] body.night-dim .sched-card { background: #131020; }
+  html[data-skin="oz_sunset"] body.night-dim .sched-card-upcoming { background: rgba(19, 16, 32, 0.62); }
+
+  /*  아틱 오로라 */
+  html[data-skin="oz_aurora"] {
+    --ground: #061014;
+    --header-top: #0E2529;
+    --header-bot: #07151A;
+    --card: #0E1D22;
+    --card-press: #14292F;
+    --fill: #12252A;
+    --fill-strong: #1A3339;
+    --border: rgba(52, 211, 153, 0.26);
+    --text: #EFFEFB;
+    --quiet: #B9D6D1;
+    --faint: #7FA39E;
+    --accent: #2DD4BF;
+    --accent-soft: rgba(45, 212, 191, 0.18);
+    --accent-text: #7DF3E0;
+    --btn-bg: #0F766E;
+    --btn-bg-hover: #13867C;
+    --btn-text: #F0FFFD;
+    --skin-card-line: rgba(52, 211, 153, 0.24);
+  }
+  html[data-skin="oz_aurora"], html[data-skin="oz_aurora"] body { background: #061014; }
+  html[data-skin="oz_aurora"] .hero {
+    background:
+      linear-gradient(90deg, rgba(6, 16, 20, 0.95) 0%, rgba(6, 16, 20, 0.84) 34%, rgba(6, 16, 20, 0.62) 62%, rgba(6, 16, 20, 0.54) 100%) padding-box,
+      url("assets/oz_sky_15_aurora.jpg") right center / cover no-repeat padding-box,
+      linear-gradient(180deg, #0E2529 0%, #07151A 100%) padding-box,
+      linear-gradient(135deg, rgba(52, 211, 153, 0.62) 0%, rgba(34, 211, 238, 0.30) 45%, rgba(52, 211, 153, 0.48) 100%) border-box;
+    box-shadow: 0 0 14px rgba(45, 212, 191, 0.18), 0 0 2px rgba(52, 211, 153, 0.38);
+  }
+  html[data-skin="oz_aurora"] .hero-ny { background: linear-gradient(90deg, rgba(6, 78, 72, 0.55) 0%, rgba(8, 51, 68, 0.46) 50%, rgba(6, 78, 72, 0.55) 100%); border-color: rgba(52, 211, 153, 0.48); }
+  html[data-skin="oz_aurora"] .hero-ny-year { color: #7DF3D0; }
+  html[data-skin="oz_aurora"] .hero-ny-msg { color: #D6FFF6; }
+  html[data-skin="oz_aurora"] .hero-ny-dday { background: rgba(245, 183, 0, 0.14); border-color: rgba(245, 183, 0, 0.55); color: #FBE7A8; }
+  html[data-skin="oz_aurora"] .hero-ny-dday .ny-dd-pre { color: #8AE8D2; }
+  html[data-skin="oz_aurora"] .hero-spark { color: #34D399; text-shadow: 0 0 5px rgba(16, 185, 129, 0.85); }
+  html[data-skin="oz_aurora"] .hero-chg-btn.skin-btn { border-color: rgba(52, 211, 153, 0.60); background: rgba(16, 185, 129, 0.20); color: #D1FAE5; }
+  html[data-skin="oz_aurora"] .tab-btn.active {
+    background: linear-gradient(180deg, #12897E 0%, #0B6259 100%);
+    border-color: rgba(52, 211, 153, 0.72);
+    box-shadow: inset 0 0 0 1px rgba(190, 255, 240, 0.16), 0 0 10px rgba(45, 212, 191, 0.20);
+  }
+  html[data-skin="oz_aurora"] .live-box { background: #081619; border-color: rgba(52, 211, 153, 0.28); }
+  html[data-skin="oz_aurora"] .pv-date-row { background: #12252A; border-color: rgba(52, 211, 153, 0.28); }
+  html[data-skin="oz_aurora"] .sched-card { background: #12252A; }
+  html[data-skin="oz_aurora"] .sched-card.is-tight { background: linear-gradient(180deg, rgba(255, 77, 0, 0.18) 0%, #12252A 72%); }
+  html[data-skin="oz_aurora"] .sched-card-upcoming { background: rgba(18, 37, 42, 0.62); }
+  html[data-skin="oz_aurora"] body.night-dim .hero {
+    background:
+      linear-gradient(90deg, rgba(2, 7, 9, 0.96) 0%, rgba(2, 7, 9, 0.88) 34%, rgba(2, 7, 9, 0.74) 62%, rgba(2, 7, 9, 0.66) 100%) padding-box,
+      url("assets/oz_sky_15_aurora.jpg") right center / cover no-repeat padding-box,
+      linear-gradient(180deg, #050F12 0%, #030A0C 100%) padding-box,
+      linear-gradient(135deg, rgba(30, 140, 120, 0.44) 0%, rgba(20, 120, 140, 0.18) 45%, rgba(30, 140, 120, 0.34) 100%) border-box;
+    box-shadow: none;
+  }
+  html[data-skin="oz_aurora"] body.night-dim .hero-ny { background: linear-gradient(90deg, rgba(4, 44, 40, 0.52) 0%, rgba(5, 30, 40, 0.46) 50%, rgba(4, 44, 40, 0.52) 100%); border-color: rgba(52, 211, 153, 0.26); }
+  html[data-skin="oz_aurora"] body.night-dim .hero-ny-year { color: #4F9E8B; }
+  html[data-skin="oz_aurora"] body.night-dim .hero-ny-msg { color: #9BC7BD; }
+  html[data-skin="oz_aurora"] body.night-dim .hero-spark { color: #2E6E5C; text-shadow: none; }
+  html[data-skin="oz_aurora"] body.night-dim .hero-chg-btn.skin-btn { border-color: rgba(52, 211, 153, 0.32); background: rgba(16, 185, 129, 0.08); color: #9BC7BD; }
+  html[data-skin="oz_aurora"] body.night-dim .tab-btn.active { background: linear-gradient(180deg, #0B4A44 0%, #07332F 100%); border-color: rgba(30, 140, 120, 0.55); box-shadow: none; }
+  html[data-skin="oz_aurora"] body.night-dim .live-box { background: #040B0D; border-color: rgba(52, 211, 153, 0.18); }
+  html[data-skin="oz_aurora"] body.night-dim .pv-date-row { background: #0A1619; border-color: rgba(52, 211, 153, 0.18); }
+  html[data-skin="oz_aurora"] body.night-dim .sched-card { background: #0A1619; }
+  html[data-skin="oz_aurora"] body.night-dim .sched-card-upcoming { background: rgba(10, 22, 25, 0.62); }
+
+  /*  성층권 */
+  html[data-skin="oz_stratosphere"] {
+    --ground: #060A16;
+    --header-top: #0C1630;
+    --header-bot: #070D1C;
+    --card: #101828;
+    --card-press: #16223A;
+    --fill: #141F36;
+    --fill-strong: #1C2C48;
+    --border: rgba(59, 130, 246, 0.28);
+    --text: #F2F7FF;
+    --quiet: #BCC9E0;
+    --faint: #8397B8;
+    --accent: #3B82F6;
+    --accent-soft: rgba(59, 130, 246, 0.20);
+    --accent-text: #93C5FD;
+    --btn-bg: #1D4ED8;
+    --btn-bg-hover: #2563EB;
+    --btn-text: #F5F9FF;
+    --skin-card-line: rgba(59, 130, 246, 0.26);
+  }
+  html[data-skin="oz_stratosphere"], html[data-skin="oz_stratosphere"] body { background: #060A16; }
+  html[data-skin="oz_stratosphere"] .hero {
+    background:
+      linear-gradient(90deg, rgba(6, 10, 22, 0.95) 0%, rgba(6, 10, 22, 0.84) 34%, rgba(6, 10, 22, 0.62) 62%, rgba(6, 10, 22, 0.54) 100%) padding-box,
+      url("assets/oz_sky_16_stratosphere.jpg") right center / cover no-repeat padding-box,
+      linear-gradient(180deg, #0C1630 0%, #070D1C 100%) padding-box,
+      linear-gradient(135deg, rgba(59, 130, 246, 0.62) 0%, rgba(59, 130, 246, 0.24) 45%, rgba(96, 165, 250, 0.50) 100%) border-box;
+    box-shadow: 0 0 14px rgba(59, 130, 246, 0.20), 0 0 2px rgba(59, 130, 246, 0.38);
+  }
+  html[data-skin="oz_stratosphere"] .hero-ny { background: linear-gradient(90deg, rgba(30, 58, 138, 0.55) 0%, rgba(17, 24, 64, 0.48) 50%, rgba(30, 58, 138, 0.55) 100%); border-color: rgba(96, 165, 250, 0.50); }
+  html[data-skin="oz_stratosphere"] .hero-ny-year { color: #9CC6FF; }
+  html[data-skin="oz_stratosphere"] .hero-ny-msg { color: #DCE9FF; }
+  html[data-skin="oz_stratosphere"] .hero-ny-dday { background: rgba(245, 183, 0, 0.14); border-color: rgba(245, 183, 0, 0.55); color: #FBE7A8; }
+  html[data-skin="oz_stratosphere"] .hero-ny-dday .ny-dd-pre { color: #A8CCFF; }
+  html[data-skin="oz_stratosphere"] .hero-spark { color: #60A5FA; text-shadow: 0 0 5px rgba(59, 130, 246, 0.85); }
+  html[data-skin="oz_stratosphere"] .hero-chg-btn.skin-btn { border-color: rgba(96, 165, 250, 0.62); background: rgba(59, 130, 246, 0.22); color: #DCE9FF; }
+  html[data-skin="oz_stratosphere"] .tab-btn.active {
+    background: linear-gradient(180deg, #2563EB 0%, #1A44B8 100%);
+    border-color: rgba(96, 165, 250, 0.75);
+    box-shadow: inset 0 0 0 1px rgba(190, 220, 255, 0.18), 0 0 10px rgba(59, 130, 246, 0.22);
+  }
+  html[data-skin="oz_stratosphere"] .live-box { background: #0B1426; border-color: rgba(59, 130, 246, 0.30); }
+  html[data-skin="oz_stratosphere"] .pv-date-row { background: #14203A; border-color: rgba(59, 130, 246, 0.30); }
+  html[data-skin="oz_stratosphere"] .sched-card { background: #14203A; }
+  html[data-skin="oz_stratosphere"] .sched-card.is-tight { background: linear-gradient(180deg, rgba(255, 77, 0, 0.18) 0%, #14203A 72%); }
+  html[data-skin="oz_stratosphere"] .sched-card-upcoming { background: rgba(20, 32, 58, 0.62); }
+  html[data-skin="oz_stratosphere"] body.night-dim .hero {
+    background:
+      linear-gradient(90deg, rgba(2, 4, 9, 0.96) 0%, rgba(2, 4, 9, 0.88) 34%, rgba(2, 4, 9, 0.74) 62%, rgba(2, 4, 9, 0.66) 100%) padding-box,
+      url("assets/oz_sky_16_stratosphere.jpg") right center / cover no-repeat padding-box,
+      linear-gradient(180deg, #060B18 0%, #04070F 100%) padding-box,
+      linear-gradient(135deg, rgba(50, 100, 200, 0.44) 0%, rgba(40, 70, 150, 0.18) 45%, rgba(50, 100, 200, 0.34) 100%) border-box;
+    box-shadow: none;
+  }
+  html[data-skin="oz_stratosphere"] body.night-dim .hero-ny { background: linear-gradient(90deg, rgba(16, 32, 84, 0.52) 0%, rgba(10, 14, 38, 0.46) 50%, rgba(16, 32, 84, 0.52) 100%); border-color: rgba(96, 165, 250, 0.26); }
+  html[data-skin="oz_stratosphere"] body.night-dim .hero-ny-year { color: #5F86C2; }
+  html[data-skin="oz_stratosphere"] body.night-dim .hero-ny-msg { color: #A8BBD8; }
+  html[data-skin="oz_stratosphere"] body.night-dim .hero-spark { color: #3E6AA8; text-shadow: none; }
+  html[data-skin="oz_stratosphere"] body.night-dim .hero-chg-btn.skin-btn { border-color: rgba(96, 165, 250, 0.32); background: rgba(59, 130, 246, 0.08); color: #A8BBD8; }
+  html[data-skin="oz_stratosphere"] body.night-dim .tab-btn.active { background: linear-gradient(180deg, #16337A 0%, #0F2356 100%); border-color: rgba(50, 100, 200, 0.55); box-shadow: none; }
+  html[data-skin="oz_stratosphere"] body.night-dim .live-box { background: #04070E; border-color: rgba(59, 130, 246, 0.18); }
+  html[data-skin="oz_stratosphere"] body.night-dim .pv-date-row { background: #0A111E; border-color: rgba(59, 130, 246, 0.18); }
+  html[data-skin="oz_stratosphere"] body.night-dim .sched-card { background: #0A111E; }
+  html[data-skin="oz_stratosphere"] body.night-dim .sched-card-upcoming { background: rgba(10, 17, 30, 0.62); }
+
+  /* 스킨 + 🌙 야간에서도 새해 배너(.hero-ny.is-newyear) 금빛·적색 강조 유지 — 스킨 색 규칙보다 뒤에 두어 특이도로 이긴다 */
+  html[data-skin^="oz_"] .hero-ny.is-newyear {
+    background: linear-gradient(90deg, rgba(220, 38, 38, 0.46) 0%, rgba(234, 88, 12, 0.38) 50%, rgba(220, 38, 38, 0.46) 100%);
+    border-color: #FDE68A;
+  }
+  html[data-skin^="oz_"] .hero-ny.is-newyear .hero-ny-year { color: #FFFBEB; }
+  html[data-skin^="oz_"] .hero-ny.is-newyear .hero-ny-msg { color: #FDE68A; }
+  html[data-skin^="oz_"] body.night-dim .hero-ny.is-newyear {
+    background: linear-gradient(90deg, rgba(150, 24, 28, 0.60) 0%, rgba(160, 70, 14, 0.50) 50%, rgba(150, 24, 28, 0.60) 100%);
+    border-color: #C9A94B;
+    animation: nyNewYearGlow 2.4s ease-in-out infinite;
+  }
+  html[data-skin^="oz_"] body.night-dim .hero-ny.is-newyear .hero-ny-year { color: #F5E6B0; }
+  html[data-skin^="oz_"] body.night-dim .hero-ny.is-newyear .hero-ny-msg { color: #E3C866; }
 
   /* ==== 2026-12-31 추가 요청 5번: 스케쥴 도착편 30분 전 카운트다운 배지 ==== */
   .sched-cd {
@@ -6388,7 +6678,7 @@
 </style>
 </head>
 <body>
-<script>try{if(localStorage.getItem("ke_night_dim")==="1"){document.documentElement.classList.add("night-dim");document.body.classList.add("night-dim");}}catch(e){}try{document.documentElement.setAttribute("data-skin","oz_saekdong");}catch(e){}</script>
+<script>try{if(localStorage.getItem("ke_night_dim")==="1"){document.documentElement.classList.add("night-dim");document.body.classList.add("night-dim");}}catch(e){}try{var __ozSk=["oz_saekdong","oz_dawn","oz_sunset","oz_aurora","oz_stratosphere"];var __keSkin=localStorage.getItem("ke_app_skin");if(!__keSkin||__ozSk.indexOf(__keSkin)<0)__keSkin="oz_saekdong";document.documentElement.setAttribute("data-skin",__keSkin);}catch(e){}</script>
 <svg aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden"><symbol id="glyph-plane" viewBox="0 0 24 24"><path style="fill:currentColor;stroke:none" transform="rotate(90 12 12)" d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></symbol><symbol id="glyph-pencil" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17v3z"/><path d="M14.5 7.5l2 2"/></symbol><symbol id="glyph-arrow-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13"/><path d="M12 5l7 7-7 7"/></symbol><symbol id="glyph-chevron-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></symbol><symbol id="glyph-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12"/><path d="M18 6L6 18"/></symbol><symbol id="glyph-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4.2-4.2"/></symbol><symbol id="glyph-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></symbol><symbol id="glyph-bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 16v-5a6 6 0 1 0-12 0v5l-2 2h16l-2-2z"/><path d="M10 20a2 2 0 0 0 4 0"/></symbol><symbol id="glyph-bell-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 11v5l-2 2h14"/><path d="M18 16v-5a6 6 0 0 0-8.8-5.4"/><path d="M9.4 6.6A6 6 0 0 1 18 11"/><path d="M10 20a2 2 0 0 0 4 0"/><path d="M4 4l16 16"/></symbol><symbol id="glyph-galley" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18"/><path d="M9 4v16"/></symbol><symbol id="glyph-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol><symbol id="glyph-star" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.7 6.8 19.1l1-5.8L3.5 9.2l5.9-.9L12 3z"/></symbol><symbol id="glyph-cal-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4"/><path d="M16 3v4"/><path d="M3 10h18"/><path d="M12 13.5v5"/><path d="M9.5 16h5"/></symbol><symbol id="glyph-cal-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4"/><path d="M16 3v4"/><path d="M3 10h18"/><path d="M9.2 15.4l2.1 2.1 4.2-4.4"/></symbol></svg>
 <div class="wrap">
   <header class="hero">
@@ -6416,7 +6706,7 @@
       <button class="hero-chg-btn" id="chgOpenBtn" type="button" aria-haspopup="dialog" aria-controls="chgModal" aria-label="오늘 바뀐 내역 보기">🔔 변경 <span id="chgCount" class="hero-chg-cnt">0</span></button>
       <button class="hero-chg-btn hero-issue-btn" id="issueOpenBtn" type="button" aria-haspopup="dialog" aria-controls="issueModal" aria-label="오늘 지연·결항·회항 편 모아보기">⚠️ 이상 <span id="issueCount" class="hero-chg-cnt hero-issue-cnt">0</span></button>
       <button class="hero-chg-btn night-btn" id="nightDimBtn" type="button" aria-pressed="false" aria-label="야간 근무 초다크 모드 켜기">🌙 야간</button>
-      <button class="hero-chg-btn skin-btn" id="skinBtn" type="button" aria-label="테마 스킨 바꾸기 (현재: 기본)">🎨 기본</button>
+      <button class="hero-chg-btn skin-btn" id="skinBtn" type="button" aria-label="테마 스킨 바꾸기 (현재: 아시아나 색동)">🎨 색동</button>
     </div>
     <p style="margin:5px 0 0;font-size:clamp(10.5px,3.25vw,12px);line-height:1.55;color:#CBD5E1;font-weight:600">모든 운항정보(도착·출발·기체·연결편)<br>5분마다 자동 갱신됩니다</p>
   </header>

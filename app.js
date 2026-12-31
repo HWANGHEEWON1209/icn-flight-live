@@ -6859,7 +6859,8 @@ function isNextDepToday(nx) {
   if (!nx || !nx.f) return false;
   const nxDay = gtDayStr(nx);
   if (!nxDay) return true;
-  return nxDay === gtTodayMmdd();
+  /* B1 수정(2026-12-31): gtTodayMmdd() 가 "01/01"(0패딩)을 주는 경우와 nxDay("1/1")를 같은 정규화 함수로 비교 */
+  return nxDay === schedNormDay(gtTodayMmdd());
 }
 function isNextDepUrgentLive(nx, nowMin) {
   if (!nx || !nx.f || !isNextDepToday(nx)) return false;
@@ -10210,12 +10211,14 @@ function schedPointerMatch(arrItem, depItem) {
   const nx = (arrItem && arrItem.rec) ? arrItem.rec.next : null;
   if (nx && nx.f && normFid(nx.f) === depItem.fid) {
     const nd = schedNormDay(nx.day);
-    if (!nd || nd === depItem.dateMmdd) return true;
+    /* B1 수정(2026-12-31): depItem.dateMmdd("01/01") 와 비교할 때도 schedNormDay 로 정규화 */
+    if (!nd || nd === schedNormDay(depItem.dateMmdd)) return true;
   }
   const pv = (depItem && depItem.rec) ? depItem.rec.prev : null;
   if (pv && pv.f && normFid(pv.f) === arrItem.fid) {
     const pd = schedNormDay(pv.day);
-    if (!pd || pd === arrItem.dateMmdd) return true;
+    /* B1 수정(2026-12-31): arrItem.dateMmdd("01/01") 와 비교할 때도 schedNormDay 로 정규화 */
+    if (!pd || pd === schedNormDay(arrItem.dateMmdd)) return true;
   }
   return false;
 }
@@ -10711,7 +10714,8 @@ function schedLiveDataStale(model) {
   try {
     if (!liveData || !model) return false;
     const ud = schedNormDay(liveData.updated_at || "");
-    return !!(ud && model.dayMmdd && ud !== model.dayMmdd);
+    /* B1 수정(2026-12-31): model.dayMmdd 는 "01/01"(0패딩)라 ud("1/1")와 직접 비교하면 1~9월 내내 어긋난다 → 양쪽 다 schedNormDay 로 통일 */
+    return !!(ud && model.dayMmdd && ud !== schedNormDay(model.dayMmdd));
   } catch (e) { return false; }
 }
 /* 모델을 기준으로 AC·기종 스냅샷과 출발별 연결 도착편 스냅샷을 갱신하고, 새 변동만 알림으로 울린다.
@@ -11718,22 +11722,20 @@ function writeNightDim(on) {
 /* ==== NIGHT-DIM-BLOCK-END ==== */
 
 /* ==== THEME-SKIN-BLOCK-START ====
-   🎨 테마 스킨 — 원래 헤더 🎨 버튼(#skinBtn) 한 번 누를 때마다 4종 순환.
-   · localStorage["ke_app_skin"] = default | ke_sky | tower_neon | oled_black | oz_saekdong
+   🎨 테마 스킨 5종 — 헤더 🎨 버튼(#skinBtn) 한 번 누를 때마다 아시아나 5종 순환.
+   · localStorage["ke_app_skin"] = oz_saekdong(기본) | oz_dawn | oz_sunset | oz_aurora | oz_stratosphere
    · 실제 색 변화는 index.html CSS(html[data-skin="..."] ...)에서 처리.
-   · default 는 data-skin 속성을 지우므로 기존 색(아무것도 안 건드린 화면) 100% 그대로.
-   · 2026-12-31 희원님 지시: 아시아나 색동(oz_saekdong)으로 전원 고정, 다른 스킨은 숨김.
-     → SKIN_LOCK 이 켜져 있는 동안 localStorage["ke_app_skin"] 에 ke_sky·tower_neon·oled_black
-       등이 저장돼 있어도 무조건 무시하고 oz_saekdong 을 강제 적용한다. 전환 버튼(#skinBtn)도 숨김.
-     → 나중에 복구 요청이 오면 SKIN_LOCK = null 한 줄만 바꾸면 기존 4종 순환·저장 로직이 그대로 살아난다. */
+   · 2026-12-31 희원님 지시: 버튼은 아시아나 5종만 순환(예전 default·ke_sky·tower_neon·oled_black 는 제외).
+     저장값이 옛 스킨이거나 비어 있으면 기본 oz_saekdong 으로 자동 매핑한다.
+     (옛 4종 CSS 블록은 복구 요청에 대비해 index.html 에 그대로 남겨 두었고, 버튼·저장값으로는 도달하지 않는다.) */
 const SKIN_KEY = "ke_app_skin";
-const SKIN_LOCK = "oz_saekdong";
+const SKIN_DEFAULT = "oz_saekdong";
 const SKIN_LIST = [
-  { id: "default",    label: "🎨 기본",   name: "기본",           toast: "기본 스킨 적용",          theme: "#071A38" },
-  { id: "ke_sky",     label: "🎨 스카이", name: "KE 스카이블루",  toast: "KE 스카이블루 스킨 적용", theme: "#0A2E5C" },
-  { id: "tower_neon", label: "🎨 관제탑", name: "관제탑 네온",    toast: "관제탑 네온 스킨 적용",   theme: "#041413" },
-  { id: "oled_black", label: "🎨 올블랙", name: "올블랙",         toast: "올블랙 스킨 적용",        theme: "#000000" },
-  { id: "oz_saekdong", label: "🎨 색동", name: "아시아나 색동", toast: "아시아나 색동 스킨 적용", theme: "#141118" }
+  { id: "oz_saekdong",     label: "🎨 색동",   name: "아시아나 색동", toast: "아시아나 색동 스킨 적용",   theme: "#141118" },
+  { id: "oz_dawn",         label: "🌅 새벽",   name: "새벽 골든아워", toast: "새벽 골든아워 스킨 적용",   theme: "#16100C" },
+  { id: "oz_sunset",       label: "🌇 선셋",   name: "인디고 선셋",   toast: "선셋 스킨 적용",            theme: "#110E1B" },
+  { id: "oz_aurora",       label: "🌌 오로라", name: "아틱 오로라",   toast: "오로라 스킨 적용",          theme: "#061014" },
+  { id: "oz_stratosphere", label: "🌠 성층권", name: "성층권",        toast: "성층권 스킨 적용",          theme: "#060A16" }
 ];
 function skinById(id) {
   for (let i = 0; i < SKIN_LIST.length; i++) {
@@ -11742,27 +11744,18 @@ function skinById(id) {
   return SKIN_LIST[0];
 }
 function currentSkin() {
-  if (SKIN_LOCK) return skinById(SKIN_LOCK);
-  try { return skinById(localStorage.getItem(SKIN_KEY) || "default"); } catch (e) { return SKIN_LIST[0]; }
+  try { return skinById(localStorage.getItem(SKIN_KEY) || SKIN_DEFAULT); } catch (e) { return SKIN_LIST[0]; }
 }
 function skinThemeColor() {
-  return currentSkin().theme || "#071A38";
+  return currentSkin().theme || SKIN_LIST[0].theme;
 }
 function applySkin(id) {
-  const sk = skinById(SKIN_LOCK || id);
-  try {
-    if (sk.id === "default") document.documentElement.removeAttribute("data-skin");
-    else document.documentElement.setAttribute("data-skin", sk.id);
-  } catch (e) {}
+  const sk = skinById(id);
+  try { document.documentElement.setAttribute("data-skin", sk.id); } catch (e) {}
   const btn = document.getElementById("skinBtn");
   if (btn) {
     btn.textContent = sk.label;
     btn.setAttribute("aria-label", "테마 스킨 바꾸기 (현재: " + sk.name + ")");
-    if (SKIN_LOCK) {
-      btn.style.display = "none";
-      btn.setAttribute("aria-hidden", "true");
-      btn.tabIndex = -1;
-    }
   }
   try {
     const meta = document.querySelector('meta[name="theme-color"]');
@@ -11771,23 +11764,27 @@ function applySkin(id) {
   return sk;
 }
 function writeSkin(id) {
-  if (SKIN_LOCK) return;
-  try { localStorage.setItem(SKIN_KEY, id); } catch (e) {}
+  try { localStorage.setItem(SKIN_KEY, skinById(id).id); } catch (e) {}
 }
 (function initSkin() {
-  applySkin(currentSkin().id);
+  const first = currentSkin();
+  applySkin(first.id);
+  /* 저장값이 옛 스킨(ke_sky 등)·미지정이면 기본 oz_saekdong 으로 정리해 둔다 */
+  try {
+    if (localStorage.getItem(SKIN_KEY) !== first.id) localStorage.setItem(SKIN_KEY, first.id);
+  } catch (e) {}
   const btn = document.getElementById("skinBtn");
-  if (!btn) return;
-  if (SKIN_LOCK) { btn.style.display = "none"; btn.setAttribute("aria-hidden", "true"); btn.tabIndex = -1; return; }
-  btn.addEventListener("click", function () {
-    const cur = currentSkin();
-    let idx = 0;
-    for (let i = 0; i < SKIN_LIST.length; i++) { if (SKIN_LIST[i].id === cur.id) idx = i; }
-    const next = SKIN_LIST[(idx + 1) % SKIN_LIST.length];
-    applySkin(next.id);
-    writeSkin(next.id);
-    if (typeof showToast === "function") showToast(next.toast);
-  });
+  if (btn) {
+    btn.addEventListener("click", function () {
+      const cur = currentSkin();
+      let idx = 0;
+      for (let i = 0; i < SKIN_LIST.length; i++) { if (SKIN_LIST[i].id === cur.id) idx = i; }
+      const next = SKIN_LIST[(idx + 1) % SKIN_LIST.length];
+      applySkin(next.id);
+      writeSkin(next.id);
+      if (typeof showToast === "function") showToast(next.toast);
+    });
+  }
 })();
 /* ==== THEME-SKIN-BLOCK-END ==== */
 
@@ -11803,7 +11800,7 @@ function acIconMap() {
   const groups = {
     jumbo_double: ["388", "38S", "38I", "380", "383"],
     jumbo_hump: ["748", "74H", "74N", "744", "74I", "747"],
-    wide_large: ["77W", "77I", "77P", "77Q", "772", "72R", "72Q", "72T", "77K", "7LP", "773", "77F", "77L", "359", "35K", "351", "350", "35J", "789", "78X", "78J", "781", "788", "787"],
+    wide_large: ["77W", "77I", "77P", "77Q", "772", "72R", "72Q", "72T", "77K", "7LP", "773", "77F", "77L", "777", "359", "35K", "351", "350", "35J", "789", "78X", "78J", "781", "788", "787"],
     wide_medium: ["333", "33Q", "33R", "33E", "33T", "33U", "332", "338", "339", "330", "331"],
     narrow: ["321", "32Q", "32N", "3QP", "3QQ", "3QR", "320", "21N", "32A", "32B", "32C", "319", "738", "739", "73H", "73T", "73J", "7JQ", "7M8", "7MR", "7MB", "737", "736"],
     small: ["223", "22Q", "221", "220"]
