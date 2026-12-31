@@ -6074,8 +6074,9 @@ function regRowHtml(e, idx) {
     ? `<s class="reg-sched">${esc(sched)}</s><span class="reg-chg">${esc(est)}</span>`
     : `<span class="reg-time-txt">${esc(sched || "-")}</span>`;
   const todayNum = gtDayNum(gtTodayMmdd());
-  const relDay = (e.dayNum != null && todayNum != null) ? (e.dayNum === todayNum ? "오늘" : (e.dayNum === todayNum - 1 ? "전일" : (e.dayNum === todayNum + 1 ? "익일" : ""))) : "";
-  const dayTxt = relDay ? (relDay + " " + fmtDayMd(e.day)) : (e.day ? fmtDayKo(e.day) : "오늘");
+  const relDay = regTlDayRel(e.dayNum, todayNum);
+  const dayMdWd = regTlMdWd(e.dayNum);
+  const dayTxt = dayMdWd ? (dayMdWd + (relDay ? " " + relDay : "")) : (e.day ? (fmtDayMd(e.day) + (relDay ? " " + relDay : "")) : "오늘");
   const dirBadge = isArr ? `<span class="chg-dir chg-dir-a">🛬 도착</span>` : `<span class="chg-dir chg-dir-d">🛫 출발</span>`;
   const hagi = normKeFid(e.fid) ? getHagiBadgeHtml(e.fid, "", it.ap || "", "") : "";
   const place = esc(it.ap || "") + (it.nm ? " " + esc(it.nm) : "");
@@ -6094,7 +6095,7 @@ function regRowHtml(e, idx) {
   }
   return `<div id="regRow${idx}" class="reg-item ${isArr ? "reg-a" : "reg-d"}${regUrgent ? " card-dep-urgent" : ""}">
     <div class="reg-item-top">
-      <span class="reg-day">${esc(dayTxt)}</span>
+      <span class="reg-day${e.dayNum != null && todayNum != null && e.dayNum === todayNum ? " reg-day-today" : ""}">${esc(dayTxt)}</span>
       <span class="reg-time">${timeHtml}</span>
       ${dirBadge}
       <span class="reg-fid">${esc(e.fid)}</span>
@@ -6214,12 +6215,26 @@ function regTlMdOfDayNum(dayNum) {
   if (dayNum == null) return "";
   try {
     const dt = new Date(dayNum * 86400000);
-    return (dt.getUTCMonth() + 1) + "/" + dt.getUTCDate();
+    const mm = (dt.getUTCMonth() + 1 < 10 ? "0" : "") + (dt.getUTCMonth() + 1);
+    const dd = (dt.getUTCDate() < 10 ? "0" : "") + dt.getUTCDate();
+    return mm + "/" + dd;
   } catch (e) { return ""; }
 }
 function regTlWeekday(dayNum) {
   if (dayNum == null) return "";
   try { return ["일", "월", "화", "수", "목", "금", "토"][new Date(dayNum * 86400000).getUTCDay()] || ""; } catch (e) { return ""; }
+}
+/* "12/31(목)" — 0채운 MM/DD + (요일) */
+function regTlMdWd(dayNum) {
+  const md = regTlMdOfDayNum(dayNum);
+  const wd = regTlWeekday(dayNum);
+  return md ? (md + (wd ? "(" + wd + ")" : "")) : "";
+}
+/* "12/31(목) 오늘" — 날짜 + 전일/오늘/익일 구분 */
+function regTlDayFull(dayNum, todayNum) {
+  const md = regTlMdWd(dayNum);
+  const rel = regTlDayRel(dayNum, todayNum);
+  return (md + (rel ? " " + rel : "")).trim();
 }
 // 라벨 좌우 겹침 방지 — 갭이 gapPct 미만이면 아래 줄(row 1)로
 function regTlAssignRows(items, gapPct) {
@@ -6239,12 +6254,13 @@ function regTlAlignCls(pct) {
   if (pct > 97.5) return " al-r";
   return "";
 }
-function regTlLabelHtml(p, row, alignCls, isArr, pctVal, dayRel) {
+function regTlLabelHtml(p, row, alignCls, isArr, pctVal, dayRel, dayMd) {
   const cls = "reg-tl-ev " + (isArr ? "a" : "d") + alignCls;
   const top = row * 14;
-  const dayPre = dayRel ? (dayRel + " ") : "";
+  const dTxt = dayMd || "";
+  const dayPre = (dTxt ? (dTxt + " ") : "") + (dayRel ? (dayRel + " ") : "");
   const title = dayPre + (isArr ? "도착 " : "출발 ") + p.fid + " " + (p.hm || "-") + (p.chg ? (" (예정 " + p.schedHm + ")") : "") + " · 탭하면 편 카드로 이동";
-  return `<button type="button" class="${cls}" data-reg-tl-idx="${p.idx}" style="left:${pctVal.toFixed(2)}%;top:${top}px" title="${esc(title)}" aria-label="${esc(title)}"><span class="ev-fid">${esc(p.fid)}</span><span class="ev-hm">${esc(p.hm)}</span></button>`;
+  return `<button type="button" class="${cls}" data-reg-tl-idx="${p.idx}" style="left:${pctVal.toFixed(2)}%;top:${top}px" title="${esc(title)}" aria-label="${esc(title)}"><span class="ev-day">${esc(dTxt)}</span><span class="ev-fid">${esc(p.fid)}</span><span class="ev-hm">${esc(p.hm)}</span></button>`;
 }
 const REG_TL_DAY_W = 440;
 let regTlRange = { startDayNum: null, dayCount: 1, totalMin: REG_TL_DAY_MIN };
@@ -6281,8 +6297,8 @@ function renderRegTimeline(entries) {
     : "";
   const lastDayNum = startDayNum + dayCount - 1;
   const rangeTxt = (dayCount === 1)
-    ? (regTlDayRel(startDayNum, todayNum) + " " + regTlMdOfDayNum(startDayNum))
-    : (regTlDayRel(startDayNum, todayNum) + " " + regTlMdOfDayNum(startDayNum) + " ~ " + regTlDayRel(lastDayNum, todayNum) + " " + regTlMdOfDayNum(lastDayNum));
+    ? regTlDayFull(startDayNum, todayNum)
+    : (regTlDayFull(startDayNum, todayNum) + " ~ " + regTlDayFull(lastDayNum, todayNum));
   const headHtml = `<div class="reg-tl-head"><span class="reg-tl-title">🛫 2일 이동경로 타임라인 <b>${esc(regLabel)}</b></span><span class="reg-tl-leg"><span class="lg"><i class="d-a"></i>도착</span><span class="lg"><i class="d-d"></i>출발</span>${legBars}</span></div>`;
   let subTxt = "";
   if (!model.hasTime) {
@@ -6307,11 +6323,10 @@ function renderRegTimeline(entries) {
     const dn = startDayNum + d;
     const dayPctL = d / dayCount * 100, dayPctW = 100 / dayCount;
     const rel = regTlDayRel(dn, todayNum);
-    const dMd = regTlMdOfDayNum(dn);
-    const wd = regTlWeekday(dn);
+    const dFull = regTlMdWd(dn) || regTlMdOfDayNum(dn);
     const isToday = (dn === todayNum);
     bands += `<div class="reg-tl-band${d % 2 ? " odd" : ""}${isToday ? " today" : ""}" style="left:${dayPctL.toFixed(3)}%;width:${dayPctW.toFixed(3)}%"></div>`;
-    bands += `<div class="reg-tl-bandlbl${isToday ? " today" : ""}" style="left:${(dayPctL + (d === 0 ? 0.4 : 1.0)).toFixed(3)}%">${esc(rel)} ${esc(dMd)}${wd ? " (" + esc(wd) + ")" : ""}</div>`;
+    bands += `<div class="reg-tl-bandlbl${isToday ? " today" : ""}" style="left:${(dayPctL + (d === 0 ? 0.4 : 1.0)).toFixed(3)}%">${esc(dFull)}<span class="reg-tl-bandrel">${esc(rel)}</span></div>`;
     for (let h = 0; h <= 23; h++) {
       const pct = pctOf(d * REG_TL_DAY_MIN + h * 60);
       const major = (h % 3 === 0);
@@ -6323,14 +6338,14 @@ function renderRegTimeline(entries) {
   hrs += `<span class="reg-tl-hr edge-r" style="left:100%">24</span>`;
   const arrPts = model.visible.filter(function (p) { return p.d === "A"; });
   const depPts = model.visible.filter(function (p) { return p.d === "D"; });
-  const gapPct = Math.max(2.5, 54 / innerW * 100);
+  const gapPct = Math.max(2.5, 120 / innerW * 100);
   const arrRows = regTlAssignRows(arrPts.map(function (p) { return { pct: pctOf(p.absMin) }; }), gapPct);
   const depRows = regTlAssignRows(depPts.map(function (p) { return { pct: pctOf(p.absMin) }; }), gapPct);
-  const arrLabels = arrPts.map(function (p, i) { const pc = pctOf(p.absMin); return regTlLabelHtml(p, arrRows[i], regTlAlignCls(pc), true, pc, regTlDayRel(p.dayNum, todayNum)); }).join("");
-  const depLabels = depPts.map(function (p, i) { const pc = pctOf(p.absMin); return regTlLabelHtml(p, depRows[i], regTlAlignCls(pc), false, pc, regTlDayRel(p.dayNum, todayNum)); }).join("");
+  const arrLabels = arrPts.map(function (p, i) { const pc = pctOf(p.absMin); return regTlLabelHtml(p, arrRows[i], regTlAlignCls(pc), true, pc, regTlDayRel(p.dayNum, todayNum), regTlMdWd(p.dayNum)); }).join("");
+  const depLabels = depPts.map(function (p, i) { const pc = pctOf(p.absMin); return regTlLabelHtml(p, depRows[i], regTlAlignCls(pc), false, pc, regTlDayRel(p.dayNum, todayNum), regTlMdWd(p.dayNum)); }).join("");
   const dots = model.visible.map(function (p) {
     const pct = pctOf(p.absMin);
-    const lbl = (p.d === "A" ? "도착 " : "출발 ") + p.fid + " " + p.hm + " · 탭하면 편 카드로 이동";
+    const lbl = regTlDayFull(p.dayNum, todayNum) + " · " + (p.d === "A" ? "도착 " : "출발 ") + p.fid + " " + p.hm + " · 탭하면 편 카드로 이동";
     return `<button type="button" class="reg-tl-dot ${p.d === "A" ? "a" : "d"}" data-reg-tl-idx="${p.idx}" style="left:${pct.toFixed(2)}%" aria-label="${esc(lbl)}" title="${esc(lbl)}"></button>`;
   }).join("");
   const barsHtml = model.bars.map(function (b) {
@@ -6346,7 +6361,7 @@ function renderRegTimeline(entries) {
   let nowHtml = "";
   if (model.nowAbs != null) {
     const nowPct = pctOf(model.nowAbs);
-    nowHtml = `<div class="reg-tl-now${regTlAlignCls(nowPct)}" style="left:${nowPct.toFixed(2)}%"><span class="reg-tl-now-tag">지금 ${regTlHHMM(nowMin)}</span></div>`;
+    nowHtml = `<div class="reg-tl-now${regTlAlignCls(nowPct)}" style="left:${nowPct.toFixed(2)}%"><span class="reg-tl-now-tag">지금 ${esc(regTlMdWd(todayNum))} ${regTlHHMM(nowMin)}</span></div>`;
   }
   wrap.innerHTML = headHtml + subHtml +
     `<div class="reg-tl-scroll" id="regTlScroll"><div class="reg-tl-inner" style="width:${innerW}px">` +
@@ -6388,7 +6403,7 @@ function refreshRegTlNowMarker() {
   const al = regTlAlignCls(pct).trim();
   if (al) line.classList.add(al);
   const tg = line.querySelector(".reg-tl-now-tag");
-  if (tg) tg.textContent = "지금 " + regTlHHMM(nowMin);
+  if (tg) tg.textContent = "지금 " + regTlMdWd(todayNum) + " " + regTlHHMM(nowMin);
 }
 function focusRegRow(idx) {
   const n = Number(idx);
@@ -6426,9 +6441,9 @@ function renderRegModal() {
   if (metaEl) {
     if (timeline.length) {
       const parts = [];
-      if (cPast) parts.push("전일 " + cPast);
-      if (cToday) parts.push("오늘 " + cToday);
-      if (cNext) parts.push("익일 " + cNext);
+      if (cPast) parts.push(regTlDayFull(todayNum - 1, todayNum) + " " + cPast);
+      if (cToday) parts.push(regTlDayFull(todayNum, todayNum) + " " + cToday);
+      if (cNext) parts.push(regTlDayFull(todayNum + 1, todayNum) + " " + cNext);
       metaEl.textContent = "전일·오늘·익일 이동경로 " + timeline.length + "편 (" + parts.join(" · ") + ") · 시각순 · 예정→변경";
     } else {
       metaEl.textContent = "어제·오늘·내일 실시간 운항 정보에 이 기체 편이 없어요";
@@ -6450,8 +6465,8 @@ function renderRegModal() {
       let cnt = 0;
       for (let j = i; j < timeline.length; j++) { if (timeline[j].day === e.day) cnt++; }
       const rel = regTlDayRel(e.dayNum, todayNum);
-      const wd = regTlWeekday(e.dayNum);
-      html += `<div class="reg-daygroup${rel === "오늘" ? " today" : ""}"><span class="reg-daygroup-rel">${esc(rel)}</span><span class="reg-daygroup-date">${esc(e.day)}${wd ? " (" + esc(wd) + ")" : ""}</span><span class="reg-daygroup-cnt">${cnt}편</span></div>`;
+      const gDate = regTlMdWd(e.dayNum) || e.day;
+      html += `<div class="reg-daygroup${rel === "오늘" ? " today" : ""}"><span class="reg-daygroup-date">${esc(gDate)}</span><span class="reg-daygroup-rel">${esc(rel)}</span><span class="reg-daygroup-cnt">${cnt}편</span></div>`;
     }
     html += regRowHtml(e, i);
   }
