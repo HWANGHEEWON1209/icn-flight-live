@@ -6253,6 +6253,46 @@
   html[data-skin="oled_black"] body.night-dim .hero-ny-msg { color: #A8A8B0; }
   html[data-skin="oled_black"] body.night-dim .hero-spark { color: #6E6E76; text-shadow: none; }
   html[data-skin] body.night-dim .hero-chg-btn.skin-btn { background: rgba(148, 163, 184, 0.10); color: #B8C4D6; }
+
+  /* ==== 2026-12-31 추가 요청 5번: 스케쥴 도착편 30분 전 카운트다운 배지 ==== */
+  .sched-cd {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    max-width: 100%;
+    padding: 1px 6px;
+    border-radius: 999px;
+    font-size: 10.5px;
+    font-weight: 900;
+    line-height: 1.4;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    background: rgba(56, 189, 248, 0.16);
+    border: 1px solid rgba(125, 211, 252, 0.55);
+    color: #BAE6FD;
+  }
+  .sched-cd[hidden] { display: none !important; }
+  .sched-cd.is-hot { background: rgba(251, 191, 36, 0.20); border-color: #FBBF24; color: #FEF3C7; }
+  .sched-cd.is-soon { background: rgba(249, 115, 22, 0.24); border-color: #FB923C; color: #FFEDD5; }
+  body.night-dim .sched-cd { background: rgba(56, 189, 248, 0.12); border-color: rgba(125, 211, 252, 0.42); color: #9ED0F2; }
+  body.night-dim .sched-cd.is-hot { background: rgba(251, 191, 36, 0.14); border-color: rgba(251, 191, 36, 0.70); color: #FDE68A; }
+  body.night-dim .sched-cd.is-soon { background: rgba(249, 115, 22, 0.18); border-color: rgba(251, 146, 60, 0.75); color: #FED7AA; }
+
+  /* ==== 2026-12-31 추가 요청 12번: 기종별 비행기 실루엣 미니 SVG 아이콘 (currentColor → 스킨·야간 자동 적응) ==== */
+  .ac-ico {
+    width: 15px;
+    height: 15px;
+    flex: none;
+    display: inline-block;
+    vertical-align: -3px;
+    color: currentColor;
+    overflow: visible;
+  }
+  .ac-ico-wide_medium, .ac-ico-wide_large { width: 16px; height: 16px; }
+  .ac-ico-jumbo_hump, .ac-ico-jumbo_double { width: 18px; height: 18px; }
+  .sched-ac-line .sched-ac-sub { display: inline-flex; align-items: center; gap: 2px; }
+  .live-sub-pill { display: inline-flex; align-items: center; gap: 4px; }
 </style>
 </head>
 <body>
@@ -6284,7 +6324,7 @@
       <button class="hero-chg-btn" id="chgOpenBtn" type="button" aria-haspopup="dialog" aria-controls="chgModal" aria-label="오늘 바뀐 내역 보기">🔔 변경 <span id="chgCount" class="hero-chg-cnt">0</span></button>
       <button class="hero-chg-btn hero-issue-btn" id="issueOpenBtn" type="button" aria-haspopup="dialog" aria-controls="issueModal" aria-label="오늘 지연·결항·회항 편 모아보기">⚠️ 이상 <span id="issueCount" class="hero-chg-cnt hero-issue-cnt">0</span></button>
       <button class="hero-chg-btn night-btn" id="nightDimBtn" type="button" aria-pressed="false" aria-label="야간 근무 초다크 모드 켜기">🌙 야간</button>
-      <button class="hero-chg-btn skin-btn" id="skinBtn" type="button" aria-label="테마 스킨 바꾸기 (현재: 기본)" title="테마 스킨 바꾸기">🎨 기본</button>
+      <button class="hero-chg-btn skin-btn" id="skinBtn" type="button" aria-label="테마 스킨 바꾸기 (현재: 기본)">🎨 기본</button>
     </div>
     <p style="margin:5px 0 0;font-size:clamp(10.5px,3.25vw,12px);line-height:1.55;color:#CBD5E1;font-weight:600">모든 운항정보(도착·출발·기체·연결편)<br>5분마다 자동 갱신됩니다</p>
   </header>
@@ -7204,7 +7244,7 @@
   }
   function startApp() {
     var s = document.createElement("script");
-    s.src = "app.js?v=20261231p";
+    s.src = "app.js?v=20261231q";
     s.async = false;
     document.body.appendChild(s);
   }

@@ -1345,11 +1345,12 @@ function renderLiveBlock(items) {
       const isKE = String(it.f || "").toUpperCase().startsWith("KE");
       const acMatch = (isKE && it.reg) ? findAcByReg(it.reg) : null;
       const gPill = getGalleySpecPill(it) + getBassinetPill(it, acMatch) + getMealLoadPill(it);
-      const ttlPill = acMatch ? `<span class="live-sub-pill">${esc(acMatch.type)} · ${esc(acMatch.ttl)}석</span>` : "";
+      const acIco = acIconSvg(it.sub);
+      const ttlPill = acMatch ? `<span class="live-sub-pill">${acIco}${esc(acMatch.type)} · ${esc(acMatch.ttl)}석</span>` : "";
       const regBtn = it.reg
         ? `<button class="live-reg-btn${(isKE && acMatch) ? "" : " live-reg-plain"}" type="button" data-reg-open="${esc(it.reg)}" aria-label="${esc(it.reg)} 기체 운항 동선 보기" aria-haspopup="dialog" aria-controls="regModal">${esc(it.reg)}</button>`
         : "";
-      const subPill = (!acMatch && it.sub) ? `<span class="live-sub-pill">${esc(it.sub)}</span>` : "";
+      const subPill = (!acMatch && it.sub) ? `<span class="live-sub-pill">${acIco}${esc(it.sub)}</span>` : "";
       const galleyBtn = galleyJumpBtnHtml({ fid: it.f, reg: it.reg || "", sub: it.sub || "", cls: "live-galley-jump" });
       acRowHtml = `<div class="live-ac-row">${regBtn}${subPill}${gPill}${ttlPill}${galleyBtn}</div>`;
     }
@@ -10445,8 +10446,8 @@ function schedUpcomingCardHtml(it, isArr) {
   return `<div class="${cls.join(" ")}" id="${idAttr}" data-sched-card="1" data-sched-side="${isArr ? "A" : "D"}" data-sched-fid="${esc(it.fid)}" data-sched-jump="${esc(it.fid)}" data-sched-date="${esc(it.dateMmdd)}" data-sched-upcoming="1"${it.pairKey ? ` data-sched-pair="${esc(it.pairKey)}"` : ""}${styleAttr} role="button" tabindex="0" aria-label="${esc(aria + " · " + jumpLabel)}" title="${esc(jumpLabel)}">
     <button type="button" class="sched-del" data-sched-del="${esc(it.fid)}" aria-label="${esc(fidDisp)} 삭제">×</button>
     <div class="sched-top"><span class="sched-date-chip is-upcoming">${esc(it.dateMmdd)}</span><span class="sched-time">${esc(timeTxt)}</span><span class="sched-upcoming-tag">예정</span></div>
-    <div class="sched-fid">${esc(fidDisp)}</div>${pairHtml}
-    <div class="sched-ac-line"><span class="sched-ac-reg">${esc(regDisp || "-")}</span><span class="sched-ac-dot">·</span><span class="sched-ac-sub">${esc(subDisp || "-")}</span>${schedCheckBtn}${schedGalBtn}</div>
+    ${schedCdHtml(it, isArr)}<div class="sched-fid">${esc(fidDisp)}</div>${pairHtml}
+    <div class="sched-ac-line"><span class="sched-ac-reg">${esc(regDisp || "-")}</span><span class="sched-ac-dot">·</span><span class="sched-ac-sub">${acIconSvg(subDisp)}${esc(subDisp || "-")}</span>${schedCheckBtn}${schedGalBtn}</div>
   </div>`;
 }
 function schedCardHtml(it, isArr, dayMmdd) {
@@ -10503,14 +10504,14 @@ function schedCardHtml(it, isArr, dayMmdd) {
   let acChgHtml = "";
   if (regChg) acChgHtml += `<span class="sched-chg-badge chg-ac" title="AC변경 ${esc(regChg.from)} → ${esc(regChg.to)}" aria-label="AC변경 ${esc(regChg.from)} → ${esc(regChg.to)}">AC변경</span>`;
   if (subChg) acChgHtml += `<span class="sched-chg-badge chg-type" title="기종변경 ${esc(subChg.from)} → ${esc(subChg.to)}" aria-label="기종변경 ${esc(subChg.from)} → ${esc(subChg.to)}">기종변경</span>`;
-  const acHtml = `<div class="sched-ac-line"><span class="sched-ac-reg">${esc(regDisp || "-")}</span><span class="sched-ac-dot">·</span><span class="sched-ac-sub">${esc(subDisp || "-")}</span>${schedCheckBadgeHtml(it, isArr)}${acChgHtml}${galleyJumpBtnHtml({ fid: it.fid, reg: it.reg || "", sub: it.sub || "", cls: "sched-galley-jump" })}</div>`;
+  const acHtml = `<div class="sched-ac-line"><span class="sched-ac-reg">${esc(regDisp || "-")}</span><span class="sched-ac-dot">·</span><span class="sched-ac-sub">${acIconSvg(subDisp)}${esc(subDisp || "-")}</span>${schedCheckBadgeHtml(it, isArr)}${acChgHtml}${galleyJumpBtnHtml({ fid: it.fid, reg: it.reg || "", sub: it.sub || "", cls: "sched-galley-jump" })}</div>`;
   const aria = fidDisp + " " + (isArr ? "도착" : "출발") + " " + timeTxt + (dockVal ? " 도크 " + dockVal : "");
   const jumpLabel = (isArr ? "도착" : "출발") + " 탭에서 보기";
   /* 2026-12-30 지시: 편명 버튼 대신 카드 전체(× 제외) 클릭 → 해당 탭 카드로 점프 — data-sched-jump·date를 카드 루트에 */
   return `<div class="${cls.join(" ")}" id="${idAttr}" data-sched-card="1" data-sched-side="${isArr ? "A" : "D"}" data-sched-fid="${esc(it.fid)}" data-sched-jump="${esc(it.fid)}" data-sched-date="${esc(it.dateMmdd)}" data-sched-pair="${esc(it.pairKey)}"${arrBlk ? ` data-arr-blink="${arrBlk.kind}" data-arr-blink-until="${arrBlk.until}"` : ""}${styleAttr} role="button" tabindex="0" aria-label="${esc(aria + " · " + jumpLabel)}" title="${esc(jumpLabel)}">
     <button type="button" class="sched-del" data-sched-del="${esc(it.fid)}" aria-label="${esc(fidDisp)} 삭제">×</button>
     <div class="sched-top">${dateHtml}<span class="sched-time">${esc(timeTxt)}</span>${delayHtml}${arrStHtml}</div>
-    ${schedRow}
+    ${schedCdHtml(it, isArr)}${schedRow}
     <div class="sched-fid">${esc(fidDisp)}</div>
     ${dockHtml}
     ${stayHtml}
@@ -10931,7 +10932,7 @@ function toggleSchedPairSel(key) {
    · × 버튼 = 삭제만 / 카드 안 글씨(텍스트 요소) = 도착·출발 탭 점프 / 카드 빈 여백 = 점프 없이
      누른 카드 + 연결된 상대 카드 + 가운데 SVG 연결선을 20초간 빤짝빤짝(@keyframes schedPairBlink 0.5s×40).
    · 연결편 없는 단독 카드는 자기 카드만 빤짝. 20초 안에 다른 카드 빈 곳을 누르면 기존 타이머 clearTimeout 후 새 쌍으로 20초 재시작. */
-const SCHED_CARD_TEXT_SEL = ".sched-fid,.sched-time,.sched-date-chip,.sched-due,.sched-sched-row,.sched-delay,.sched-upcoming-tag,.sched-arr-status,.sched-city,.sched-gate,.sched-hagi,.sched-dur,.sched-ac-reg,.sched-ac-dot,.sched-ac-sub,.sched-sub,.sched-stay-txt,.sched-tight,.sched-conn-arr,.sched-chg-badge,.sched-dock-badge";
+const SCHED_CARD_TEXT_SEL = ".sched-fid,.sched-cd,.sched-time,.sched-date-chip,.sched-due,.sched-sched-row,.sched-delay,.sched-upcoming-tag,.sched-arr-status,.sched-city,.sched-gate,.sched-hagi,.sched-dur,.sched-ac-reg,.sched-ac-dot,.sched-ac-sub,.sched-sub,.sched-stay-txt,.sched-tight,.sched-conn-arr,.sched-chg-badge,.sched-dock-badge";
 let schedBlinkTimer = 0;
 let schedBlinkPairKey = "";
 let schedBlinkEls = [];
@@ -11750,7 +11751,6 @@ function applySkin(id) {
   if (btn) {
     btn.textContent = sk.label;
     btn.setAttribute("aria-label", "테마 스킨 바꾸기 (현재: " + sk.name + ")");
-    btn.setAttribute("title", "테마 스킨 바꾸기 · 현재 " + sk.name);
   }
   try {
     const meta = document.querySelector('meta[name="theme-color"]');
@@ -11777,4 +11777,144 @@ function writeSkin(id) {
   }
 })();
 /* ==== THEME-SKIN-BLOCK-END ==== */
+
+/* ==== ACFT-ICON-BLOCK-START ====
+   ✈️ 2026-12-31 추가 요청(12번): 기종(sub)별 비행기 실루엣 미니 SVG 아이콘 (top view · 24x24 · currentColor)
+   · 4발 점보(388 더블덱 / 748·744 앞 혹) · 대형 쌍발(77W·359·789·351…) · 중대형 쌍발(333·332…)
+     · 협동체(321·738·7M8·32Q…) · 소형(223·221) · 미확인 코드는 기본 소형 제트기 실루엣으로 폴백
+   · sub 자체가 없으면 "" (아이콘 생략). 크기·색은 CSS(.ac-ico) — currentColor 상속이라 4종 스킨·야간 모드 자동 적응. */
+var __AC_ICO_MAP = null;
+function acIconMap() {
+  if (__AC_ICO_MAP) return __AC_ICO_MAP;
+  const map = {};
+  const groups = {
+    jumbo_double: ["388", "38S", "38I", "380", "383"],
+    jumbo_hump: ["748", "74H", "74N", "744", "74I", "747"],
+    wide_large: ["77W", "77I", "77P", "77Q", "772", "72R", "72Q", "72T", "77K", "7LP", "773", "77F", "77L", "359", "35K", "351", "350", "35J", "789", "78X", "78J", "781", "788", "787"],
+    wide_medium: ["333", "33Q", "33R", "33E", "33T", "33U", "332", "338", "339", "330", "331"],
+    narrow: ["321", "32Q", "32N", "3QP", "3QQ", "3QR", "320", "21N", "32A", "32B", "32C", "319", "738", "739", "73H", "73T", "73J", "7JQ", "7M8", "7MR", "7MB", "737", "736"],
+    small: ["223", "22Q", "221", "220"]
+  };
+  for (const k in groups) { for (let i = 0; i < groups[k].length; i++) map[groups[k][i]] = k; }
+  __AC_ICO_MAP = map;
+  return map;
+}
+var __AC_ICO_GEOM = null;
+function acIconGeom() {
+  if (__AC_ICO_GEOM) return __AC_ICO_GEOM;
+  __AC_ICO_GEOM = {
+    jumbo_double: { span: 10.6, fw: 3.0, engW: 1.5, engH: 3.1, engs: [0.42, 0.78], hump: "full" },
+    jumbo_hump:   { span: 10.3, fw: 2.7, engW: 1.45, engH: 2.9, engs: [0.42, 0.78], hump: "front" },
+    wide_large:   { span: 9.9, fw: 2.5, engW: 1.5, engH: 3.2, engs: [0.50], hump: "" },
+    wide_medium:  { span: 9.1, fw: 2.4, engW: 1.3, engH: 2.8, engs: [0.50], hump: "" },
+    narrow:       { span: 8.3, fw: 2.1, engW: 1.15, engH: 2.3, engs: [0.52], hump: "" },
+    small:        { span: 7.4, fw: 1.95, engW: 1.0, engH: 2.0, engs: [0.52], hump: "" },
+    fallback:     { span: 8.1, fw: 2.0, engW: 1.1, engH: 2.15, engs: [0.52], hump: "" }
+  };
+  return __AC_ICO_GEOM;
+}
+function acIconKindOf(subRaw) {
+  const s = String(subRaw == null ? "" : subRaw).trim().toUpperCase();
+  if (!s) return "";
+  return acIconMap()[s] || "fallback";
+}
+function acIconSvg(subRaw) {
+  const kind = acIconKindOf(subRaw);
+  if (!kind) return "";
+  const geoms = acIconGeom();
+  const g = geoms[kind] || geoms.fallback;
+  const cx = 12, half = g.fw / 2, rx = 0.45 * g.fw;
+  const rootLead = 8.6, rootTrail = 13.2, tipLead = 13.6, tipTrail = 14.8;
+  const tailSpan = Math.max(2.6, g.span * 0.40), tailRoot = half * 0.72;
+  const parts = [];
+  parts.push(`<path d="M ${cx - rx} ${rootLead} L ${cx - g.span} ${tipLead} L ${cx - g.span} ${tipTrail} L ${cx - rx} ${rootTrail} Z"/>`);
+  parts.push(`<path d="M ${cx + rx} ${rootLead} L ${cx + g.span} ${tipLead} L ${cx + g.span} ${tipTrail} L ${cx + rx} ${rootTrail} Z"/>`);
+  parts.push(`<path d="M ${cx - tailRoot} 18.5 L ${cx - tailSpan} 20.4 L ${cx - tailSpan} 21.1 L ${cx - tailRoot} 20.3 Z"/>`);
+  parts.push(`<path d="M ${cx + tailRoot} 18.5 L ${cx + tailSpan} 20.4 L ${cx + tailSpan} 21.1 L ${cx + tailRoot} 20.3 Z"/>`);
+  parts.push(`<rect x="${(cx - half).toFixed(2)}" y="1.3" width="${g.fw}" height="21.4" rx="${half}"/>`);
+  if (g.hump === "full") parts.push(`<rect x="${(cx - half - 0.35).toFixed(2)}" y="3.0" width="${(g.fw + 0.7).toFixed(2)}" height="13.2" rx="0.9"/>`);
+  else if (g.hump === "front") parts.push(`<rect x="${(cx - half - 0.38).toFixed(2)}" y="3.6" width="${(g.fw + 0.76).toFixed(2)}" height="4.6" rx="1.2"/>`);
+  for (let i = 0; i < g.engs.length; i++) {
+    const f = g.engs[i], sc = i === 0 ? 1 : 0.9;
+    const ew = g.engW * sc, eh = g.engH * sc, off = g.span * f;
+    const leY = rootLead + (tipLead - rootLead) * f, ey = leY - eh * 0.78;
+    parts.push(`<rect x="${(cx - off - ew / 2).toFixed(2)}" y="${ey.toFixed(2)}" width="${ew.toFixed(2)}" height="${eh.toFixed(2)}" rx="${(ew / 2).toFixed(2)}"/>`);
+    parts.push(`<rect x="${(cx + off - ew / 2).toFixed(2)}" y="${ey.toFixed(2)}" width="${ew.toFixed(2)}" height="${eh.toFixed(2)}" rx="${(ew / 2).toFixed(2)}"/>`);
+  }
+  return `<svg class="ac-ico ac-ico-${kind}" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false" fill="currentColor">${parts.join("")}</svg>`;
+}
+/* ==== ACFT-ICON-BLOCK-END ==== */
+
+/* ==== SCHED-COUNTDOWN-BLOCK-START ====
+   ⏱ 2026-12-31 추가 요청(5번): 스케쥴 탭 도착편 카드 30분 전 카운트다운 배지
+   · 대상: 스케쥴 도착편 카드(등록 편 + 연결 도착편, 오늘/익일 예정) 중 아직 도착·결항·회항이 아닌 편
+   · 예상 시각(e, 없으면 s)까지 30분 이내 → "⏱ 18분 후 착륙", 10분 이내 강조(is-hot),
+     0분 이하 미착륙 → "⏱ 곧 착륙"(is-soon). 이미 착륙(도착 전)이면 "N분 후 도착".
+   · 30초마다 DOM 텍스트만 갱신(schedCdTick) — 전체 리렌더 없이 시간이 줄어든다. */
+/* ⚠ 부팅 초기 렌더(restoreSavedTabAndScroll)가 이 블록보다 먼저 실행될 수 있어 상수는 함수 안 리터럴로 둔다(TDZ 방지). */
+function schedCdTargetMsFor(rec, dateKey) {
+  if (!rec) return null;
+  const raw = (rec.e && /^\d{4}$/.test(String(rec.e))) ? String(rec.e) : String(rec.s || "");
+  if (!/^\d{4}$/.test(raw)) return null;
+  return arrParseKstActualMs(raw, dateKey);
+}
+function schedCdStateFor(targetMs, landed, nowMs) {
+  if (!(targetMs > 0)) return null;
+  const now = (nowMs != null && isFinite(nowMs)) ? Number(nowMs) : Date.now();
+  const remain = targetMs - now;
+  if (remain > 30 * 60000) return null;   /* 30분 창 */
+  if (remain <= 0) {
+    if (landed) return null;                 /* 이미 착륙 — 착륙 배지와 중복 방지 */
+    return { kind: "soon", mins: 0, text: "⏱ 곧 착륙", cls: "is-soon" };
+  }
+  const mins = Math.ceil(remain / 60000);
+  return { kind: "min", mins: mins, text: "⏱ " + mins + "분 후 " + (landed ? "도착" : "착륙"), cls: mins <= 10 ? "is-hot" : "" };
+}
+function schedCdPrepare(it) {
+  if (!it || !it.rec) return null;
+  const dk = String(it.dateKey || "");
+  const today = pvDateKey(0), next = pvDateKey(1);
+  if (dk !== today && dk !== next) return null;   /* 오늘·익일 예정 도착편만 */
+  const rec = it.rec;
+  const remark = String(rec.r || "");
+  if (/도착/.test(remark)) return null;            /* 이미 도착한 편은 카운트다운 없음 */
+  if (/결항|회항/.test(remark)) return null;
+  const target = schedCdTargetMsFor(rec, dk);
+  if (!(target > 0)) return null;
+  const landed = /착륙/.test(remark);
+  const st = schedCdStateFor(target, landed, Date.now());
+  return { target: Math.round(target), landed: landed, text: st ? st.text : "", cls: st ? st.cls : "" };
+}
+function schedCdHtml(it, isArr) {
+  if (!isArr) return "";
+  const cd = schedCdPrepare(it);
+  if (!cd) return "";
+  return `<span class="sched-cd${cd.cls ? " " + cd.cls : ""}" data-sched-cd="1" data-sched-cd-target="${cd.target}" data-sched-cd-landed="${cd.landed ? "1" : "0"}"${cd.text ? "" : " hidden"}>${esc(cd.text)}</span>`;
+}
+function schedCdTick(nowMs) {
+  if (typeof document === "undefined" || !document.querySelectorAll) return 0;
+  let nodes;
+  try { nodes = document.querySelectorAll("[data-sched-cd]") || []; } catch (e) { return 0; }
+  const now = (nowMs != null && isFinite(nowMs)) ? Number(nowMs) : Date.now();
+  for (let i = 0; i < nodes.length; i++) {
+    const el = nodes[i];
+    const target = Number(el.getAttribute("data-sched-cd-target") || "0");
+    const landed = el.getAttribute("data-sched-cd-landed") === "1";
+    const st = schedCdStateFor(target, landed, now);
+    if (!st) {
+      if (!el.hidden) el.hidden = true;
+      if (el.textContent) el.textContent = "";
+      el.classList.remove("is-hot", "is-soon");
+      continue;
+    }
+    if (el.hidden) el.hidden = false;
+    if (el.textContent !== st.text) el.textContent = st.text;
+    el.classList.toggle("is-hot", st.cls === "is-hot");
+    el.classList.toggle("is-soon", st.cls === "is-soon");
+  }
+  return nodes.length;
+}
+setInterval(function () { try { schedCdTick(); } catch (e) {} }, 30000);
+/* ==== SCHED-COUNTDOWN-BLOCK-END ==== */
+
 
