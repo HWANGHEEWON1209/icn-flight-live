@@ -177,6 +177,8 @@ function getAllRoutes() {
 let clQuery = "";
 let clSheet = "ALL";
 let clShown = 30;
+/* 스케쥴 출발편 📋 체크 배지 → 체크 탭 점프 상태: null 또는 { query, idxs:[CL_INDEX 인덱스], label, note, mode } */
+let clJumpHits = null;
 const CL_PAGE = 30;
 let CL_INDEX = null;
 const CL_SHEET_LABEL = {};
@@ -215,6 +217,8 @@ const ICO_CHECK = '<svg class="ico ico-check" width="14" height="14" viewBox="0 
 const ICO_BELL = '<svg class="ico ico-bell" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M18 16v-5a6 6 0 1 0-12 0v5l-2 2h16l-2-2z"></path><path d="M10 20a2 2 0 0 0 4 0"></path></svg>';
 const ICO_BELL_OFF = '<svg class="ico ico-bell" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 11v5l-2 2h14"></path><path d="M18 16v-5a6 6 0 0 0-8.8-5.4"></path><path d="M9.4 6.6A6 6 0 0 1 18 11"></path><path d="M10 20a2 2 0 0 0 4 0"></path><path d="M4 4l16 16"></path></svg>';
 const ICO_GALLEY = '<svg class="ico ico-galley" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M3 10h18"></path><path d="M9 4v16"></path></svg>';
+/* 2026-12-31: 스케쥴 출발편 카드의 📋 체크 배지 아이콘(이모지 대신 인라인 SVG) */
+const ICO_CLIP = '<svg class="ico ico-clip" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="8" y="3" width="8" height="4" rx="1"></rect><path d="M16 5h2a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2"></path><path d="M8.5 12.5l2.2 2.2 4.8-4.8"></path></svg>';
 
 function parseSpecificFlightQuery(rawQ) {
   const s = String(rawQ || "").trim().toLowerCase().replace(/[\s-]/g, "");
@@ -6947,6 +6951,12 @@ function buildClIndex() {
       for (const n of (e.flx || [])) parts.push(alLo + n);
     }
     e._blob = clNorm(parts.join(" "));
+    /* 스케쥴 출발편 체크리스트 매칭용 캐시 (2026-12-31) */
+    e._flnNums = clFidNumList(e.fln);
+    e._flxNums = clFidNumList(e.flx);
+    e._hlNums = clHlNums(e.hl);
+    e._actToks = clActTokensOf(e);
+    CL_MATCH_CACHE = null;
     CL_SHEET_COUNT[e.s] = (CL_SHEET_COUNT[e.s] || 0) + 1;
     out.push(e);
   }
@@ -6996,7 +7006,7 @@ function clSearchScore(e, q, qSquashUp, tokens) {
   return s;
 }
 
-function clCardHtml(e, idx) {
+function clCardHtml(e, idx, jumpHit) {
   const alCls = e.al === "OZ" ? "oz" : "ke";
   const sheetLabel = CL_SHEET_LABEL[e.s] || e.s;
   const actTxt = (e.sub ? e.sub + " · " : "") + (e.act || "");
@@ -7004,7 +7014,7 @@ function clCardHtml(e, idx) {
   const desc = String(e.adesc || "").replace(/\s*·\s*$/, "");
   const isWangtap = /왕탑|왕복/.test(String(e.adesc || ""));
   const isPyeontap = !isWangtap && /편탑|편도/.test(String(e.adesc || ""));
-  let html = '<article class="cl-card">';
+  let html = '<article class="cl-card' + (jumpHit ? " cl-jump-hit" : "") + '">';
   html += `<button type="button" class="cl-head" data-clraw="${idx}" aria-label="${esc(String(e.flt || "").replace(/\s+/g, " ").trim())} 원본 Excel 표 보기"><span class="cl-air ${alCls}">${esc(e.al)}</span><span class="cl-flt">${esc(e.flt)}</span><span class="cl-head-right"><span class="cl-sheet">${esc(sheetLabel)}</span><span class="cl-raw-pill">원본 보기 ↗</span></span></button>`;
   html += `<div class="cl-acline">${isWangtap ? `<span class="badge badge-wangtap">왕탑</span>` : (isPyeontap ? `<span class="badge badge-pyeontap">편탑</span>` : "")}${e.act ? `<span class="cl-act">${esc(actTxt)}</span>` : ""}${e.seat ? `<span class="cl-seat">${esc(e.seat)}</span>` : ""}${city ? `<span class="cl-city">${esc(city)}</span>` : ""}</div>`;
   if (desc) html += `<div class="cl-desc">${esc(desc)}</div>`;
@@ -7054,7 +7064,16 @@ function renderChecklistTab() {
   if (clrEl) clrEl.style.display = raw ? "" : "none";
 
   const rows = [];
-  if (!tokens.length) {
+  const jumpOn = !!(clJumpHits && Array.isArray(clJumpHits.idxs) && clJumpHits.idxs.length);
+  if (jumpOn) {
+    /* 스케쥴 출발편 📋 체크 배지 → 매칭된 체크리스트만 강조해 보여 준다(검색어를 건드리면 일반 검색으로 전환) */
+    for (const jIdx of clJumpHits.idxs) {
+      const e = CL_INDEX[jIdx];
+      if (!e) continue;
+      if (clSheet !== "ALL" && e.s !== clSheet) continue;
+      rows.push({ e, idx: jIdx, score: 0, jumpHit: true });
+    }
+  } else if (!tokens.length) {
     for (let i = 0; i < CL_INDEX.length; i++) {
       const e = CL_INDEX[i];
       if (clSheet !== "ALL" && e.s !== clSheet) continue;
@@ -7081,9 +7100,13 @@ function renderChecklistTab() {
   }
 
   if (sumEl) {
-    sumEl.innerHTML = tokens.length
-      ? `<div class="result-count">검색 결과 <strong>${rows.length}</strong>개</div><span style="font-size:11.5px;color:var(--faint)">편명 일치 우선</span>`
-      : `<div class="result-count">체크리스트 <strong>${rows.length}</strong>개</div><span style="font-size:11.5px;color:var(--faint)">VER 1222 · 2026-12-21</span>`;
+    if (jumpOn) {
+      sumEl.innerHTML = `<div class="result-count">${esc(clJumpHits.label || "체크리스트 매칭")} <strong>${rows.length}</strong>개</div><span style="font-size:11.5px;color:var(--faint)">${esc(clJumpHits.note || "체크리스트 매칭")}</span>`;
+    } else {
+      sumEl.innerHTML = tokens.length
+        ? `<div class="result-count">검색 결과 <strong>${rows.length}</strong>개</div><span style="font-size:11.5px;color:var(--faint)">편명 일치 우선</span>`
+        : `<div class="result-count">체크리스트 <strong>${rows.length}</strong>개</div><span style="font-size:11.5px;color:var(--faint)">VER 1222 · 2026-12-21</span>`;
+    }
   }
 
   if (!CL_INDEX.length) {
@@ -7098,7 +7121,7 @@ function renderChecklistTab() {
   }
 
   const slice = rows.slice(0, clShown);
-  listEl.innerHTML = slice.map(r => clCardHtml(r.e, r.idx)).join("");
+  listEl.innerHTML = slice.map(r => clCardHtml(r.e, r.idx, !!r.jumpHit)).join("");
   if (moreEl) {
     if (rows.length > clShown) {
       moreEl.style.display = "";
@@ -7109,6 +7132,225 @@ function renderChecklistTab() {
   }
 }
 
+/* ==== SCHED-CL-BLOCK-START (스케쥴 출발편 → 체크리스트 배지, 2026-12-31) ====
+   희원님 지시: "앞으로 스케쥴에 올라오는 출발편은 기종과 ac넘버 편명이 일치하면 그에 맞는 체크리스트를
+   카드안에 기종옆에 배찌달아줘" — 스케쥴 탭 출발편 카드(D)에만, 편명·기종·AC넘버가 모두 일치할 때만 📋 체크 배지.
+   · 편명: 출발편 숫자가 체크리스트 fln(정편)·flx(구 OZ·붙임)에 정확히 일치 — 인천(ke_icn·oz_icn) 시트만(김포 제외).
+     도착지 ap 가 항목 codes 에 있으면 그 노선 항목만(다른 노선의 같은 숫자 충돌 방지 — 예: KE721 vs 구 OZ721 HKG).
+   · 기종: AC_CONFIG 등록번호(reg) → 정확한 ver 이 있으면 그 기종만(예: HL7791 → 772R → 72R).
+     없으면 sub → AC_SUB_VER_MAP → ver 별 체크리스트 act 코드(CL_VER_ACTS). 789P 는 GALLEY_ONLY_REG.
+     체크리스트 act 의 괄호 메모 333Q(A)·359P(A) 는 괄호를 뗀 base 로 비교하고, AC_CONFIG 갤리(g A/K)와
+     괄호가 같으면 더 구체적인 항목으로 우선. 쉼표 구분 33U,33T·72T,7LP 는 토큰별로 비교.
+   · AC넘버: 항목 hl 에 4자리 숫자가 있으면 출발편 reg 4자리(HL8254→8254)가 그 목록에 있어야만 일치.
+     hl 이 비면 기종+편명만으로 일치. reg 가 없는데 hl 이 지정된 항목은 일치로 보지 않는다.
+   · 우선순위: ke_icn → oz_icn · hl 명시 일치 우선 · act 더 구체적(갤리 일치 괄호) 우선 → 동률이면 모두 보여 준다.
+   · 배지 클릭: 체크 탭으로 점프(keBeginTabJump("checklist") → 상·하단 '← 스케쥴로 돌아가기') + 매칭 항목만 강조. */
+let CL_MATCH_CACHE = null;
+/* AC_CONFIG ver → 이 앱 체크리스트 act 코드 후보(대소문자 무관, 소문자로 비교) */
+const CL_VER_ACTS = {
+  "74HI": ["74HI", "74H"], "77WS": ["77WS"], "77WI": ["77WI"], "77WP": ["77WP"], "773Q": ["773Q"],
+  "772R": ["72R"], "772Q": ["72Q"], "772T": ["72T"], "77LP": ["7LP"], "772K": ["72K"],
+  "781P": ["781P"], "388S": ["388S"], "388I": ["388I"], "359P": ["359P"],
+  "333Q": ["333Q"], "333R": ["333R"], "333E": ["333E"], "333T": ["33T"], "333U": ["33U"],
+  "A321P": ["31P"], "A32QP": ["32QP"], "32QQ": ["3QQ"], "32QR": ["3QR"], "223Q": ["223Q"],
+  "739P": ["739P"], "73JQ": ["73JQ"], "7MBR": ["7M8R"], "73HT": ["73HT"], "789P": ["789P"]
+};
+/* 체크리스트 act 문자열 → 비교용 토큰 [{ base, memo }] — "33U,33T" → 33U·33T / "333Q(A)" → {333Q, A} */
+function clActTokensOf(e) {
+  const out = [];
+  const raw = String((e && e.act) || "").toUpperCase();
+  for (const part of raw.split(/[,\/·\s]+/)) {
+    const t = part.trim();
+    if (!t) continue;
+    const mm = t.match(/^([A-Z0-9]+?)(?:\(([AK])\))?$/);
+    if (mm) out.push({ base: mm[1], memo: mm[2] || "" });
+    else {
+      const base = t.replace(/\(.*?\)/g, "").trim();
+      if (base) out.push({ base: base, memo: "" });
+    }
+  }
+  return out;
+}
+/* 체크리스트 편명 토큰(fln/flx)을 숫자 문자열로 정규화 — 앞 0 제거·구분자 분리 */
+function clFidNumList(arr) {
+  const out = [];
+  for (const raw of (arr || [])) {
+    const parts = String(raw == null ? "" : raw).toUpperCase().split(/[\/,·\s]+/);
+    for (const part of parts) {
+      const mm = part.match(/^([A-Z]+)?0*(\d+)$/);
+      if (mm && mm[2]) out.push(String(parseInt(mm[2], 10)));
+    }
+  }
+  return out;
+}
+/* 항목 hl 문자열에서 4자리 등록번호 숫자만 추출 — "B777M5-1 8254 8284" → ["8254", "8284"] */
+function clHlNums(hlStr) {
+  const m = String(hlStr || "").match(/\d{4}/g);
+  return m ? m.slice() : [];
+}
+/* 스케쥴 출발편 1건의 체크리스트 매칭 결과 — 없으면 null, 있으면 { idxs, fid, sheet, label, note } */
+function schedCheckMatch(fidRaw, regRaw, subRaw, apRaw) {
+  const fid = normFid(fidRaw || "");
+  const fm = fid.match(/^([A-Z]+)(\d+)$/);
+  if (!fm) return null;
+  const al = fm[1];
+  if (al !== "KE" && al !== "OZ") return null;
+  const num = String(parseInt(fm[2], 10));
+  const reg = String(regRaw || "").trim().toUpperCase();
+  const sub = String(subRaw || "").trim().toUpperCase();
+  const ap = String(apRaw || "").trim().toUpperCase();
+  if (!CL_INDEX) CL_INDEX = buildClIndex();
+  if (!CL_INDEX.length) return null;
+  if (!CL_MATCH_CACHE) CL_MATCH_CACHE = Object.create(null);
+  const cacheKey = fid + "|" + reg + "|" + sub + "|" + ap;
+  if (cacheKey in CL_MATCH_CACHE) return CL_MATCH_CACHE[cacheKey];
+  let res = null;
+  /* 1) 기종 후보(act base) — AC_CONFIG 등록번호 → 정확한 ver, 없으면 789P 등록번호 → sub → ver 묶음 */
+  let acItem = null;
+  let acts = [];
+  if (reg) {
+    const ai = (typeof findAcIndexByRegText === "function") ? findAcIndexByRegText(reg) : -1;
+    if (ai >= 0 && typeof AC_CONFIG !== "undefined" && AC_CONFIG[ai]) {
+      acItem = AC_CONFIG[ai];
+      acts = (CL_VER_ACTS[acItem.ver] || []).slice();
+    } else {
+      const rm = reg.match(/(\d{4})$/);
+      if (rm && rm[1] && typeof GALLEY_ONLY_REG !== "undefined" && GALLEY_ONLY_REG[rm[1]]) acts = ["789P"];
+    }
+  }
+  if (!acts.length && sub) {
+    let vers = [];
+    try { vers = (typeof acVersBySub === "function") ? acVersBySub(sub) : []; } catch (e0) { vers = []; }
+    for (const v of vers) {
+      for (const a of (CL_VER_ACTS[v] || [])) if (acts.indexOf(a) < 0) acts.push(a);
+    }
+  }
+  const rm4 = reg.match(/(\d{4})$/);
+  const reg4 = rm4 ? rm4[1] : "";
+  if (acts.length) {
+    const actSet = Object.create(null);
+    for (const a of acts) actSet[a] = true;
+    const g = acItem ? String(acItem.g || "").toUpperCase() : "";
+    const hits = [];
+    for (let i = 0; i < CL_INDEX.length; i++) {
+      const e = CL_INDEX[i];
+      if (e.s !== "ke_icn" && e.s !== "oz_icn") continue; // 인천 출발만(김포 시트 제외)
+      const fln = e._flnNums || [];
+      const flx = e._flxNums || [];
+      if (fln.indexOf(num) < 0 && flx.indexOf(num) < 0) continue;
+      const codes = e.codes || [];
+      if (ap && codes.length && codes.map(c => String(c).toUpperCase()).indexOf(ap) < 0) continue; // 다른 노선 숫자 충돌 방지
+      let spec = -1;
+      for (const t of (e._actToks || [])) {
+        if (!actSet[t.base]) continue;
+        let sc = 0;
+        if (t.memo) sc = (g && t.memo === g) ? 2 : 1;
+        if (sc > spec) spec = sc;
+      }
+      if (spec < 0) continue;
+      const hlNums = e._hlNums || [];
+      let hlRank = 1;
+      if (hlNums.length) {
+        if (reg4 && hlNums.indexOf(reg4) >= 0) hlRank = 0;
+        else continue; // hl(기재) 지정 항목은 AC넘버까지 일치해야만
+      }
+      hits.push({ idx: i, e: e, sheetRank: e.s === "ke_icn" ? 0 : 1, hlRank: hlRank, spec: spec });
+    }
+    if (hits.length) {
+      hits.sort((a, b) => (a.sheetRank - b.sheetRank) || (a.hlRank - b.hlRank) || (b.spec - a.spec) || (a.idx - b.idx));
+      const top = hits[0];
+      const tier = hits.filter(h => h.sheetRank === top.sheetRank && h.hlRank === top.hlRank && h.spec === top.spec);
+      const sheetLabel = CL_SHEET_LABEL[top.e.s] || top.e.s;
+      const noteParts = ["편명 " + fmtFid4(fid), "기종 " + (sub || String(top.e.act || "")), "AC " + (reg || "-")];
+      if (top.hlRank === 0) noteParts.push("기재 일치");
+      noteParts.push(sheetLabel + " 시트");
+      res = {
+        idxs: tier.map(h => h.idx),
+        fid: fid,
+        sheet: top.e.s,
+        label: fmtFid4(fid) + " 체크리스트",
+        note: noteParts.join(" · ")
+      };
+    }
+  }
+  CL_MATCH_CACHE[cacheKey] = res;
+  return res;
+}
+/* 스케쥴 출발편 카드(기종 옆)의 📋 체크 배지 — 매칭 없으면 빈 문자열(가짜 배지 금지) */
+function schedCheckBadgeHtml(it, isArr) {
+  if (isArr || !it) return "";
+  const res = schedCheckMatch(it.fid, it.reg || "", it.sub || "", it.ap || "");
+  if (!res) return "";
+  const fidTxt = fmtFid4(it.fid);
+  const tip = fidTxt + " 로딩 체크리스트 " + res.idxs.length + "개 보기";
+  const attrs = `class="check-jump-btn sched-check-jump" data-sched-cl="1" data-cl-fid="${esc(it.fid)}" data-cl-reg="${esc(it.reg || "")}" data-cl-sub="${esc(it.sub || "")}" data-cl-ap="${esc(it.ap || "")}" aria-label="${esc(tip)}" title="${esc(tip)}"`;
+  return `<button type="button" ${attrs}>${ICO_CLIP}<span>체크</span></button>`;
+}
+function clJumpClear() { clJumpHits = null; }
+/* 점프 직후 첫 매칭 카드(.cl-jump-hit)가 상단 노란 '← 스케쥴로 돌아가기' 바 바로 아래에 오도록 —
+   switchTab 이 DOM 을 막 갈아 끼운 같은 태스크 직후라 폰트·레이아웃·상단 바 패딩이 자리 잡은 다음 프레임에 위치를 다시 잰다. */
+function clScrollToFirstHit(hasTarget) {
+  const go = () => {
+    try {
+      const hitEl = hasTarget ? (document.querySelector("#clList .cl-jump-hit") || document.querySelector(".cl-jump-hit")) : null;
+      if (!hitEl) {
+        try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch (e0) { try { window.scrollTo(0, 0); } catch (e0b) {} }
+        return;
+      }
+      const topBar = document.getElementById("jumpBackTopBar");
+      let barH = 0;
+      try {
+        if (topBar && topBar.style.display !== "none" && typeof topBar.getBoundingClientRect === "function") {
+          const bh = topBar.getBoundingClientRect().height;
+          if (bh > 0) barH = bh;
+        }
+      } catch (e1) { barH = 0; }
+      if (!barH) barH = 48;
+      const curY = Math.max(0, Number(window.scrollY || window.pageYOffset || 0) || 0);
+      const r = (typeof hitEl.getBoundingClientRect === "function") ? hitEl.getBoundingClientRect() : null;
+      if (r && typeof r.top === "number") {
+        const y = Math.max(0, Math.round(curY + r.top - barH - 8));
+        try { window.scrollTo({ top: y, behavior: "smooth" }); } catch (e2) { try { window.scrollTo(0, y); } catch (e2b) {} }
+      } else if (typeof hitEl.scrollIntoView === "function") {
+        try { hitEl.scrollIntoView({ block: "start", behavior: "smooth" }); } catch (e3) { try { hitEl.scrollIntoView(); } catch (e3b) {} }
+      }
+    } catch (e4) {}
+  };
+  try {
+    if (typeof requestAnimationFrame === "function") requestAnimationFrame(() => { requestAnimationFrame(go); });
+    else go();
+  } catch (e5) { go(); }
+}
+/* 스케쥴 출발편 📋 체크 배지 클릭 → 체크 탭 점프 + 매칭 항목 강조(상·하단 '← 스케쥴로 돌아가기' 바) */
+function schedCheckJump(fidRaw, regRaw, subRaw, apRaw) {
+  const fid = normFid(fidRaw || "");
+  if (!fid) return;
+  const res = schedCheckMatch(fid, regRaw || "", subRaw || "", apRaw || "");
+  if (!res) { try { showToast("일치하는 체크리스트가 없어요"); } catch (e0) {} return; }
+  keBeginTabJump("checklist");
+  clShown = CL_PAGE;
+  clSheet = "ALL";
+  try {
+    document.querySelectorAll("#clSheetChips .hagi-chip").forEach(b => {
+      b.classList.toggle("active", ((b.dataset && b.dataset.clsheet) || "ALL") === "ALL");
+    });
+  } catch (e1) {}
+  const inp = document.getElementById("clSearchInput");
+  clQuery = res.fid;
+  if (inp) inp.value = res.fid;
+  clJumpHits = { query: res.fid, idxs: res.idxs.slice(), label: res.label, note: res.note, mode: "sched" };
+  tabJumpBusy = true;
+  try { switchTab("checklist"); } finally { tabJumpBusy = false; }
+  try { showToast(res.label + " " + res.idxs.length + "개로 이동했어요"); } catch (e2) {}
+  updateJumpBackBar();
+  clScrollToFirstHit(true);
+}
+function schedCheckJumpFromEl(el) {
+  if (!el) return;
+  const g = (n, a) => (el.dataset && el.dataset[n]) || (el.getAttribute ? el.getAttribute(a) : "") || "";
+  schedCheckJump(g("clFid", "data-cl-fid"), g("clReg", "data-cl-reg"), g("clSub", "data-cl-sub"), g("clAp", "data-cl-ap"));
+}
+/* ==== SCHED-CL-BLOCK-END ==== */
 
 /* ================= 노선 통합 검색 탭 (EFF 2026.10.23) ================= */
 const ROUTE_CHIPS = [
@@ -7642,10 +7884,11 @@ function routeSearchEnter() {
   }
 })();
 
-document.getElementById("tabChecklist")?.addEventListener("click", () => switchTab("checklist"));
+document.getElementById("tabChecklist")?.addEventListener("click", () => { clJumpClear(); switchTab("checklist"); });
 document.getElementById("tabCafe")?.addEventListener("click", () => switchTab("cafe"));
 document.getElementById("clSearchInput")?.addEventListener("input", e => {
   clQuery = e.target.value || "";
+  clJumpClear();
   clShown = CL_PAGE;
   renderChecklistTab();
 });
@@ -7653,6 +7896,7 @@ bindSearchEnter(document.getElementById("clSearchInput"), renderChecklistTab);
 document.getElementById("clSearchClear")?.addEventListener("click", () => {
   const inp = document.getElementById("clSearchInput");
   clQuery = "";
+  clJumpClear();
   if (inp) { inp.value = ""; inp.focus(); }
   clShown = CL_PAGE;
   renderChecklistTab();
@@ -7664,6 +7908,7 @@ document.getElementById("clMoreBtn")?.addEventListener("click", () => {
 document.querySelectorAll("#clSheetChips .hagi-chip").forEach(btn => {
   btn.addEventListener("click", () => {
     clSheet = btn.dataset.clsheet || "ALL";
+    clJumpClear();
     clShown = CL_PAGE;
     document.querySelectorAll("#clSheetChips .hagi-chip").forEach(b => b.classList.toggle("active", b === btn));
     renderChecklistTab();
@@ -9829,6 +10074,8 @@ function schedUpcomingCardHtml(it, isArr) {
   const subDisp = String(it.sub || "").toUpperCase();
   /* 2026-12-31: 스케쥴 카드에도 기종·갤리 📐 도면 버튼 — 클릭하면 점프 없이 바로 원본 도면 모달 */
   const schedGalBtn = galleyJumpBtnHtml({ fid: it.fid, reg: it.reg || "", sub: it.sub || "", cls: "sched-galley-jump" });
+  /* 2026-12-31 지시: 스케쥴 출발편 카드 — 기종·AC넘버·편명이 모두 일치할 때만 기종 옆 📋 체크 배지 */
+  const schedCheckBtn = schedCheckBadgeHtml(it, isArr);
   const aria = fidDisp + " " + (isArr ? "도착" : "출발") + " " + it.dateMmdd + " " + timeTxt + " 예정";
   const jumpLabel = (isArr ? "도착" : "출발") + " 탭에서 보기";
   /* 스케쥴 출발 예정 카드: 연결된 도착편이 있으면 체류 대신 '도착 MM/DD HH:MM' + (타이트면) 타이트 배지 */
@@ -9842,7 +10089,7 @@ function schedUpcomingCardHtml(it, isArr) {
     <button type="button" class="sched-del" data-sched-del="${esc(it.fid)}" aria-label="${esc(fidDisp)} 삭제">×</button>
     <div class="sched-top"><span class="sched-date-chip is-upcoming">${esc(it.dateMmdd)}</span><span class="sched-time">${esc(timeTxt)}</span><span class="sched-upcoming-tag">예정</span></div>
     <div class="sched-fid">${esc(fidDisp)}</div>${pairHtml}
-    <div class="sched-ac-line"><span class="sched-ac-reg">${esc(regDisp || "-")}</span><span class="sched-ac-dot">·</span><span class="sched-ac-sub">${esc(subDisp || "-")}</span>${schedGalBtn}</div>
+    <div class="sched-ac-line"><span class="sched-ac-reg">${esc(regDisp || "-")}</span><span class="sched-ac-dot">·</span><span class="sched-ac-sub">${esc(subDisp || "-")}</span>${schedCheckBtn}${schedGalBtn}</div>
   </div>`;
 }
 function schedCardHtml(it, isArr, dayMmdd) {
@@ -9899,7 +10146,7 @@ function schedCardHtml(it, isArr, dayMmdd) {
   let acChgHtml = "";
   if (regChg) acChgHtml += `<span class="sched-chg-badge chg-ac" title="AC변경 ${esc(regChg.from)} → ${esc(regChg.to)}" aria-label="AC변경 ${esc(regChg.from)} → ${esc(regChg.to)}">AC변경</span>`;
   if (subChg) acChgHtml += `<span class="sched-chg-badge chg-type" title="기종변경 ${esc(subChg.from)} → ${esc(subChg.to)}" aria-label="기종변경 ${esc(subChg.from)} → ${esc(subChg.to)}">기종변경</span>`;
-  const acHtml = `<div class="sched-ac-line"><span class="sched-ac-reg">${esc(regDisp || "-")}</span><span class="sched-ac-dot">·</span><span class="sched-ac-sub">${esc(subDisp || "-")}</span>${acChgHtml}${galleyJumpBtnHtml({ fid: it.fid, reg: it.reg || "", sub: it.sub || "", cls: "sched-galley-jump" })}</div>`;
+  const acHtml = `<div class="sched-ac-line"><span class="sched-ac-reg">${esc(regDisp || "-")}</span><span class="sched-ac-dot">·</span><span class="sched-ac-sub">${esc(subDisp || "-")}</span>${schedCheckBadgeHtml(it, isArr)}${acChgHtml}${galleyJumpBtnHtml({ fid: it.fid, reg: it.reg || "", sub: it.sub || "", cls: "sched-galley-jump" })}</div>`;
   const aria = fidDisp + " " + (isArr ? "도착" : "출발") + " " + timeTxt + (dockVal ? " 도크 " + dockVal : "");
   const jumpLabel = (isArr ? "도착" : "출발") + " 탭에서 보기";
   /* 2026-12-30 지시: 편명 버튼 대신 카드 전체(× 제외) 클릭 → 해당 탭 카드로 점프 — data-sched-jump·date를 카드 루트에 */
@@ -10658,6 +10905,14 @@ function applyAddSchedFromUrl() {
   if (board) {
     board.addEventListener("click", function (e) {
       const t = e && e.target;
+      /* 2026-12-31 지시: 스케쥴 출발편 카드의 📋 체크 배지 → 카드 점프·쌍 빤짝 대신 체크 탭의 매칭 체크리스트로 점프 */
+      const schedCheckBtn = (t && t.closest) ? t.closest("[data-sched-cl]") : null;
+      if (schedCheckBtn) {
+        if (e.stopPropagation) e.stopPropagation();
+        if (e.preventDefault) e.preventDefault();
+        schedCheckJumpFromEl(schedCheckBtn);
+        return;
+      }
       /* 2026-12-31: 스케쥴 카드의 📐 도면 버튼 → 카드 점프·쌍 빤짝 대신 바로 갤리 도면 모달 */
       const galJumpBtn = (t && t.closest) ? t.closest("[data-jump-ac]") : null;
       if (galJumpBtn) {
