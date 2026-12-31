@@ -2313,24 +2313,47 @@
     display: flex;
     align-items: center;
     gap: 6px;
+    flex: 1 1 auto;
     min-width: 0;
     line-height: 1.35;
   }
   .watch-bar-left strong { color: #FFFBEB; }
+  /* 2026-12-31 지시: 알림음 테스트 옆에 깜빡임 미리보기 버튼 — 두 버튼을 한 줄에 나란히 */
+  .watch-test-group {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex: none;
+  }
   .watch-test-btn {
     appearance: none;
     border: 1px solid rgba(251, 191, 36, 0.45);
     background: rgba(245, 158, 11, 0.18);
     color: #FEF3C7;
     border-radius: 9px;
-    padding: 6px 10px;
+    padding: 6px 8px;
     font: inherit;
-    font-size: 11.5px;
+    font-size: 11px;
     font-weight: 700;
     white-space: nowrap;
     cursor: pointer;
   }
   .watch-test-btn:active { transform: scale(0.96); }
+  /* 깜빡임 미리보기 중 버튼 — 상태색(착륙=노랑·도착=초록·지연=빨강)으로 켜짐 표시 */
+  .watch-test-btn.pv-on {
+    background: var(--pv-c, #FACC15);
+    border-color: var(--pv-c, #FACC15);
+    color: #0B1020;
+    font-weight: 900;
+    box-shadow: 0 0 0 1.5px var(--pv-c, #FACC15), 0 0 10px var(--pv-c, #FACC15);
+  }
+  .watch-test-btn.pv-land  { --pv-c: #FACC15; }
+  .watch-test-btn.pv-arr   { --pv-c: #22C55E; }
+  .watch-test-btn.pv-delay { --pv-c: #FF3B30; }
+  @media (max-width: 360px) {
+    .watch-bar { gap: 5px; padding: 8px 8px; }
+    .watch-test-btn { padding: 5px 6px; font-size: 10.5px; }
+  }
 
   .alert-banner {
     display: none;
@@ -5516,6 +5539,7 @@
   body.night-dim .watch-bar { background: rgba(245, 158, 11, 0.06); border-color: rgba(251, 191, 36, 0.20); color: #E0C77A; }
   body.night-dim .watch-bar-left strong { color: #EFE2B8; }
   body.night-dim .watch-test-btn { background: rgba(245, 158, 11, 0.12); color: #F0DDA6; }
+  body.night-dim .watch-test-btn.pv-on { background: var(--pv-c, #FACC15); border-color: var(--pv-c, #FACC15); color: #0B1020; }
   body.night-dim .tab-btn { color: #94A1B6; }
   body.night-dim .tab-btn.active { color: #F2F5FA; border-color: rgba(147, 197, 253, 0.24); }
   body.night-dim .scroll-nav-btn { background: #AEB9C9; border-color: rgba(255, 255, 255, 0.14); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5); }
@@ -6121,7 +6145,10 @@
     <div class="watch-bar-left" id="watchBarText">
       <span>관심편 <strong>0</strong>건 · 자정(00:00) 자동 초기화</span>
     </div>
-    <button class="watch-test-btn" id="soundTestBtn" type="button">알림음 테스트</button>
+    <div class="watch-test-group">
+      <button class="watch-test-btn" id="soundTestBtn" type="button">알림음 테스트</button>
+      <button class="watch-test-btn" id="glowTestBtn" type="button" aria-pressed="false" title="🔔 스케쥴 탭 깜빡임 미리보기 (10초 · 누를 때마다 착륙→도착→지연)">깜빡임 테스트</button>
+    </div>
   </div>
 
   <div class="alert-banner" id="alertBanner" role="alert" aria-live="assertive">
@@ -7013,7 +7040,7 @@
   }
   function startApp() {
     var s = document.createElement("script");
-    s.src = "app.js?v=20261231m";
+    s.src = "app.js?v=20261231n";
     s.async = false;
     document.body.appendChild(s);
   }

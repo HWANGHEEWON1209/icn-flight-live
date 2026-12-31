@@ -2153,6 +2153,23 @@ function getSchedAlertFids() {
   return out;
 }
 
+/* 2026-12-31 지시: 🔔 스케쥴 탭 숫자 배지·알림 등록 문구 = 수동 알림(getWatchedFids) + 스케쥴 알림 대상(getSchedAlertFids)을
+   편명 Set으로 합친 목록(중복 제거). 예: CZ339가 스케쥴에만 1편 있으면 배지 1 · "알림 등록 1건". */
+function getAllAlertFids() {
+  const out = [];
+  const seen = {};
+  const add = function (f) { const nf = normFid(f || ""); if (nf && !seen[nf]) { seen[nf] = 1; out.push(nf); } };
+  try {
+    const w = getWatchedFids();
+    for (let i = 0; i < w.length; i++) add(w[i]);
+  } catch (e1) {}
+  let schedList = null;
+  try { schedList = getSchedAlertFids(); } catch (e2) { schedList = null; }
+  if (!schedList) { try { schedList = loadSchedFids(); } catch (e3) { schedList = []; } }
+  for (let i = 0; i < schedList.length; i++) add(schedList[i]);
+  return out;
+}
+
 function checkWatchedFlights() {
   cleanupExpiredWatches();
   try { schedTabGlowRender(); } catch (eGlow0) {}
@@ -2289,6 +2306,10 @@ function checkWatchedFlights() {
    · 스케쥴 탭을 이미 보고 있을 때 그 탭을 한 번 더 누르면 깔끔하게 해제. 기존 sched 카드 빤짝임(착륙 무한/도착 3분)은 그대로 둔다. */
 const SCHED_TAB_GLOW_KEY = "ke_sched_tab_glow";
 const SCHED_TAB_GLOW_MS = 60000;
+/* 2026-12-31 지시: 상단 '깜빡임 테스트' 미리보기 — 실제와 같은 schedTabGlowStart를 10초만 · 착륙→도착→지연 순서 */
+const SCHED_TAB_GLOW_PREVIEW_MS = 10000;
+const SCHED_TAB_GLOW_PREVIEW_ORDER = ["land", "arr", "delay"];
+let schedGlowPreviewStep = 0;
 let schedTabGlowTimer = 0;
 const SCHED_TAB_GLOW_META = {
   land: { cls: "glow-land", badge: "착륙" },
@@ -2340,6 +2361,18 @@ function schedTabGlowStop() {
   }
   const badge = document.getElementById("schedTabGlowBadge");
   if (badge) badge.textContent = "";
+  try { schedGlowPreviewSyncButton(null); } catch (ePrv0) {}
+}
+/* 미리보기 중일 때 '깜빡임 테스트' 버튼을 상태색으로 켜짐 표시 */
+function schedGlowPreviewSyncButton(st) {
+  const btn = document.getElementById("glowTestBtn");
+  if (!btn) return;
+  const on = !!(st && st.pv);
+  btn.classList.toggle("pv-on", on);
+  btn.classList.toggle("pv-land", on && st.kind === "land");
+  btn.classList.toggle("pv-arr", on && st.kind === "arr");
+  btn.classList.toggle("pv-delay", on && st.kind === "delay");
+  btn.setAttribute("aria-pressed", on ? "true" : "false");
 }
 /* 남은 시간만큼만 깜빡임 적용 — until이 지났으면 즉시 해제(타이머 재설정) */
 function schedTabGlowRender(nowMs) {
@@ -2362,13 +2395,18 @@ function schedTabGlowRender(nowMs) {
   }
   const badge = document.getElementById("schedTabGlowBadge");
   if (badge) badge.textContent = meta.badge;
+  try { schedGlowPreviewSyncButton(st); } catch (ePrv1) {}
   return true;
 }
-/* 착륙/도착/지연 전환 감지 시 호출 — 지금부터 60초. 진행 중 새 전환이 오면 새 상태로 다시 60초 */
-function schedTabGlowStart(kind, label, nowMs) {
+/* 착륙/도착/지연 전환 감지 시 호출 — 지금부터 60초. 진행 중 새 전환이 오면 새 상태로 다시 60초
+   · 4번째 인자 durationMs(선택)로 길이를 바꿀 수 있다(미리보기 10초) · 5번째 isPreview는 미리보기 표시용 */
+function schedTabGlowStart(kind, label, nowMs, durationMs, isPreview) {
   if (!SCHED_TAB_GLOW_META[kind]) return false;
   const now = (typeof nowMs === "number") ? nowMs : Date.now();
-  try { localStorage.setItem(SCHED_TAB_GLOW_KEY, JSON.stringify({ until: now + SCHED_TAB_GLOW_MS, kind: kind, label: label || "", at: now })); } catch (e) {}
+  const dur = (typeof durationMs === "number" && durationMs > 0) ? durationMs : SCHED_TAB_GLOW_MS;
+  const obj = { until: now + dur, kind: kind, label: label || "", at: now };
+  if (isPreview) obj.pv = 1;
+  try { localStorage.setItem(SCHED_TAB_GLOW_KEY, JSON.stringify(obj)); } catch (e) {}
   schedTabGlowRender(now);
   return true;
 }
@@ -2391,13 +2429,16 @@ function updateCounts() {
   if (elMemoCount) elMemoCount.textContent = String(memoN);
 
   const wFids = getWatchedFids();
+  /* 2026-12-31 지시: 🔔 스케쥴 탭 숫자 배지 · '알림 등록 N건' 문구 = 수동 알림 + 스케쥴 알림 대상 합집합(중복 제거) */
+  let alertN = wFids.length;
+  try { alertN = getAllAlertFids().length; } catch (eAll) { alertN = wFids.length; }
   updateFilterOptionLabels();
   const wtCnt = document.getElementById("watchTabCount");
-  if (wtCnt) wtCnt.textContent = String(wFids.length);
+  if (wtCnt) wtCnt.textContent = String(alertN);
   const wbTxt = document.getElementById("watchBarText");
   if (wbTxt) {
-    wbTxt.innerHTML = wFids.length
-      ? `<span class="watch-bar-jump" style="cursor:pointer">알림 등록 <strong>${wFids.length}</strong>건 모아보기 ›</span>`
+    wbTxt.innerHTML = alertN
+      ? `<span class="watch-bar-jump" style="cursor:pointer">알림 등록 <strong>${alertN}</strong>건 모아보기 ›</span>`
       : `<span class="watch-bar-jump" style="cursor:pointer">알림 등록 <strong>0</strong>건 · 탭해서 바로 등록</span>`;
   }
   const elClearAll = document.getElementById("watchClearAllBtn");
@@ -2565,7 +2606,13 @@ function renderWatchTab() {
   const fids = getWatchedFids();
   elWC.innerHTML = `등록된 알림 <strong>${fids.length}</strong>건`;
   if (!fids.length) {
-    elWL.innerHTML = `<div class="empty"><strong>등록된 알림 편명이 없어요</strong>위 입력창에 편명(예: KE718)을 넣거나<br>편명 조회 카드의 🔕 버튼을 눌러 등록해 보세요.</div>`;
+    let schedAlertN = 0;
+    try { schedAlertN = getSchedAlertFids().length; } catch (eSA) {}
+    elWL.innerHTML = `<div class="empty"><strong>등록된 알림 편명이 없어요</strong>`
+      + (schedAlertN
+        ? `스케쥴에 등록된 <b>${schedAlertN}</b>편이 자동 알림 대상이에요.<br>여기에 직접 알림을 추가하려면 위 입력창에 편명을 넣어 보세요.`
+        : `위 입력창에 편명(예: KE718)을 넣거나<br>편명 조회 카드의 🔕 버튼을 눌러 등록해 보세요.`)
+      + `</div>`;
     return;
   }
   const rows = sortFavWatchRows(fids.map(fid => {
@@ -5634,6 +5681,32 @@ if (elSoundTest) {
   elSoundTest.addEventListener("click", () => {
     const ok = playAlertChime();
     showToast(ok ? "알림음 테스트 재생!" : "이 기기에서 알림음을 지원하지 않아요");
+  });
+}
+/* 2026-12-31 지시: '깜빡임 테스트' 미리보기 버튼 — 누를 때마다 착륙(노랑) → 도착(초록) → 지연(빨강) 10초 미리보기,
+   지연 다음 한 번 더 누르면 바로 해제(중지). 실제 전환 알림의 60초 깜빡임은 그대로. */
+const elGlowTest = document.getElementById("glowTestBtn");
+if (elGlowTest) {
+  elGlowTest.addEventListener("click", () => {
+    const st = schedTabGlowState();
+    const pvActive = !!(st && st.pv && st.until > Date.now());
+    let idx;
+    if (pvActive) {
+      idx = SCHED_TAB_GLOW_PREVIEW_ORDER.indexOf(st.kind) + 1;
+      if (idx <= 0 || idx >= SCHED_TAB_GLOW_PREVIEW_ORDER.length) {
+        schedTabGlowStop();
+        schedGlowPreviewStep = 0;
+        showToast("깜빡임 미리보기 해제");
+        return;
+      }
+    } else {
+      idx = schedGlowPreviewStep % SCHED_TAB_GLOW_PREVIEW_ORDER.length;
+    }
+    const kind = SCHED_TAB_GLOW_PREVIEW_ORDER[idx];
+    schedGlowPreviewStep = (idx + 1) % SCHED_TAB_GLOW_PREVIEW_ORDER.length;
+    const badgeTxt = SCHED_TAB_GLOW_META[kind].badge;
+    schedTabGlowStart(kind, `미리보기 ${badgeTxt}`, Date.now(), SCHED_TAB_GLOW_PREVIEW_MS, true);
+    showToast(`미리보기: ${badgeTxt} 깜빡임 (10초)`);
   });
 }
 const elAlertReplay = document.getElementById("alertReplayBtn");
@@ -9984,6 +10057,8 @@ function loadSchedFids() {
 }
 function saveSchedFids() {
   try { localStorage.setItem(SCHED_LS_KEY, JSON.stringify(schedFids)); } catch (e) {}
+  /* 스케쥴 등록·해제 즉시 🔔 스케쥴 탭 배지·알림 등록 문구 갱신 */
+  try { updateCounts(); } catch (eCnt) {}
 }
 /* 카드의 🗓️ 스케쥴 등록/해제 토글 — 저장소를 다시 읽어 schedFids를 맞춘 뒤 단일 편명을 넣거나 뺀다 */
 function toggleSchedFidFromCard(fid) {
@@ -11291,6 +11366,8 @@ try { schedProcessLiveChanges(); } catch (eSchedInit) {}
     else setTimeout(applyScroll, 0);
   }
 })();
+/* 모든 선언이 끝난 뒤 한 번 더 배지·알림 등록 문구를 새로 고침(부팅 초기 호출은 일부 TDZ로 건너뛴 항목 보정) */
+try { updateCounts(); } catch (eCntBoot) {}
 window.addEventListener("scroll", keScheduleScrollSave, { passive: true });
 window.addEventListener("pagehide", keSaveScrollNow);
 window.addEventListener("beforeunload", keSaveScrollNow);
