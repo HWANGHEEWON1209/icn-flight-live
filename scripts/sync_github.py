@@ -41,6 +41,7 @@ CACHE_FLIGHTS_V = 2                    # compact flights 스키마 버전(v2: �
 CHANGE_KEYS = ("g", "st", "e", "r", "c", "x")  # 변경 로그 대상 필드
 CHANGE_MAX = 120
 _CACHED_FLIGHTS = {}                   # date_str -> 간결 예정편 목록(TTL 캐시에서 읽거나 새로 받을 때 채움)
+_CACHE_JOB_FAILED = {}                 # label -> 오류문자열 (이번 실행에서 실패해 빈 값이 된 캐시 잡)
 TERM = {"P01": "T1", "P02": "탑승동", "P03": "T2"}
 
 COND_KO = {
@@ -94,6 +95,12 @@ TODAY_RETRY_DELAY_SECONDS = 18    # 15~20초
 TODAY_RETRY_BUDGET_SECONDS = 300  # 이 시간을 넘기면 추가 재시도 생략(10분 timeout 보호)
 # 캐시 잡 동시 연결 수: 10 → 5 (data.go.kr 동시 버스트 완화)
 CACHE_JOB_WORKERS = 5
+# 2026-12-31: data.go.kr 일시 ConnectionError로 캐시 잡 한쪽(예: 내일 출발 dep_p1)이 비면
+# 그 날짜·방향이 0건인 live_preview/live_past가 정상을 덮어썼다(내일 1/1 출발 0건 → 늦은 도착편 next 전부 소실).
+# 실패한 캐시 잡은 같은 실행 안에서 최대 2라운드 재시도하고, 그래도 비면 직전 파일의 정상 항목을 보존한다.
+CACHE_RETRY_ROUNDS = 2
+CACHE_RETRY_DELAY_SECONDS = 5
+CACHE_RETRY_BUDGET_SECONDS = 420
 _SECRET_KEY = ""
 _HTTP_STATS = {"calls": 0, "quota": {}}  # 응답 헤더 X-RateLimit-Limit/Remaining 실측용(한도별 최신 잔여량)
 
@@ -976,11 +983,14 @@ def load_cached_by_reg(service_key: str, date_str: str, is_arr: bool) -> dict:
                 if (
                     cached.get("date") == date_str
                     and isinstance(cached.get("by_reg"), dict)
+                    and len(cached.get("by_reg")) > 0
                     and cached.get("flights_v") == CACHE_FLIGHTS_V
                     and isinstance(cached.get("flights"), list)
+                    and len(cached.get("flights")) > 0
                 ):
                     _CACHED_FLIGHTS[(date_str, bool(is_arr))] = cached["flights"]
                     return cached["by_reg"]
+                # 0건 캐시는 완성된 캐시로 인정하지 않는다 — TTL 안이어도 다시 받아온다.
     except Exception:
         pass
     endpoint = "getFltArrivalsDeOdp" if is_arr else "getFltDeparturesDeOdp"
@@ -1004,6 +1014,9 @@ def load_cached_by_reg(service_key: str, date_str: str, is_arr: bool) -> dict:
                         "t": rec.get("t", ""),
                     })
     flist = _compact_flights_for_cache(out)
+    if not flist and not by_reg:
+        # 0건 응답(일시 장애 등)은 캐시 파일로 저장하지 않는다 — 다음 실행에서 다시 받아오게
+        raise UpstreamError(f"empty result ({endpoint} {date_str})")
     _CACHED_FLIGHTS[(date_str, bool(is_arr))] = flist
     write_text_atomic(
         path,
@@ -1025,8 +1038,11 @@ def read_cached_by_reg_file(date_str: str, is_arr: bool):
             with open(path, "r", encoding="utf-8") as f:
                 cached = json.load(f)
             if cached.get("date") == date_str and isinstance(cached.get("by_reg"), dict):
-                if isinstance(cached.get("flights"), list):
-                    _CACHED_FLIGHTS[(date_str, bool(is_arr))] = cached["flights"]
+                fl = cached.get("flights") if isinstance(cached.get("flights"), list) else []
+                if not fl and not cached.get("by_reg"):
+                    return None  # 0건 캐시 파일은 없는 것으로 본다
+                if fl:
+                    _CACHED_FLIGHTS[(date_str, bool(is_arr))] = fl
                 return cached["by_reg"]
     except Exception:
         pass
@@ -1035,13 +1051,21 @@ def read_cached_by_reg_file(date_str: str, is_arr: bool):
 
 def load_cached_by_reg_safe(service_key: str, date_str: str, is_arr: bool, label: str) -> dict:
     """D-3~D-1/D+1~D+3 캐시 로드 — 실패해도 예외를 올리지 않아 오늘 도착/출발 저장·푸시를 막지 않는다.
-    실패 시 정제된 경고만 남기고, 기존 캐시 파일이 있으면 나이와 무관하게 그대로 사용한다."""
+    실패 시 정제된 경고만 남기고, 기존 캐시 파일이 있으면 나이와 무관하게 그대로 사용한다.
+    실패해서 빈 값으로 남으면 _CACHE_JOB_FAILED[label]에 기록해 main()이 같은 실행에서 재시도한다."""
     try:
-        return load_cached_by_reg(service_key, date_str, is_arr)
+        res = load_cached_by_reg(service_key, date_str, is_arr)
+        _CACHE_JOB_FAILED.pop(label, None)
+        return res
     except Exception as exc:
-        print(f"WARN cache {label} {date_str} skipped: {safe_err(exc, 120)}", file=sys.stderr)
+        err = safe_err(exc, 120)
+        print(f"WARN cache {label} {date_str} skipped: {err}", file=sys.stderr)
         old = read_cached_by_reg_file(date_str, is_arr)
-        return old if isinstance(old, dict) else {}
+        if isinstance(old, dict) and old:
+            _CACHE_JOB_FAILED.pop(label, None)
+            return old
+        _CACHE_JOB_FAILED[label] = err
+        return {}
 
 
 def load_yest_arr_by_reg(service_key: str, yest: str) -> dict:
@@ -1327,38 +1351,93 @@ def build_change_log(prev_doc: dict, flights: dict, now) -> list:
     return (new + [x for x in prev_list if isinstance(x, dict)])[:CHANGE_MAX]
 
 
-def build_preview(now) -> dict:
+def _read_json_file(path: str):
+    """있으면 JSON으로 읽고, 없거나 손상됐으면 None."""
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            return json.load(f)
+    except Exception:
+        return None
+
+
+def _prev_side_items(prev_doc, day: str, is_arr: bool) -> list:
+    """직전 live_preview/live_past 문서에서 특정 날짜·방향(d=A/D) 항목만 꺼낸다(한쪽 0건일 때 정상 데이터 보존용)."""
+    if not isinstance(prev_doc, dict):
+        return []
+    lst = prev_doc.get(day)
+    if not isinstance(lst, list):
+        return []
+    want = "A" if is_arr else "D"
+    return [x for x in lst if isinstance(x, dict) and x.get("d") == want]
+
+
+def _dep_by_reg_from_items(items: list, day: str) -> dict:
+    """직전 preview의 출발편 요약 목록 → 연결편(next) 계산용 by_reg 사전. dt = 날짜 + (변경/예정 시각)."""
+    by_reg = {}
+    for rec in items:
+        if not isinstance(rec, dict):
+            continue
+        reg = str(rec.get("reg") or "").strip().upper()
+        hhmm = str(rec.get("e") or rec.get("s") or "").strip()
+        if not reg or len(hhmm) != 4 or not hhmm.isdigit():
+            continue
+        by_reg.setdefault(reg, []).append({
+            "f": rec.get("f", ""),
+            "dt": f"{day}{hhmm}",
+            "ap": rec.get("ap", ""),
+            "nm": rec.get("nm", ""),
+            "s": rec.get("s", ""),
+            "e": rec.get("e", ""),
+            "g": rec.get("g", ""),
+            "st": rec.get("st", ""),
+            "t": rec.get("t", ""),
+        })
+    return by_reg
+
+
+def _build_day_window(now, offsets, prev_doc):
+    """offset 날짜들의 도착·출발 예정편을 모은다.
+    어떤 날짜든 도착(A)·출발(D) 중 한쪽이라도 0건이면 그 날짜를 '완성'으로 보지 않는다.
+    · 이번 실행에서 받은 쪽은 그대로 쓰고,
+    · 빠진 쪽은 직전 파일(live_preview/live_past)의 같은 날짜·방향 정상 항목으로 보존하며,
+    · 보존할 것도 없으면 missing으로 기록한다(0건 캐시를 완성으로 오인하지 않게)."""
+    out = {}
+    kept = []
+    missing = []
+    for off in offsets:
+        day = (now + timedelta(days=off)).strftime("%Y%m%d")
+        items = []
+        for is_arr in (True, False):
+            side = "A" if is_arr else "D"
+            cached = _CACHED_FLIGHTS.get((day, is_arr))
+            fresh = cached if isinstance(cached, list) and cached else []
+            if fresh:
+                items.extend(fresh)
+                continue
+            old = _prev_side_items(prev_doc, day, is_arr)
+            if old:
+                items.extend(old)
+                kept.append(f"{day}:{side}")
+            else:
+                missing.append(f"{day}:{side}")
+        if items:
+            items.sort(key=lambda i: (i.get("s", ""), i.get("d", ""), i.get("f", "")))
+            out[day] = items
+    return out, kept, missing
+
+
+def build_preview(now, prev_doc=None):
     """1일후(D+1)·2일후(D+2) 예정편 요약 { 'YYYYMMDD': [ {d,f,s,e,r,ap,nm,g,t,reg,sub,st,(c)}, ... ] }.
-    D+1/D+2 도착·출발 TTL 캐시(25분)에서 만들고 캐시가 없으면 그 날짜는 생략한다."""
-    out = {}
-    for off in (1, 2):
-        day = (now + timedelta(days=off)).strftime("%Y%m%d")
-        items = []
-        for is_arr in (True, False):
-            cached = _CACHED_FLIGHTS.get((day, is_arr))
-            if isinstance(cached, list):
-                items.extend(cached)
-        if items:
-            items.sort(key=lambda i: (i.get("s", ""), i.get("d", ""), i.get("f", "")))
-            out[day] = items
-    return out
+    D+1/D+2 도착·출발 TTL 캐시(25분)에서 만들고, 한쪽 방향이 비면 직전 live_preview의 정상 항목을 보존한다.
+    returns (out, kept, missing)"""
+    return _build_day_window(now, (1, 2), prev_doc)
 
 
-def build_past(now) -> dict:
+def build_past(now, prev_doc=None):
     """2일전(D-2)·1일전(D-1) 도착·출발 요약 { 'YYYYMMDD': [ {d,f,s,e,r,ap,nm,g,t,reg,sub,st,(c)}, ... ] }.
-    D-2/D-1 도착·출발 TTL 캐시(25분)에서 만들고 캐시가 없으면 그 날짜는 생략한다."""
-    out = {}
-    for off in (-2, -1):
-        day = (now + timedelta(days=off)).strftime("%Y%m%d")
-        items = []
-        for is_arr in (True, False):
-            cached = _CACHED_FLIGHTS.get((day, is_arr))
-            if isinstance(cached, list):
-                items.extend(cached)
-        if items:
-            items.sort(key=lambda i: (i.get("s", ""), i.get("d", ""), i.get("f", "")))
-            out[day] = items
-    return out
+    D-2/D-1 도착·출발 TTL 캐시(25분)에서 만들고, 한쪽 방향이 비면 직전 live_past의 정상 항목을 보존한다.
+    returns (out, kept, missing)"""
+    return _build_day_window(now, (-2, -1), prev_doc)
 
 
 # ── 구내식당 4곳 오늘·내일 식단 자동 갱신: icn-cafeteria.web.app 공개 R2 JSON → data/cafe.json ──
@@ -1684,6 +1763,9 @@ def main() -> int:
         except Exception:
             prev_flights = {}
             prev_doc = {}
+    # 직전 live_preview/live_past — 한쪽 방향 캐시 잡이 비었을 때 그 날짜·방향의 정상 항목을 보존하는 데 쓴다.
+    prev_preview_doc = _read_json_file(PREVIEW_PATH)
+    prev_past_doc = _read_json_file(PAST_PATH)
 
     # 2026-12-31: 오늘 도착·출발 2콜 최우선 실행 — 캐시 잡 10개보다 먼저 별도 2-worker 실행기에서 완료한다.
     # 둘 다 실패하면 18초 대기 후 최대 2회 더 시도한다. 캐시 잡은 오늘 데이터 확보 뒤에만 시작한다.
@@ -1719,11 +1801,31 @@ def main() -> int:
         raise UpstreamError(f"today arrivals/departures both failed ({arr_err} / {dep_err})")
 
     # 캐시 잡(D-3~D-1/D+1~D+3 10개): 오늘 데이터 확보 뒤 동시 연결 5개로 완만하게 실행
+    _CACHE_JOB_FAILED.clear()
     cache_res = {}
     with ThreadPoolExecutor(max_workers=CACHE_JOB_WORKERS) as pool:
         futs = {pool.submit(load_cached_by_reg_safe, key, d, is_arr, label): label for label, d, is_arr in cache_jobs}
         for fut in as_completed(futs):
             cache_res[futs[fut]] = fut.result()
+    # 2026-12-31: 일시 ConnectionError로 빈 캐시 잡(예: dep_p1 20270101 출발)은 같은 실행에서 최대 2라운드 재시도한다.
+    cache_retry_notes = []
+    for _rnd in range(1, CACHE_RETRY_ROUNDS + 1):
+        todo = [(label, d, is_arr) for label, d, is_arr in cache_jobs if label in _CACHE_JOB_FAILED]
+        if not todo:
+            break
+        elapsed_now = time.time() - t_start
+        if elapsed_now >= CACHE_RETRY_BUDGET_SECONDS:
+            print(f"WARN cache retry skipped: elapsed {elapsed_now:.1f}s >= {CACHE_RETRY_BUDGET_SECONDS}s", file=sys.stderr)
+            break
+        print(f"WARN cache retry round {_rnd}/{CACHE_RETRY_ROUNDS}: {','.join(label for label, _, _ in todo)} in {CACHE_RETRY_DELAY_SECONDS}s", file=sys.stderr)
+        time.sleep(CACHE_RETRY_DELAY_SECONDS)
+        with ThreadPoolExecutor(max_workers=min(len(todo), 2)) as pool2:
+            futs2 = {pool2.submit(load_cached_by_reg_safe, key, d, is_arr, label): label for label, d, is_arr in todo}
+            for fut in as_completed(futs2):
+                cache_res[futs2[fut]] = fut.result()
+        cache_retry_notes.append(f"r{_rnd}:{len(todo)}")
+    if _CACHE_JOB_FAILED:
+        print(f"WARN cache jobs still failed after retries: {','.join(sorted(_CACHE_JOB_FAILED))}", file=sys.stderr)
     partial_sides = []
     if arr_res is not None:
         arr, today_arr_by_reg = arr_res
@@ -1743,6 +1845,13 @@ def main() -> int:
     dep_p1 = cache_res.get("dep_p1") or {}
     dep_p2 = cache_res.get("dep_p2") or {}
     dep_p3 = cache_res.get("dep_p3") or {}
+    # 내일 출발(dep_p1)이 비었으면 직전 live_preview의 내일 출발편으로 연결편(next) 계산을 보존한다.
+    dep_p1_kept = ""
+    if not dep_p1:
+        fb_dep_p1 = _dep_by_reg_from_items(_prev_side_items(prev_preview_doc, d_plus_1, False), d_plus_1)
+        if fb_dep_p1:
+            dep_p1 = fb_dep_p1
+            dep_p1_kept = f"kept_prev_preview:{d_plus_1}:D({len(fb_dep_p1)}reg)"
 
     # Merge D-3 + D-2 + D-1 + D arrivals keyed by aircraft registration
     all_arr_by_reg = {}
@@ -1931,18 +2040,32 @@ def main() -> int:
     payload["flights"] = flights
     raw_json = json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
 
-    preview_obj = build_preview(now)
+    preview_obj, preview_kept, preview_missing = build_preview(now, prev_preview_doc)
     preview_json = None
     preview_state = "empty"
     if preview_obj:
         preview_json = json.dumps(preview_obj, ensure_ascii=False, separators=(",", ":"))
         preview_state = f"size({len(preview_json)}c)"
-    past_obj = build_past(now)
+        if preview_kept:
+            preview_state += f" kept[{','.join(preview_kept)}]"
+        if preview_missing:
+            preview_state += f" MISSING[{','.join(preview_missing)}]"
+    past_obj, past_kept, past_missing = build_past(now, prev_past_doc)
     past_json = None
     past_state = "empty"
     if past_obj:
         past_json = json.dumps(past_obj, ensure_ascii=False, separators=(",", ":"))
         past_state = f"size({len(past_json)}c)"
+        if past_kept:
+            past_state += f" kept[{','.join(past_kept)}]"
+        if past_missing:
+            past_state += f" MISSING[{','.join(past_missing)}]"
+    if preview_kept or preview_missing or past_kept or past_missing:
+        print(
+            f"WARN preview/past incomplete sides: pv_kept={preview_kept} pv_missing={preview_missing} "
+            f"past_kept={past_kept} past_missing={past_missing}",
+            file=sys.stderr,
+        )
 
     pub = publish_sync_payload(raw_json, now, preview_json, past_json, yj_wx_json)
 
@@ -1964,7 +2087,7 @@ def main() -> int:
         for k, v in sorted(_HTTP_STATS["quota"].items(), key=lambda kv: -_quota_num(kv[0]))
     )
     print(
-        f"SYNC_OK updated_at={payload['updated_at']} arr={len(arr)} dep={len(dep)} with_reg={with_reg} prev_linked={prev_count} next_linked={next_count} counts={counts}{wx_summary} dow={len(dow_map)}:{dow_state} chg={len(changes)} pv={preview_state}({sum(len(v) for v in preview_obj.values())}편) past={past_state}({sum(len(v) for v in past_obj.values())}편) yjwx={yj_wx_state} cafe={cafe_state} partial={','.join(partial_sides) or '-'} written={[k for k, v in pub.items() if v]} calls={_HTTP_STATS['calls']} rl={rl_txt} elapsed={time.time() - t_start:.1f}s bytes={len(raw_json.encode('utf-8'))}"
+        f"SYNC_OK updated_at={payload['updated_at']} arr={len(arr)} dep={len(dep)} with_reg={with_reg} prev_linked={prev_count} next_linked={next_count} counts={counts}{wx_summary} dow={len(dow_map)}:{dow_state} chg={len(changes)} pv={preview_state}({sum(len(v) for v in preview_obj.values())}편) past={past_state}({sum(len(v) for v in past_obj.values())}편) yjwx={yj_wx_state} cafe={cafe_state} partial={','.join(partial_sides) or '-'}{(' retry=' + ','.join(cache_retry_notes)) if cache_retry_notes else ''}{(' ' + dep_p1_kept) if dep_p1_kept else ''}{(' cache_failed=' + ','.join(sorted(_CACHE_JOB_FAILED))) if _CACHE_JOB_FAILED else ''} written={[k for k, v in pub.items() if v]} calls={_HTTP_STATS['calls']} rl={rl_txt} elapsed={time.time() - t_start:.1f}s bytes={len(raw_json.encode('utf-8'))}"
     )
     return 0
 
