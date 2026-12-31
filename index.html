@@ -5604,6 +5604,22 @@
   }
   .sched-help-sub { display: block; margin-top: 2px; font-size: 11px; color: var(--quiet); line-height: 1.45; }
   .sched-help-warn { color: #FCA5A5; font-weight: 800; }
+  .sched-help-tip {
+    margin: 0 0 10px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: rgba(250, 204, 21, 0.13);
+    border: 1px solid rgba(250, 204, 21, 0.6);
+    color: #FEF08A;
+    font-size: 12.5px;
+    font-weight: 800;
+    line-height: 1.45;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+    text-align: center;
+  }
+  .sched-help-tip b { color: #FDE047; font-weight: 900; }
+  .sched-help-tip .sched-help-tip-q { display: inline-block; color: #1C1917; background: #FDE047; border-radius: 6px; padding: 0 5px; font-weight: 900; white-space: nowrap; }
   .sched-help-copy {
     appearance: none; -webkit-appearance: none;
     width: 100%; min-height: 46px;
@@ -6179,6 +6195,7 @@
           <li><span class="st-num">2단계</span><span class="st-txt">아래 <b>📋 안내 문구 복사</b>를 누르면 <span class="key-note-yellow">안내 문구와 링크 형식이 바로 복사</span>돼요. 그대로 붙여 넣어 보내면 돼요.<span class="sched-help-sub">(앱 코드를 고칠 필요 없이, 사진에서 편명·도크만 읽어 링크 한 줄만 만들어 주는 방식이에요!)</span></span></li>
           <li><span class="st-num">3단계</span><span class="st-txt">만들어진 <b>링크</b>를 <span class="key-note-yellow">크롬이나 삼성 인터넷</span>으로 열면 내 폰 스케쥴 보드에 도착·출발·도크 번호가 한 번에 들어가요.<span class="sched-help-sub"><span class="sched-help-warn">⚠️ 카톡 안에서 열면 저장이 안 될 수 있어요!</span></span></span></li>
         </ol>
+        <div class="sched-help-tip" id="schedHelpTip">💡 <b>한 번만</b> 이렇게 학습시켜 놓으면, 다음번엔 <span class="sched-help-tip-q">"몇 조 스케쥴 올려줘"</span> 한 마디면 다 올라가요!</div>
         <button class="sched-help-copy" id="schedHelpCopyBtn" type="button" data-label="📋 안내 문구 복사">📋 안내 문구 복사</button>
         <details class="sched-help-full">
           <summary>복사될 안내 문구 보기</summary>
