@@ -10307,7 +10307,7 @@ function clearAllSchedTeamMembers() {
   saveSchedTeamMembers();
 }
 /* 원문 조 문자열 → 카드 배지 표시 {text, aria} — 슬래시 앞=앞조 · 3개면 가운데=중간조 · 4개 이상은 가운데 전부=중간조
-   2027-01-01 지시 2: membersMap[조번호] 이름이 있으면 '{조번호}조 이름,이름' · 이름 있는 조는 ' / '로 나열(각 조가 한 줄씩) ·
+   2027-01-01 지시 2: membersMap[조번호] 이름이 있으면 '{조번호}조 이름,이름' · 이름 있는 조는 ' / '로 이어 통째로 한 줄 가로 배치(접두어 없음) ·
    이름이 하나도 없으면 기존 숫자 조 폴백('30조' · '앞2 · 뒤30' · '앞1 · 중2 · 뒤3') 그대로 유지. */
 function schedTeamInfo(raw, membersMap) {
   const orig = schedCleanTeamVal(raw);
