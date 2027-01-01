@@ -3936,7 +3936,6 @@ function pvCardHtml(it) {
 
 function renderPreview() {
   pvSyncModeUI();
-  try { renderPeakPanel(); } catch (e0) {}
   const info = pvGetRows();
   const isArrTab = activeTab === "arr";
   const isDepTab = activeTab === "dep";
@@ -4388,174 +4387,8 @@ const ISSUE_KINDS = ["지연", "결항", "회항"];
 
 
 
-/* ==== PEAK-GRAPH / COPY-LINE BLOCK-START ====
-   ① 시간대별 피크 그래프(도착·출발 탭) · ② 한 줄 복사 버튼 공용 헬퍼 (2026-12-30) */
-const PEAK_CLOSED_KEY = "ke_peak_closed";
-/* 2026-12-30 추가 지시: 시간대별 피크 그래프는 기본적으로 접어 둔다(사용자가 이번 세션에서 펌은 경우만 펼침) */
-let peakOpen = false;
-try { peakOpen = sessionStorage.getItem(PEAK_CLOSED_KEY) === "0"; } catch (e) {}
-let peakJumpFlashEl = null;
-let peakJumpFlashTimer = 0;
-
-function peakHourLabel(h) { return (h < 10 ? "0" : "") + h; }
-function peakTimeOf(it) {
-  if (!it) return "";
-  const e = String(it.e == null ? "" : it.e).trim();
-  const s = String(it.s == null ? "" : it.s).trim();
-  if (/^\d{4}$/.test(e)) return e;
-  if (/^\d{4}$/.test(s)) return s;
-  return "";
-}
-/* 현재 보는 날짜(오늘은 liveData, 미리보기·과거는 pv 데이터)에서 현재 방향 편만 */
-function peakItems() {
-  const dir = peakDir();
-  const out = [];
-  if (pvIsPreview()) {
-    const data = pvDataFor(previewDay);
-    const key = pvSelectedKey();
-    const arr = (data && Array.isArray(data[key])) ? data[key] : [];
-    for (let i = 0; i < arr.length; i++) {
-      const it = arr[i];
-      if (it && it.d === dir) out.push(it);
-    }
-    return out;
-  }
-  if (liveData && liveData.flights) {
-    const fl = liveData.flights;
-    for (const k in fl) {
-      const it = fl[k];
-      if (it && it.d === dir) out.push(it);
-    }
-  }
-  return out;
-}
-function peakDir() { return activeTab === "dep" ? "D" : "A"; }
-function peakCategory(it) {
-  const fid = String((it && it.f) || "");
-  if (!normKeFid(fid)) return "other";
-  if (peakDir() === "A" && isGgkFlight(fid, (it && it.ap) || "", "")) return "ggk";
-  return "ke";
-}
-function buildPeakData() {
-  const dir = peakDir();
-  const items = peakItems();
-  const hours = [];
-  for (let h = 0; h < 24; h++) hours.push({ h: h, total: 0, ggk: 0, ke: 0, other: 0, firstFid: "", firstTime: "" });
-  for (let i = 0; i < items.length; i++) {
-    const it = items[i];
-    const t = peakTimeOf(it);
-    if (!/^\d{4}$/.test(t)) continue;
-    const h = Number(t.slice(0, 2));
-    if (!(h >= 0 && h <= 23)) continue;
-    const cat = peakCategory(it);
-    const slot = hours[h];
-    slot.total++;
-    slot[cat]++;
-    const fid = String(it.f || "");
-    if (!slot.firstFid || t < slot.firstTime || (t === slot.firstTime && fid < slot.firstFid)) {
-      slot.firstTime = t;
-      slot.firstFid = fid;
-    }
-  }
-  let max = 0, maxHour = -1, total = 0;
-  for (let h = 0; h < 24; h++) {
-    total += hours[h].total;
-    if (hours[h].total > max) { max = hours[h].total; maxHour = h; }
-  }
-  return { dir: dir, hours: hours, max: max, maxHour: maxHour, total: total, isToday: !pvIsPreview() };
-}
-function renderPeakPanel() {
-  const panel = document.getElementById("peakPanel");
-  if (!panel) return;
-  const isDirTab = (activeTab === "arr" || activeTab === "dep");
-  panel.style.display = isDirTab ? "" : "none";
-  if (!isDirTab) return;
-  const data = buildPeakData();
-  const body = document.getElementById("peakBody");
-  const btn = document.getElementById("peakToggleBtn");
-  const arrow = document.getElementById("peakArrow");
-  if (btn) btn.setAttribute("aria-expanded", peakOpen ? "true" : "false");
-  if (body) body.style.display = peakOpen ? "" : "none";
-  if (arrow) arrow.textContent = peakOpen ? "▲" : "▼";
-  const isDep = data.dir === "D";
-  const legend = document.getElementById("peakLegend");
-  if (legend) {
-    legend.innerHTML = isDep
-      ? `<span class="peak-lg"><i class="peak-sw peak-c-ke"></i>KE</span><span class="peak-lg"><i class="peak-sw peak-c-other"></i>외항사</span>`
-      : `<span class="peak-lg"><i class="peak-sw peak-c-ggk"></i>GGK 하기</span><span class="peak-lg"><i class="peak-sw peak-c-ke"></i>KE 하기</span><span class="peak-lg"><i class="peak-sw peak-c-other"></i>외항사</span>`;
-  }
-  const sumEl = document.getElementById("peakSum");
-  if (sumEl) {
-    sumEl.textContent = data.total
-      ? `가장 바쁜 ${peakHourLabel(data.maxHour)}시 · ${data.max}편`
-      : "표시할 편명 없음";
-  }
-  const bars = document.getElementById("peakBars");
-  if (!bars) return;
-  const nowH = Math.floor(nowKSTMinutes() / 60);
-  const H_BAR = 46;
-  const cats = isDep ? ["ke", "other"] : ["ggk", "ke", "other"];
-  let html = "";
-  for (let h = 0; h < 24; h++) {
-    const s = data.hours[h];
-    const isNow = data.isToday && h === nowH;
-    const stackH = data.max > 0 ? Math.round((s.total / data.max) * H_BAR) : 0;
-    let segs = "";
-    if (s.total > 0) {
-      for (let ci = 0; ci < cats.length; ci++) {
-        const c = cats[ci];
-        if (!s[c]) continue;
-        segs += `<span class="peak-seg peak-c-${c}" style="flex:${s[c]} 1 0"></span>`;
-      }
-    }
-    const active = s.total > 0 && s.firstFid;
-    const attrs = active ? ` data-peak-hour="${peakHourLabel(h)}" data-peak-fid="${esc(s.firstFid)}"` : " disabled";
-    html += `<button class="peak-col${isNow ? " is-now" : ""}${active ? "" : " is-empty"}" type="button"${attrs} aria-label="${peakHourLabel(h)}시 ${s.total}편${isNow ? " · 지금 시간대" : ""}">`
-      + `<span class="peak-cnt">${s.total > 0 ? s.total : ""}</span>`
-      + `<span class="peak-stack" style="height:${stackH}px">${segs}</span>`
-      + `<span class="peak-hr">${peakHourLabel(h)}</span>`
-      + `</button>`;
-  }
-  bars.innerHTML = html;
-}
-function flashPeakJumpTarget(el) {
-  if (!el || !el.classList) return;
-  try {
-    if (peakJumpFlashTimer) { clearTimeout(peakJumpFlashTimer); peakJumpFlashTimer = 0; }
-    if (peakJumpFlashEl && peakJumpFlashEl.classList) peakJumpFlashEl.classList.remove("peak-jump-hit");
-    el.classList.remove("peak-jump-hit");
-    void el.offsetWidth;
-    el.classList.add("peak-jump-hit");
-    peakJumpFlashEl = el;
-    peakJumpFlashTimer = setTimeout(() => {
-      peakJumpFlashTimer = 0;
-      try { if (peakJumpFlashEl && peakJumpFlashEl.classList) peakJumpFlashEl.classList.remove("peak-jump-hit"); } catch (e) {}
-      peakJumpFlashEl = null;
-    }, 1600);
-  } catch (e) {}
-}
-function jumpToPeakHour(hour, fid) {
-  const hh = String(hour || "");
-  let target = null;
-  if (fid) {
-    try {
-      target = document.querySelector('#resultList [data-live-fid="' + String(fid).replace(/["\\]/g, "\\$&") + '"]');
-    } catch (e) { target = null; }
-  }
-  if (!target) { showToast(hh + "시 편명이 현재 목록에 없어요"); return; }
-  let card = target;
-  try { if (target.closest) card = target.closest("article.item") || target; } catch (e2) {}
-  let top = 0;
-  try {
-    const rect = card.getBoundingClientRect ? card.getBoundingClientRect() : null;
-    const curY = Math.max(0, Number(window.scrollY || window.pageYOffset || 0) || 0);
-    if (rect && typeof rect.top === "number") top = curY + rect.top;
-  } catch (e3) { top = 0; }
-  let gap = 16;
-  try { if (document.body && document.body.classList && document.body.classList.contains("jump-topbar-show")) gap = 64; } catch (e4) {}
-  scrollNavTo(Math.max(0, Math.round(top - gap)));
-  flashPeakJumpTarget(card);
-}
+/* ==== COPY-LINE BLOCK-START ====
+   한 줄 복사 버튼 공용 헬퍼 (2026-12-30) · 2027-01-02 시간대 피크 그래프 제거 */
 function copyBtnHtml(text, extraCls, tagName) {
   const t = String(text || "");
   const cls = "copy-btn" + (extraCls ? " " + extraCls : "");
@@ -4718,23 +4551,7 @@ function copyFlightLine(text, btnEl, onDone) {
   } catch (e6) {}
   fallback();
 }
-(function bindPeakPanel() {
-  const btn = document.getElementById("peakToggleBtn");
-  if (btn) btn.addEventListener("click", () => {
-    peakOpen = !peakOpen;
-    try { sessionStorage.setItem(PEAK_CLOSED_KEY, peakOpen ? "0" : "1"); } catch (e) {}
-    try { renderPeakPanel(); } catch (e2) {}
-  });
-  const bars = document.getElementById("peakBars");
-  if (bars) bars.addEventListener("click", e => {
-    const col = (e && e.target && e.target.closest) ? e.target.closest("[data-peak-hour]") : null;
-    if (!col) return;
-    const hour = (col.dataset && col.dataset.peakHour) || col.getAttribute("data-peak-hour") || "";
-    const fid = (col.dataset && col.dataset.peakFid) || col.getAttribute("data-peak-fid") || "";
-    jumpToPeakHour(hour, fid);
-  });
-})();
-/* ==== PEAK-GRAPH / COPY-LINE BLOCK-END ==== */
+/* ==== COPY-LINE BLOCK-END ==== */
 
 /* #favList(즐겨찾기 목록)에 카드를 그리는 중인지 — 이때만 카드에 개별 삭제 버튼을 붙인다 */
 function renderCard(r) {
@@ -4904,7 +4721,6 @@ function render() {
   /* 내일·모레 미리보기 — '오늘'이면 아래 기존 경로를 100% 그대로 탄다 */
   if ((activeTab === "arr" || activeTab === "dep") && pvIsPreview()) { renderPreview(); return; }
   pvSyncModeUI();
-  try { renderPeakPanel(); } catch (e0) {}
   const rows = getFiltered();
   elClear.classList.toggle("show", elQ.value.length > 0);
   const isArrTab = activeTab === "arr";

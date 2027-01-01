@@ -5404,99 +5404,7 @@
   .wy-wind-s { stroke: var(--wy-wind); fill: none; }
   .wy-fog-s { stroke: var(--wy-fog); fill: none; }
 
-  /* ══ 2026-12-30: 시간대 피크 그래프 · 촉박 경고 · 한 줄 복사 · 변경 120건 ══ */
-  /* ① 시간대별 피크 그래프 (도착·출발 탭 상단, 접고 펼치기) */
-  .peak-panel {
-    margin: 0 0 10px;
-    border-radius: 13px;
-    border: 1px solid rgba(148, 163, 184, 0.28);
-    background: rgba(15, 23, 42, 0.66);
-    overflow: hidden;
-    min-width: 0;
-  }
-  .peak-toggle {
-    appearance: none;
-    width: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    min-height: 40px;
-    padding: 6px 12px;
-    border: 0;
-    background: transparent;
-    color: #E2E8F0;
-    font: inherit;
-    font-size: 12.5px;
-    font-weight: 800;
-    cursor: pointer;
-    text-align: left;
-    touch-action: manipulation;
-  }
-  .peak-toggle:active { background: rgba(148, 163, 184, 0.12); }
-  .peak-toggle-title { flex: none; white-space: nowrap; }
-  .peak-toggle-sum {
-    flex: 1 1 auto;
-    min-width: 0;
-    text-align: right;
-    font-size: 11.5px;
-    font-weight: 700;
-    color: #FDE68A;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .peak-toggle-arrow { flex: none; font-size: 10px; color: var(--quiet); }
-  .peak-body { padding: 2px 8px 8px; border-top: 1px solid rgba(148, 163, 184, 0.16); }
-  .peak-legend {
-    display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px;
-    padding: 6px 2px 5px; font-size: 10.5px; font-weight: 700; color: #CBD5E1;
-  }
-  .peak-lg { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
-  .peak-sw { display: inline-block; width: 8px; height: 8px; border-radius: 2px; }
-  .peak-c-ggk { background: #22C55E; }
-  .peak-c-ke { background: #3B82F6; }
-  .peak-c-other { background: #A78BFA; }
-  .peak-scroll { overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; min-width: 0; }
-  .peak-scroll::-webkit-scrollbar { display: none; }
-  .peak-bars {
-    display: flex; align-items: flex-end; gap: 2px;
-    min-width: 288px; height: 74px; padding: 0 1px;
-  }
-  .peak-col {
-    appearance: none;
-    flex: 1 1 0;
-    min-width: 10px;
-    height: 100%;
-    padding: 0;
-    border: 0;
-    border-radius: 5px;
-    background: transparent;
-    color: #94A3B8;
-    font: inherit;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 1px;
-    cursor: pointer;
-    touch-action: manipulation;
-  }
-  .peak-col:active { background: rgba(148, 163, 184, 0.16); }
-  .peak-col.is-empty { cursor: default; }
-  .peak-col.is-empty:active { background: transparent; }
-  .peak-col.is-now { background: rgba(250, 204, 21, 0.10); box-shadow: inset 0 0 0 1px rgba(250, 204, 21, 0.45); }
-  .peak-cnt { height: 11px; font-size: 8.5px; font-weight: 800; line-height: 11px; color: #CBD5E1; font-variant-numeric: tabular-nums; }
-  .peak-col.is-now .peak-cnt { color: #FDE047; }
-  .peak-stack {
-    width: 100%; max-width: 12px; display: flex; flex-direction: column-reverse;
-    border-radius: 3px 3px 0 0; overflow: hidden;
-  }
-  .peak-seg { display: block; width: 100%; min-height: 2px; }
-  .peak-hr { height: 11px; font-size: 8px; font-weight: 700; line-height: 11px; letter-spacing: -0.03em; }
-  .peak-col.is-now .peak-hr { color: #FDE077; font-weight: 900; }
-  .peak-foot { margin-top: 5px; font-size: 10px; font-weight: 600; color: var(--faint); text-align: center; }
-
+  /* ══ 2026-12-30: 촉박 경고 · 한 줄 복사 · 변경 120건 ══ */
   /* ② 촉박 연결편 필터 바 · 촉박 배지 */
   #tightBar { margin-top: 6px; }
   .gt-badge.gt-warn { font-weight: 800; }
@@ -5529,9 +5437,6 @@
   .copy-btn-sm:active { transform: scale(0.93); }
   .copy-btn-sm.copied { background: rgba(34, 197, 94, 0.22); border-color: rgba(52, 211, 153, 0.6); color: #86EFAC; }
   .watch-card-actions { display: inline-flex; align-items: center; gap: 6px; flex: none; }
-
-  /* ④ 시간대 피크 막대 클릭 점프 — 노란 하이라이트 링 잠깐 */
-  article.item.peak-jump-hit { animation: scrollNowPulse 1600ms ease-out 1; }
 
   /* ================= 2026-12-30 배치3: ② 기체 하루 동선 타임라인 · ⑤ 정미년 D-DAY 카운트 · 야간 근무 초다크 모드 ================= */
   /* ② 기체(HL) 하루 동선 타임라인 바 — #regModal 상단(편 목록 위) · 00:00~24:00 가로 바 */
@@ -7785,20 +7690,6 @@
       </label>
     </div>
 
-    <div id="peakPanel" class="peak-panel" aria-label="시간대별 편수 피크">
-      <button class="peak-toggle" id="peakToggleBtn" type="button" aria-expanded="false" aria-controls="peakBody">
-        <span class="peak-toggle-title">📊 시간대 피크</span>
-        <span class="peak-toggle-sum" id="peakSum"></span>
-        <span class="peak-toggle-arrow" id="peakArrow" aria-hidden="true">▼</span>
-      </button>
-      <div class="peak-body" id="peakBody" style="display:none">
-        <div class="peak-legend" id="peakLegend"></div>
-        <div class="peak-scroll" id="peakScroll">
-          <div class="peak-bars" id="peakBars"></div>
-        </div>
-        <div class="peak-foot" id="peakFoot">00시~23시 · 막대를 누르면 그 시간대 첫 편명으로 이동</div>
-      </div>
-    </div>
   </section>
 
   <section id="routeSection" style="display:none">
@@ -8422,7 +8313,7 @@
   }
   function startApp() {
     var s = document.createElement("script");
-    s.src = "app.js?v=20270102c";
+    s.src = "app.js?v=20270102d";
     s.async = false;
     document.body.appendChild(s);
   }

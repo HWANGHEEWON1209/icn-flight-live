@@ -7,7 +7,7 @@
 
 ```
 index.html              화면(HTML+CSS) · 부트스트랩(data 4개 fetch → app.js 실행)
-app.js                  앱 로직(8개 탭·5일 세그먼트·피크 그래프·촉박 경고·변경 로그 등) + 2분 자동 갱신
+app.js                  앱 로직(8개 탭·5일 세그먼트·촉박 경고·변경 로그 등) + 2분 자동 갱신
 manifest.json           PWA 매니페스트(홈 화면에 추가 → standalone 앱처럼 실행)
 icon-192.png, icon-512.png, icon-512-maskable.png
 checklist_data.js, checklist_raw.js, galley_orig/*.webp   체크리스트·갤리 도면 에셋
