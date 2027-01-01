@@ -1488,7 +1488,7 @@ function renderLiveBlock(items) {
           ${dirLabel ? `<span class="live-dir ${dirCls}">${dirLabel}</span>` : ""}
           <span class="live-fid ${getArrFidCls(it.f, isArr, it.ap, "")}">${esc(fmtFid4(it.f))}</span>
           ${prevDayBadge}
-          ${getHagiBadgeHtml(it.f, "", it.ap, "")}
+          ${isDomesticLive(it) ? "" : getHagiBadgeHtml(it.f, "", it.ap, "")}
           ${isRemoteStand(it.st || it.g) ? `<span class="badge badge-remote">리모트</span>` : ""}
           ${(() => { const mv = getStandMove(it); return mv ? `<span class="badge badge-move">이동 ${esc(mv.from)}→${esc(mv.to)}</span>` : ""; })()}
           <span class="live-time${isArr ? " arr-time-red" : ""}">${itemLiveStr ? `${esc(itemLiveStr)} ` : ""}${timeHtml}</span>
@@ -4229,7 +4229,7 @@ function isSchedFidOn(fid) {
 }
 function schedToggleBtnHtml(fid, opts) {
   const nf = normFid(fid);
-  if (!nf || !/^[A-Z]{2}\d{1,4}[A-Z]?$/.test(nf)) return "";
+  if (!nf || !/^[A-Z]{2,4}\d{1,4}[A-Z]?$/.test(nf)) return "";
   const on = isSchedFidOn(nf);
   const extra = (opts && opts.cls) ? " " + opts.cls : "";
   const disp = fmtFid4(nf);
@@ -10127,7 +10127,7 @@ function loadSchedFids() {
     if (!Array.isArray(arr)) return out;
     for (let i = 0; i < arr.length; i++) {
       const nf = normFid(arr[i]);
-      if (nf && /^[A-Z]{2}\d{1,4}[A-Z]?$/.test(nf) && out.indexOf(nf) < 0) out.push(nf);
+      if (nf && /^[A-Z]{2,4}\d{1,4}[A-Z]?$/.test(nf) && out.indexOf(nf) < 0) out.push(nf);
     }
   } catch (e) {}
   return out;
@@ -10140,7 +10140,7 @@ function saveSchedFids() {
 /* 카드의 🗓️ 스케쥴 등록/해제 토글 — 저장소를 다시 읽어 schedFids를 맞춘 뒤 단일 편명을 넣거나 뺀다 */
 function toggleSchedFidFromCard(fid) {
   const nf = normFid(fid);
-  if (!nf || !/^[A-Z]{2}\d{1,4}[A-Z]?$/.test(nf)) return false;
+  if (!nf || !/^[A-Z]{2,4}\d{1,4}[A-Z]?$/.test(nf)) return false;
   schedFids = loadSchedFids();
   const i = schedFids.indexOf(nf);
   let on = false;
@@ -10194,7 +10194,7 @@ function loadSchedDocks() {
     for (let i = 0; i < ks.length; i++) {
       const nf = normFid(ks[i]);
       const val = schedCleanDockVal(obj[ks[i]]);
-      if (nf && /^[A-Z]{2}\d{1,4}[A-Z]?$/.test(nf) && val) out[nf] = val;
+      if (nf && /^[A-Z]{2,4}\d{1,4}[A-Z]?$/.test(nf) && val) out[nf] = val;
     }
   } catch (e) {}
   return out;
@@ -10206,7 +10206,7 @@ function saveSchedDocks() {
     for (let i = 0; i < ks.length; i++) {
       const nf = normFid(ks[i]);
       const val = schedCleanDockVal(schedDocks[ks[i]]);
-      if (nf && /^[A-Z]{2}\d{1,4}[A-Z]?$/.test(nf) && val) clean[nf] = val;
+      if (nf && /^[A-Z]{2,4}\d{1,4}[A-Z]?$/.test(nf) && val) clean[nf] = val;
     }
     if (!Object.keys(clean).length) {
       localStorage.removeItem(SCHED_DOCKS_LS_KEY);
@@ -10268,7 +10268,7 @@ function loadSchedTeams() {
     for (let i = 0; i < ks.length; i++) {
       const nf = normFid(ks[i]);
       const val = schedCleanTeamVal(obj[ks[i]]);
-      if (nf && /^[A-Z]{2}\d{1,4}[A-Z]?$/.test(nf) && val) out[nf] = val;
+      if (nf && /^[A-Z]{2,4}\d{1,4}[A-Z]?$/.test(nf) && val) out[nf] = val;
     }
   } catch (e) {}
   return out;
@@ -10280,7 +10280,7 @@ function saveSchedTeams() {
     for (let i = 0; i < ks.length; i++) {
       const nf = normFid(ks[i]);
       const val = schedCleanTeamVal(schedTeams[ks[i]]);
-      if (nf && /^[A-Z]{2}\d{1,4}[A-Z]?$/.test(nf) && val) clean[nf] = val;
+      if (nf && /^[A-Z]{2,4}\d{1,4}[A-Z]?$/.test(nf) && val) clean[nf] = val;
     }
     if (!Object.keys(clean).length) {
       localStorage.removeItem(SCHED_TEAMS_LS_KEY);
@@ -11909,7 +11909,7 @@ function schedJumpToFlight(sideRaw, fidRaw, dateMmddRaw) {
 function schedResolveFidToken(tok) {
   let s = String(tok || "").trim().toUpperCase().replace(/[\s\-]+/g, "").replace(/[^A-Z0-9]/g, "");
   if (!s) return "";
-  if (/^[A-Z]{2}\d{1,4}[A-Z]?$/.test(s)) return normFid(s);
+  if (/^[A-Z]{2,4}\d{1,4}[A-Z]?$/.test(s)) return normFid(s);
   if (/^\d{1,4}$/.test(s)) {
     const num = String(Number(s));
     const maps = [liveData && liveData.flights, schedPreviewMapFor(pvDateKey(1))];
@@ -12030,7 +12030,7 @@ function applyAddSchedFromUrl() {
       if (cut <= 0) continue;
       const nf = normFid(tk.slice(0, cut));
       const dv = schedCleanDockVal(tk.slice(cut + 1));
-      if (!nf || !/^[A-Z]{2}\d{1,4}[A-Z]?$/.test(nf) || !dv) continue;
+      if (!nf || !/^[A-Z]{2,4}\d{1,4}[A-Z]?$/.test(nf) || !dv) continue;
       schedDocks[nf] = dv;
       docksSet++;
     }
@@ -12063,7 +12063,7 @@ function applyAddSchedFromUrl() {
       if (cut <= 0) continue;
       const nf = normFid(tk.slice(0, cut));
       const tv = schedCleanTeamVal(tk.slice(cut + 1));
-      if (!nf || !/^[A-Z]{2}\d{1,4}[A-Z]?$/.test(nf) || !tv) continue;
+      if (!nf || !/^[A-Z]{2,4}\d{1,4}[A-Z]?$/.test(nf) || !tv) continue;
       if (!schedTeamInfo(tv)) continue;
       schedTeams[nf] = tv;
       teamsSet++;
