@@ -1246,6 +1246,10 @@
   @media (prefers-reduced-motion: reduce) {
     #schedGlowToast { animation: none; }
   }
+  /* 짧은 화면(높이 780px 이하)·분할 화면: 오른쪽 아래 플로팅 스크롤 버튼(48px+여백)과 겹치지 않게 오른쪽 자리를 비워 둔다 */
+  @media (max-height: 780px) {
+    body:has(#scrollNavGroup.show) #schedGlowToast { width: calc(100% - 58px); }
+  }
   /* 인라인 SVG 아이콘(이모지 대체) — currentColor 상속으로 야간 모드에서도 보임 */
   .ico { display: inline-block; flex: none; vertical-align: -2px; }
 
