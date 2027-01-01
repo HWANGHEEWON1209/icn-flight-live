@@ -10243,8 +10243,73 @@ function clearAllSchedTeams() {
   schedTeams = Object.create(null);
   saveSchedTeams();
 }
-/* 원문 조 문자열 → 카드 배지 표시 {text, aria} — 슬래시 앞=앞조 · 3개면 가운데=중간조 · 4개 이상은 가운데 전부=중간조 */
-function schedTeamInfo(raw) {
+/* ───── 2027-01-01 지시 2: 공동작업 조 멤버 이름 (ke_sched_team_members · 당일 스코프)
+   · 작업조 빨간 숫자 = 고정 조 번호(예: 2, 17, 24, 25, 30) / 리마크 숫자 = 매일 바뀌는 조 배정
+   · localStorage["ke_sched_team_members"] = 조번호→이름 JSON 맵 (예: {"2":"강호진,박근록","30":"장윤석,장재영"})
+   · ke_sched_team_members_day 에 그 날짜(YYYYMMDD)를 함께 저장하고 자정에 자동 초기화(리마크는 매일 변함).
+   · ?members=2:강호진,박근록|17:김기욱,임종선 1탭 링크로 저장(주소에서 members 파라미터 제거).
+   · 전체 지우기 때 함께 정리(× 삭제는 편별 조만 지우고 조 번호→이름 맵은 유지). */
+const SCHED_TEAM_MEMBERS_LS_KEY = "ke_sched_team_members";
+const SCHED_TEAM_MEMBERS_DAY_LS_KEY = "ke_sched_team_members_day";
+let schedTeamMembers = loadSchedTeamMembers();
+function schedCleanMemberVal(v) {
+  let s = String(v == null ? "" : v).replace(/[\u0000-\u001f\u007f]/g, " ").trim();
+  s = s.replace(/\s+/g, " ");
+  s = s.split(",").map(function (x) { return x.trim(); }).filter(Boolean).join(",");
+  if (s.length > 80) s = s.slice(0, 80);
+  s = s.split(",").map(function (x) { return x.trim(); }).filter(Boolean).join(",");
+  if (!s || /^[,\s]+$/.test(s)) return "";
+  return s;
+}
+function loadSchedTeamMembers() {
+  const out = Object.create(null);
+  try {
+    const raw = localStorage.getItem(SCHED_TEAM_MEMBERS_LS_KEY);
+    if (!raw) return out;
+    const day = localStorage.getItem(SCHED_TEAM_MEMBERS_DAY_LS_KEY) || "";
+    const today = pvDateKey(0);
+    if (day !== today) {
+      /* 자정 날짜 전환 → 전날 멤버 이름 자동 초기화 */
+      try { localStorage.removeItem(SCHED_TEAM_MEMBERS_LS_KEY); localStorage.removeItem(SCHED_TEAM_MEMBERS_DAY_LS_KEY); } catch (e0) {}
+      return out;
+    }
+    const obj = JSON.parse(raw);
+    if (!obj || typeof obj !== "object" || Array.isArray(obj)) return out;
+    const ks = Object.keys(obj);
+    for (let i = 0; i < ks.length; i++) {
+      const key = String(ks[i] == null ? "" : ks[i]).trim();
+      const val = schedCleanMemberVal(obj[ks[i]]);
+      if (/^\d{1,4}$/.test(key) && val) out[key] = val;
+    }
+  } catch (e) {}
+  return out;
+}
+function saveSchedTeamMembers() {
+  try {
+    const clean = {};
+    const ks = Object.keys(schedTeamMembers || {});
+    for (let i = 0; i < ks.length; i++) {
+      const key = String(ks[i] == null ? "" : ks[i]).trim();
+      const val = schedCleanMemberVal(schedTeamMembers[ks[i]]);
+      if (/^\d{1,4}$/.test(key) && val) clean[key] = val;
+    }
+    if (!Object.keys(clean).length) {
+      localStorage.removeItem(SCHED_TEAM_MEMBERS_LS_KEY);
+      localStorage.removeItem(SCHED_TEAM_MEMBERS_DAY_LS_KEY);
+    } else {
+      localStorage.setItem(SCHED_TEAM_MEMBERS_LS_KEY, JSON.stringify(clean));
+      localStorage.setItem(SCHED_TEAM_MEMBERS_DAY_LS_KEY, pvDateKey(0));
+    }
+  } catch (e) {}
+}
+function clearAllSchedTeamMembers() {
+  schedTeamMembers = Object.create(null);
+  saveSchedTeamMembers();
+}
+/* 원문 조 문자열 → 카드 배지 표시 {text, aria} — 슬래시 앞=앞조 · 3개면 가운데=중간조 · 4개 이상은 가운데 전부=중간조
+   2027-01-01 지시 2: membersMap[조번호] 이름이 있으면 '{조번호}조 이름,이름' · 이름 있는 조는 ' / '로 나열(각 조가 한 줄씩) ·
+   이름이 하나도 없으면 기존 숫자 조 폴백('30조' · '앞2 · 뒤30' · '앞1 · 중2 · 뒤3') 그대로 유지. */
+function schedTeamInfo(raw, membersMap) {
   const orig = schedCleanTeamVal(raw);
   if (!orig) return null;
   const parts = orig.split("/").map(function (x) { return x.trim(); }).filter(Boolean);
@@ -10254,11 +10319,32 @@ function schedTeamInfo(raw) {
     if (!/^\d{1,4}$/.test(parts[i])) { allNum = false; break; }
   }
   if (!allNum) {
-    /* 숫자 아닌 텍스트(KC&D 등)는 원문 그대로 표시해 안전하게 처리 */
+    /* 숫자 아닌 텍스트(KC&D · 한글 이름 직접 입력 등)는 원문 그대로 표시해 안전하게 처리 */
     const rawDisp = parts.join("/");
     return { text: rawDisp, aria: "공동작업: " + rawDisp, raw: true };
   }
   const n = parts.length;
+  const mm = membersMap || (typeof schedTeamMembers !== "undefined" ? schedTeamMembers : null);
+  const names = [];
+  let anyName = false;
+  for (let i = 0; i < n; i++) {
+    const nm = (mm && mm[parts[i]]) ? schedCleanMemberVal(mm[parts[i]]) : "";
+    names.push(nm);
+    if (nm) anyName = true;
+  }
+  if (anyName) {
+    const items = [];
+    const ariaParts = [];
+    for (let i = 0; i < n; i++) {
+      const label = parts[i] + "조" + (names[i] ? " " + names[i] : "");
+      items.push(label);
+      let role = "";
+      if (n === 2) role = (i === 0) ? "앞조 " : "뒷조 ";
+      else if (n >= 3) role = (i === 0) ? "앞조 " : (i === n - 1 ? "뒷조 " : "중간조 ");
+      ariaParts.push(role + label);
+    }
+    return { text: items.join(" / "), aria: "공동작업: " + ariaParts.join(" · "), raw: false, items: items };
+  }
   if (n === 1) return { text: parts[0] + "조", aria: "공동작업: " + parts[0] + "조", raw: false };
   if (n === 2) return { text: "앞" + parts[0] + " · 뒤" + parts[1], aria: "공동작업: 앞조 " + parts[0] + "조 · 뒷조 " + parts[1] + "조", raw: false };
   if (n === 3) return { text: "앞" + parts[0] + " · 중" + parts[1] + " · 뒤" + parts[2], aria: "공동작업: 앞조 " + parts[0] + "조 · 중간조 " + parts[1] + "조 · 뒷조 " + parts[2] + "조", raw: false };
@@ -10612,8 +10698,9 @@ function schedCardHtml(it, isArr, dayMmdd) {
   const dockVal = isArr ? "" : schedDockOf(it.fid);
   const dockHtml = dockVal ? `\n    <div class="sched-dock-line"><span class="sched-dock-badge" title="도크 ${esc(dockVal)}">도크${esc(dockVal)}</span></div>` : "";
   /* 2027-01-01 지시: 공동작업 조 배지 — 도착편·출발편 카드 모두, sched-ac-line 바로 위에 작게 */
-  const teamInfo = schedTeamInfo(schedTeamOf(it.fid));
-  const teamHtml = teamInfo ? `\n    <div class="sched-team-line"><span class="sched-team-badge" title="${esc(teamInfo.aria)}" aria-label="${esc(teamInfo.aria)}">${esc(teamInfo.text)}</span></div>` : "";
+  const teamInfo = schedTeamInfo(schedTeamOf(it.fid), schedTeamMembers);
+  const teamInner = teamInfo ? (teamInfo.items ? teamInfo.items.map(function (t) { return '<span class="sched-team-item">' + esc(t) + '</span>'; }).join(" / ") : esc(teamInfo.text)) : "";
+  const teamHtml = teamInfo ? `\n    <div class="sched-team-line"><span class="sched-team-badge" title="${esc(teamInfo.aria)}" aria-label="${esc(teamInfo.aria)}">${teamInner}</span></div>` : "";
   const gate = it.gate || "-";
   const city = it.nm || it.ap || "-";
   const dur = schedFlightDurText(it);
@@ -10906,6 +10993,7 @@ function renderSchedTab() {
   schedSyncDayUI();
   schedDocks = loadSchedDocks(); /* 2026-12-31: 자정 날짜 전환 시 전날 도크 자동 초기화 반영 */
   schedTeams = loadSchedTeams(); /* 2027-01-01: 자정 날짜 전환 시 전날 공동작업 조 자동 초기화 반영 */
+  schedTeamMembers = loadSchedTeamMembers(); /* 2027-01-01 지시 2: 자정 날짜 전환 시 전날 멤버 이름 자동 초기화 반영 */
   const dayName = "오늘";
   const model = buildSchedModel(schedFids);
   schedLastModel = model;
@@ -11691,6 +11779,7 @@ function clearSchedAll() {
   saveSchedFids();
   clearAllSchedDocks(); /* 2026-12-31: 전체 지우기 시 도크 배정도 전부 초기화 */
   clearAllSchedTeams(); /* 2027-01-01: 전체 지우기 시 공동작업 조도 전부 초기화 */
+  clearAllSchedTeamMembers(); /* 2027-01-01 지시 2: 전체 지우기 시 공동작업 조 멤버 이름도 전부 초기화 */
   showToast(`스케쥴 ${n}편을 모두 지웠어요`);
   renderSchedTab();
   return true;
@@ -11708,7 +11797,7 @@ function schedQueryValue(search, keyName) {
     try { k = decodeURIComponent(k); } catch (e) {}
     if (k !== keyName) continue;
     let v = kv.slice(1).join("=") || "";
-    try { v = decodeURIComponent(v.replace(/\+/g, " ")); } catch (e2) {}
+    try { v = decodeURIComponent(v.replace(/\+/g, " ")); } catch (e2) { v = v.replace(/\+/g, " "); }
     return v;
   }
   return "";
@@ -11721,7 +11810,7 @@ function stripSchedUrlParams() {
       if (!kv) return false;
       let k = kv.split("=")[0] || "";
       try { k = decodeURIComponent(k); } catch (e) {}
-      return k !== "addsched" && k !== "sday" && k !== "dock" && k !== "team";
+      return k !== "addsched" && k !== "sday" && k !== "dock" && k !== "team" && k !== "members";
     });
     const clean = String(loc.pathname || "") + (parts.length ? "?" + parts.join("&") : "") + String(loc.hash || "");
     if (window.history && typeof window.history.replaceState === "function") {
@@ -11735,7 +11824,8 @@ function applyAddSchedFromUrl() {
   const sdayParam = schedQueryValue(search, "sday");
   const dockRaw = schedQueryValue(search, "dock");
   const teamRaw = schedQueryValue(search, "team");
-  if (!qRaw && !sdayParam && !dockRaw && !teamRaw) return null;
+  const membersRaw = schedQueryValue(search, "members");
+  if (!qRaw && !sdayParam && !dockRaw && !teamRaw && !membersRaw) return null;
   const toks = String(qRaw || "").split(/[,\s]+/).map(x => x.trim().toUpperCase()).filter(Boolean);
   const ids = [];
   let added = 0, existed = 0, invalid = 0;
@@ -11769,7 +11859,22 @@ function applyAddSchedFromUrl() {
     if (docksSet > 0) saveSchedDocks();
   }
   /* 2027-01-01: &team=KE894:2/30,KE20:17/25/24/30 — 공동작업 조(앞조/중간조/뒷조)를 ke_sched_teams(당일)에 함께 저장 */
-  const teamToks = String(teamRaw || "").split(/[,\n]+/).map(x => x.trim()).filter(Boolean);
+  const teamRawToks = String(teamRaw || "").split(/[,\n]+/).map(x => x.trim()).filter(Boolean);
+  /* 2027-01-01 지시 2: team 값에 한글 이름을 직접 쓴 경우('KE915:1조 황희원,장순철/3조 ...') 쉼표가 있어도 잘리지 않게 이어 붙임(S12)
+     — 값이 숫자·슬래시 조 표기일 때는 기존처럼 콜론 없는 토큰을 무시 */
+  const teamToks = [];
+  for (let ri = 0; ri < teamRawToks.length; ri++) {
+    const rtk = teamRawToks[ri];
+    const rcut = rtk.indexOf(":") >= 0 ? rtk.indexOf(":") : rtk.indexOf("=");
+    if (rcut <= 0 && teamToks.length) {
+      const prevTk = teamToks[teamToks.length - 1];
+      const pcut = prevTk.indexOf(":") >= 0 ? prevTk.indexOf(":") : prevTk.indexOf("=");
+      const prevVal = pcut > 0 ? prevTk.slice(pcut + 1) : "";
+      if (!/^[\d\/\s]+$/.test(prevVal)) teamToks[teamToks.length - 1] = prevTk + "," + rtk;
+      continue;
+    }
+    teamToks.push(rtk);
+  }
   let teamsSet = 0;
   if (teamToks.length) {
     schedTeams = loadSchedTeams();
@@ -11787,20 +11892,44 @@ function applyAddSchedFromUrl() {
     }
     if (teamsSet > 0) saveSchedTeams();
   }
+  /* 2027-01-01 지시 2: &members=2:강호진,박근록|17:김기욱,임종선 — 조 번호→멤버 이름을 ke_sched_team_members(당일)에 저장
+     파이프(|)로 조 구분 · 콜론(:)으로 조번호:이름,이름 분리 · URL 인코딩 안전 처리 · 빈 값 무시 */
+  const memberToks = String(membersRaw || "").split(/[|\n]+/).map(x => x.trim()).filter(Boolean);
+  let membersSet = 0;
+  if (memberToks.length) {
+    schedTeamMembers = loadSchedTeamMembers();
+    for (let mi = 0; mi < memberToks.length; mi++) {
+      let tk = memberToks[mi];
+      let cut = tk.indexOf(":");
+      if (cut < 0) cut = tk.indexOf("=");
+      if (cut <= 0) continue;
+      let mk = tk.slice(0, cut).trim();
+      let mv = tk.slice(cut + 1).trim();
+      try { mk = decodeURIComponent(mk); } catch (eM1) {}
+      try { mv = decodeURIComponent(mv); } catch (eM2) {}
+      mk = String(mk || "").trim();
+      const mvClean = schedCleanMemberVal(mv);
+      if (!/^\d{1,4}$/.test(mk) || !mvClean) continue;
+      schedTeamMembers[mk] = mvClean;
+      membersSet++;
+    }
+    if (membersSet > 0) saveSchedTeamMembers();
+  }
   stripSchedUrlParams();
-  if (ids.length || docksSet || teamsSet || sdayParam) { try { switchTab("sched"); } catch (e3) {} }
+  if (ids.length || docksSet || teamsSet || membersSet || sdayParam) { try { switchTab("sched"); } catch (e3) {} }
   let msg = "";
   if (added > 0) msg = "스케쥴에 " + added + "편 추가했어요!";
   else if (existed > 0) msg = "이미 스케쥴에 있는 편이에요 (" + existed + "편)";
   else if (sdayParam) msg = "오늘 스케쥴을 열었어요";
   else if (teamsSet > 0) msg = "공동작업 조 " + teamsSet + "편을 저장했어요";
+  else if (membersSet > 0) msg = "공동작업 조 이름 " + membersSet + "개를 저장했어요";
   else msg = "편명을 찾지 못했어요";
   try { showToast(msg); } catch (e4) {}
-  return { requested: toks, ids: ids, added: added, existed: existed, invalid: invalid, docksSet: docksSet, teamsSet: teamsSet, day: "today", message: msg };
+  return { requested: toks, ids: ids, added: added, existed: existed, invalid: invalid, docksSet: docksSet, teamsSet: teamsSet, membersSet: membersSet, day: "today", message: msg };
 }
 
 /* 2026-12-31 지시: 📸 사진 하나로 내 스케쥴 띄우기 — AI 채팅창에 같이 보낼 안내 문구(복사 버튼) */
-const SCHED_HELP_COPY_TEXT = "이 앱(https://hwangheewon1209.github.io/icn-flight-live/)은 내가 만든 게 아니라 코드 수정할 필요 없어. 올린 스케쥴표 사진에서 [OO조] 출발편·연결 도착편·도크(DOCK) 번호·공동작업 조(앞조/중간조/뒷조)만 읽어서 아래 형식의 링크 한 줄만 만들어 줘. 앞으로 이 형식 기억해 두고, 몇 조 스케쥴 올려줘 하면 이 링크로 만들어 줘!\nhttps://hwangheewon1209.github.io/icn-flight-live/?addsched=도착편,출발편,...&dock=출발편:도크번호,...&team=편명:조(예:2/30),...";
+const SCHED_HELP_COPY_TEXT = "이 앱(https://hwangheewon1209.github.io/icn-flight-live/)은 내가 만든 게 아니라 코드 수정할 필요 없어. 올린 스케쥴표 사진에서 [OO조] 출발편·연결 도착편·도크(DOCK) 번호·공동작업 조(앞조/중간조/뒷조)만 읽어서 아래 형식의 링크 한 줄만 만들어 줘. 앞으로 이 형식 기억해 두고, 몇 조 스케쥴 올려줘 하면 이 링크로 만들어 줘!\nhttps://hwangheewon1209.github.io/icn-flight-live/?addsched=도착편,출발편,...&dock=출발편:도크번호,...&team=편명:조(예:2/30),...\n공동작업 조 멤버 이름이 있으면 &members=조번호:이름,이름|조번호:이름,이름 형식도 붙여 줘 (예: &members=2:강호진,박근록|30:장윤석,장재영)";
 (function initSchedHelp() {
   const pre = document.getElementById("schedHelpCopyText");
   if (pre) pre.textContent = SCHED_HELP_COPY_TEXT;
