@@ -1124,7 +1124,7 @@
   .tab-btn#tabSched { gap: 2px; padding: 0 2px; position: relative; overflow: visible; }
   .tab-btn#tabSched .watch-badge-cnt { min-width: 15px; height: 16px; padding: 0 3px; font-size: 10px; }
   /* ==== 2026-12-31 지시: 스케쥴 도착편 착륙·지연·도착 전환 → 하단 '스케쥴' 탭(#tabSched) 1분 화려한 깜빡임 ====
-     · 상태 색: 착륙=노랑(glow-land) · 도착=초록(glow-arr) · 지연=강렬한 빨강·주황(glow-delay)
+     · 상태 색: 착륙=노랑(glow-land) · 도착=초록(glow-arr) · 지연=강렬한 빨강·주황(glow-delay) · 출발=파랑·하늘(glow-dep, 2027-01-01)
      · 배경·테두리·글로우·확대를 0.55초 주기로 번갈아 펄스 + 종 아이콘 흔들림 + 탭 위 작은 상태 배지(착륙/도착/지연) */
   .tab-btn#tabSched.tab-glow {
     --tab-glow: #FACC15;
@@ -1137,6 +1137,7 @@
   .tab-btn#tabSched.tab-glow.glow-land  { --tab-glow: #FACC15; --tab-glow-2: #FEF9C3; --tab-glow-deep: #854D0E; }
   .tab-btn#tabSched.tab-glow.glow-arr   { --tab-glow: #22C55E; --tab-glow-2: #BBF7D0; --tab-glow-deep: #166534; }
   .tab-btn#tabSched.tab-glow.glow-delay { --tab-glow: #FF3B30; --tab-glow-2: #FDBA74; --tab-glow-deep: #991B1B; }
+  .tab-btn#tabSched.tab-glow.glow-dep   { --tab-glow: #38BDF8; --tab-glow-2: #BAE6FD; --tab-glow-deep: #075985; }
   .tab-btn#tabSched.tab-glow .tab-bell { animation: schedTabGlowBell 0.55s ease-in-out infinite; }
   .tab-btn#tabSched.tab-glow .watch-badge-cnt { background: #0B1020; color: var(--tab-glow); box-shadow: 0 0 0 1px var(--tab-glow); }
   .tab-glow-badge {
@@ -1153,6 +1154,7 @@
     font-weight: 900;
     line-height: 1.25;
     letter-spacing: -0.2px;
+    white-space: nowrap;
     box-shadow: 0 0 8px var(--tab-glow, #FACC15);
     animation: schedTabGlowBadge 0.55s ease-in-out infinite;
     pointer-events: none;
@@ -2375,6 +2377,7 @@
   .watch-test-btn.pv-land  { --pv-c: #FACC15; }
   .watch-test-btn.pv-arr   { --pv-c: #22C55E; }
   .watch-test-btn.pv-delay { --pv-c: #FF3B30; }
+  .watch-test-btn.pv-dep   { --pv-c: #38BDF8; }
   @media (max-width: 360px) {
     .watch-bar { gap: 5px; padding: 8px 8px; }
     .watch-test-btn { padding: 5px 6px; font-size: 10.5px; }
@@ -7312,7 +7315,7 @@
     </div>
     <div class="watch-test-group">
       <button class="watch-test-btn" id="soundTestBtn" type="button">알림음 테스트</button>
-      <button class="watch-test-btn" id="glowTestBtn" type="button" aria-pressed="false" title="🔔 스케쥴 탭 깜빡임 미리보기 (10초 · 누를 때마다 착륙→도착→지연)">깜빡임 테스트</button>
+      <button class="watch-test-btn" id="glowTestBtn" type="button" aria-pressed="false" title="🔔 스케쥴 탭 깜빡임 미리보기 (10초 · 누를 때마다 착륙→도착→지연→출발)">깜빡임 테스트</button>
     </div>
   </div>
 
@@ -8274,7 +8277,7 @@
   }
   function startApp() {
     var s = document.createElement("script");
-    s.src = "app.js?v=20270101zi";
+    s.src = "app.js?v=20270101zj";
     s.async = false;
     document.body.appendChild(s);
   }

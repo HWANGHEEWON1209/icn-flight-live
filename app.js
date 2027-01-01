@@ -2363,11 +2363,38 @@ function getAllAlertFids() {
   return out;
 }
 
+/* 2027-01-01 숨은 버그 가드: 새로 스케쥴에 넣은 편명은 다음 검사에서 '첫 관측'으로 조용히 기준값만 저장하게
+   오늘의 baseKey를 지운다 — 예전 스케쥴(baseKey만 남음)에서 돌아온 편이 이미 '도착'인데도
+   새 전환인 척 거짓 도착 깜빡임을 내는 엣지 케이스 방지. */
+function resetNotifiedBaseForFids(fids) {
+  try {
+    const today = todayKST();
+    const arr = fids || [];
+    for (let i = 0; i < arr.length; i++) {
+      const nf = normFid(arr[i] || "");
+      if (!nf) continue;
+      localStorage.removeItem(`${NOTIFIED_PREFIX}${today}:${nf}:base`);
+    }
+  } catch (e) {}
+}
+
+/* 2027-01-01 숨은 버그 가드: 이 페이지 세션에서 처음 관측한 편 + 5분 넘게 끊긴 검사는 기준값만 저장하고 조용히 지나간다.
+   · 앱을 닫았다 다시 열었을 때(페이지 새로고침 → SCHED_OBS_SEEN 초기화) 이미 '도착' 등으로 바뀌어 있던 편이
+     새 전환인 척 거짓 깜빡임·알림을 내는 엣지 케이스 방지(localStorage baseKey 만 남아 있던 경우)
+   · 폰 잠금·백그라운드로 5분 넘게 폴링이 끊겼다 돌아온 검사도 같은 이유로 기준값만 저장
+   · 정상 2분 폴링(120초)은 5분 미만이라 그대로 실시간 감지 */
+const SCHED_OBS_SEEN = Object.create(null);
+let schedObsLastAt = 0;
+const SCHED_OBS_GAP_MS = 300000;
+
 function checkWatchedFlights() {
   cleanupExpiredWatches();
   try { schedTabGlowRender(); } catch (eGlow0) {}
   if (!liveData || !liveData.flights) return;
   const today = todayKST();
+  const nowChk = Date.now();
+  const coldGap = !schedObsLastAt || (nowChk - schedObsLastAt > SCHED_OBS_GAP_MS);
+  schedObsLastAt = nowChk;
   /* 편명 Set으로 합쳐 1번만 검사 — 🔔 수동 등록 + 🗓️ 스케쥴 등록이 겹쳐도 중복 알림 0 */
   const schedList = getSchedAlertFids();
   const schedSet = {};
@@ -2394,20 +2421,24 @@ function checkWatchedFlights() {
       isFirst = localStorage.getItem(baseKey) !== "1";
       if (isFirst) localStorage.setItem(baseKey, "1");
     } catch (e) {}
+    /* 첫 관측 · 이 페이지 세션 첫 관측 · 앱이 5분 넘게 끊겼다 돌아온 검사면 '기준값만 저장' — 거짓 전환 알림·깜빡임 금지 */
+    const seenInSession = !!SCHED_OBS_SEEN[fid];
+    SCHED_OBS_SEEN[fid] = 1;
+    const silent = isFirst || coldGap || !seenInSession;
 
-    // 1) 착륙 / 도착 / 결항 / 회항 / 출발 알림
+    // 1) 착륙 / 도착 / 결항 / 회항 / 출발 알림 — 2027-01-01: 방향별로 분리(도착편은 도착·착륙, 출발편은 출발만)
     let stage = "";
     if (/결항/.test(st)) stage = "결항";
     else if (/회항/.test(st)) stage = "회항";
+    else if (it.d === "D") { if (/출발/.test(st)) stage = "출발"; }
     else if (/도착/.test(st)) stage = "도착";
     else if (/착륙/.test(st)) stage = "착륙";
-    else if (it.d === "D" && /출발/.test(st)) stage = "출발";
     if (stage) {
       const nKey = `${NOTIFIED_PREFIX}${today}:${fid}:${stage}`;
       try {
         if (localStorage.getItem(nKey) !== "1") {
           localStorage.setItem(nKey, "1");
-          if (!isFirst) {
+          if (!silent) {
             hits.push({ it, label: stage, detail: "" });
             const gk = schedTabGlowKindFor(it, stage, inSched);
             if (gk) schedGlowHits.push({ kind: gk, label: stage, f: it.f || fid });
@@ -2424,7 +2455,7 @@ function checkWatchedFlights() {
       try {
         if (localStorage.getItem(dKey) !== "1") {
           localStorage.setItem(dKey, "1");
-          if (!isFirst) {
+          if (!silent) {
             const timeInfo = (it.s && it.e && it.s !== it.e)
               ? `${fmtHhmm(it.s)} → ${fmtHhmm(it.e)}`
               : fmtHhmm(it.e || it.s);
@@ -2448,7 +2479,7 @@ function checkWatchedFlights() {
       try {
         const prevRaw = localStorage.getItem(locKey);
         const curVal = `${curG}|${curSt}`;
-        if (prevRaw && prevRaw !== curVal && !isFirst) {
+        if (prevRaw && prevRaw !== curVal && !silent) {
           const [oldG, oldSt] = prevRaw.split("|");
           const chg = [];
           if (oldG && curG && oldG !== curG) chg.push(`탑승구 ${oldG}→${curG}`);
@@ -2467,7 +2498,7 @@ function checkWatchedFlights() {
       const regKey = `${NOTIFIED_PREFIX}${today}:${fid}:lastreg`;
       try {
         const prevReg = localStorage.getItem(regKey) || "";
-        if (prevReg && prevReg !== curReg && !isFirst && !inSched) {
+        if (prevReg && prevReg !== curReg && !silent && !inSched) {
           hits.push({ it, label: "기체변경", detail: `${prevReg} → ${curReg}` });
         }
         if (prevReg !== curReg) localStorage.setItem(regKey, curReg);
@@ -2491,39 +2522,47 @@ function checkWatchedFlights() {
   }
 }
 
-/* ───── 2026-12-31 지시: 스케쥴 도착편 '착륙 · 지연 · 도착' 전환 시 하단 '스케쥴' 탭(#tabSched) 1분 화려한 깜빡임
-   · 대상: ke_sched_fids(스케쥴 등록편) + 오늘 운항 중인 연결 도착편(getSchedAlertFids와 같은 대상) 중 도착편(it.d === "A").
-   · 발동: checkWatchedFlights()의 기존 baseKey/전환 감지(hits)와 같은 순간 — 첫 관측·초기 등록은 기준값만 저장하고 조용히 지나간다.
+/* ───── 2026-12-31 지시: 스케쥴 착륙·지연·도착 + 2027-01-01 '출발' 전환 시 하단 '스케쥴' 탭(#tabSched) 1분 화려한 깜빡임
+   · 대상: ke_sched_fids(스케쥴 등록편) + 오늘 운항 중인 연결 도착편(getSchedAlertFids와 같은 대상).
+     도착편(it.d === "A")은 지연·착륙·도착 · 출발편(it.d === "D")은 지연·출발 (절대 도착을 출발에 섞지 않는다).
+   · 발동: checkWatchedFlights()의 기존 baseKey/전환 감지(hits)와 같은 순간 — 첫 관측·초기 등록·장시간 끊긴 뒤 첫 검사는 기준값만 저장하고 조용히 지나간다.
    · 지속: 60초(60,000ms) · localStorage["ke_sched_tab_glow"]에 만료 시각(until)을 저장해 새로고침·폴링에도 남은 시간만큼만 유지, 1분 지나면 자동 정지.
-   · 상태 색: 착륙=노랑(glow-land) · 도착=초록(glow-arr) · 지연=강렬한 빨강/주황(glow-delay) + 탭 위 작은 상태 배지(착륙/도착/지연).
+   · 상태 색: 착륙=노랑(glow-land) · 도착=초록(glow-arr) · 지연=강렬한 빨강/주황(glow-delay) · 출발=파랑/하늘(glow-dep) + 탭 위 작은 배지(편명+상태: 'RS115 출발').
    · 스케쥴 탭을 이미 보고 있을 때 그 탭을 한 번 더 누르면 깔끔하게 해제. 기존 sched 카드 빤짝임(착륙 무한/도착 3분)은 그대로 둔다. */
 const SCHED_TAB_GLOW_KEY = "ke_sched_tab_glow";
 const SCHED_TAB_GLOW_MS = 60000;
-/* 2026-12-31 지시: 상단 '깜빡임 테스트' 미리보기 — 실제와 같은 schedTabGlowStart를 10초만 · 착륙→도착→지연 순서 */
+/* 2027-01-01 지시: 상단 '깜빡임 테스트' 미리보기 — 실제와 같은 schedTabGlowStart를 10초만 · 착륙→도착→지연→출발 순서 */
 const SCHED_TAB_GLOW_PREVIEW_MS = 10000;
-const SCHED_TAB_GLOW_PREVIEW_ORDER = ["land", "arr", "delay"];
+const SCHED_TAB_GLOW_PREVIEW_ORDER = ["land", "arr", "delay", "dep"];
 let schedGlowPreviewStep = 0;
 let schedTabGlowTimer = 0;
 const SCHED_TAB_GLOW_META = {
   land: { cls: "glow-land", badge: "착륙" },
   arr: { cls: "glow-arr", badge: "도착" },
-  delay: { cls: "glow-delay", badge: "지연" }
+  delay: { cls: "glow-delay", badge: "지연" },
+  dep: { cls: "glow-dep", badge: "출발" }
 };
-const SCHED_TAB_GLOW_PRIO = { delay: 3, land: 2, arr: 1 };
-/* 알림 라벨 → 깜빡임 상태(지연 > 착륙 > 도착) — 해당 없으면 "" */
+const SCHED_TAB_GLOW_PRIO = { delay: 4, land: 3, arr: 2, dep: 1 };
+/* 알림 라벨 → 깜빡임 상태(지연 > 착륙 > 도착 > 출발) — 해당 없으면 "" */
 function schedTabGlowKindOfLabel(label) {
   const s = String(label || "");
   if (/지연/.test(s)) return "delay";
   if (/착륙/.test(s)) return "land";
   if (/도착/.test(s)) return "arr";
+  if (/출발/.test(s)) return "dep";
   return "";
 }
-/* 그 편이 깜빡임 대상인지 — 스케쥴 알림 대상(inSched) + 도착편(d === "A")만 */
+/* 그 편이 깜빡임 대상인지 — 스케쥴 알림 대상(inSched) + 방향에 맞는 상태만:
+   도착편(d==="A")은 지연·착륙·도착만(절대 dep 아님) · 출발편(d==="D")은 지연·출발만(절대 arr/land 아님) */
 function schedTabGlowKindFor(it, label, inSched) {
-  if (!inSched || !it || it.d !== "A") return "";
-  return schedTabGlowKindOfLabel(label);
+  if (!inSched || !it) return "";
+  const k = schedTabGlowKindOfLabel(label);
+  if (!k) return "";
+  if (it.d === "A") return (k === "delay" || k === "land" || k === "arr") ? k : "";
+  if (it.d === "D") return (k === "delay" || k === "dep") ? k : "";
+  return "";
 }
-/* 여러 감지가 겹치면 우선순위(지연 > 착륙 > 도착)가 가장 높은 항목의 인덱스 */
+/* 여러 감지가 겹치면 우선순위(지연 > 착륙 > 도착 > 출발)가 가장 높은 항목의 인덱스 */
 function schedTabGlowPickIdx(list) {
   let best = 0;
   for (let i = 1; i < (list || []).length; i++) {
@@ -2549,12 +2588,38 @@ function schedTabGlowStop() {
     el.classList.remove("glow-land");
     el.classList.remove("glow-arr");
     el.classList.remove("glow-delay");
+    el.classList.remove("glow-dep");
     el.removeAttribute("data-glow-kind");
     el.removeAttribute("title");
   }
   const badge = document.getElementById("schedTabGlowBadge");
   if (badge) badge.textContent = "";
+  try { schedGlowToastSync(null, null); } catch (ePrvGl) {}
   try { schedGlowPreviewSyncButton(null); } catch (ePrv0) {}
+}
+/* 2027-01-01 지시: 탭 위 배지에 어느 편명 때문에 깜빡이는지 — 편명+상태('RS115 출발') · 미리보기는 상태만('출발') */
+function schedTabGlowBadgeText(st, meta) {
+  if (!st || !meta) return "";
+  const label = String(st.label || "").trim();
+  if (st.pv || !label) return meta.badge;
+  const m = label.match(/^([A-Z]{1,3}\d{1,4}[A-Z]?)\s/);
+  return m ? `${m[1]} ${meta.badge}` : meta.badge;
+}
+/* 2027-01-01 지시: 탭바 바로 위 한 줄 안내('🔔 RS115 출발 · 스케쥴 탭 확인') — 좁은 화면에서도 원인이 바로 보이게 */
+function schedGlowToastSync(st, meta) {
+  const el = document.getElementById("schedGlowToast");
+  if (!el) return;
+  if (!st || !meta) {
+    el.classList.remove("show");
+    el.removeAttribute("data-glow-kind");
+    el.textContent = "";
+    return;
+  }
+  const label = String(st.label || "").trim();
+  if (st.pv) el.textContent = `깜빡임 미리보기 · ${meta.badge}`;
+  else el.textContent = `🔔 ${label || meta.badge} · 스케쥴 탭 확인`;
+  el.setAttribute("data-glow-kind", st.kind || "");
+  el.classList.add("show");
 }
 /* 미리보기 중일 때 '깜빡임 테스트' 버튼을 상태색으로 켜짐 표시 */
 function schedGlowPreviewSyncButton(st) {
@@ -2565,6 +2630,7 @@ function schedGlowPreviewSyncButton(st) {
   btn.classList.toggle("pv-land", on && st.kind === "land");
   btn.classList.toggle("pv-arr", on && st.kind === "arr");
   btn.classList.toggle("pv-delay", on && st.kind === "delay");
+  btn.classList.toggle("pv-dep", on && st.kind === "dep");
   btn.setAttribute("aria-pressed", on ? "true" : "false");
 }
 /* 남은 시간만큼만 깜빡임 적용 — until이 지났으면 즉시 해제(타이머 재설정) */
@@ -2583,15 +2649,17 @@ function schedTabGlowRender(nowMs) {
     el.classList.toggle("glow-land", st.kind === "land");
     el.classList.toggle("glow-arr", st.kind === "arr");
     el.classList.toggle("glow-delay", st.kind === "delay");
+    el.classList.toggle("glow-dep", st.kind === "dep");
     el.setAttribute("data-glow-kind", st.kind);
     el.setAttribute("title", `${st.label || meta.badge} · 스케쥴 탭 확인 (${Math.ceil(remain / 1000)}초)`);
   }
   const badge = document.getElementById("schedTabGlowBadge");
-  if (badge) badge.textContent = meta.badge;
+  if (badge) badge.textContent = schedTabGlowBadgeText(st, meta);
+  try { schedGlowToastSync(st, meta); } catch (eGTo) {}
   try { schedGlowPreviewSyncButton(st); } catch (ePrv1) {}
   return true;
 }
-/* 착륙/도착/지연 전환 감지 시 호출 — 지금부터 60초. 진행 중 새 전환이 오면 새 상태로 다시 60초
+/* 착륙/도착/지연/출발 전환 감지 시 호출 — 지금부터 60초. 진행 중 새 전환이 오면 새 상태로 다시 60초
    · 4번째 인자 durationMs(선택)로 길이를 바꿀 수 있다(미리보기 10초) · 5번째 isPreview는 미리보기 표시용 */
 function schedTabGlowStart(kind, label, nowMs, durationMs, isPreview) {
   if (!SCHED_TAB_GLOW_META[kind]) return false;
@@ -5895,8 +5963,8 @@ if (elSoundTest) {
     showToast(ok ? "알림음 테스트 재생!" : "이 기기에서 알림음을 지원하지 않아요");
   });
 }
-/* 2026-12-31 지시: '깜빡임 테스트' 미리보기 버튼 — 누를 때마다 착륙(노랑) → 도착(초록) → 지연(빨강) 10초 미리보기,
-   지연 다음 한 번 더 누르면 바로 해제(중지). 실제 전환 알림의 60초 깜빡임은 그대로. */
+/* 2026-12-31 지시: '깜빡임 테스트' 미리보기 버튼 — 누를 때마다 착륙(노랑) → 도착(초록) → 지연(빨강) → 출발(파랑) 10초 미리보기,
+   출발 다음 한 번 더 누르면 바로 해제(중지). 실제 전환 알림의 60초 깜빡임은 그대로. */
 const elGlowTest = document.getElementById("glowTestBtn");
 if (elGlowTest) {
   elGlowTest.addEventListener("click", () => {
@@ -12782,16 +12850,17 @@ function schedResolveFidToken(tok) {
 function addSchedFidsFromText(text, opts) {
   opts = opts || {};
   const toks = String(text || "").split(/[,\s]+/).map(x => x.trim().toUpperCase()).filter(Boolean);
-  const res = { requested: toks, ids: [], added: 0, existed: 0, invalid: 0, message: "" };
+  const res = { requested: toks, ids: [], newIds: [], added: 0, existed: 0, invalid: 0, message: "" };
   for (let i = 0; i < toks.length; i++) {
     const nf = schedResolveFidToken(toks[i]);
     if (!nf) { res.invalid++; continue; }
     if (res.ids.indexOf(nf) >= 0) continue;
     res.ids.push(nf);
     if (schedFids.indexOf(nf) >= 0) res.existed++;
-    else { schedFids.push(nf); res.added++; }
+    else { schedFids.push(nf); res.added++; res.newIds.push(nf); }
   }
   if (res.added > 0) saveSchedFids();
+  if (res.newIds.length) resetNotifiedBaseForFids(res.newIds);
   if (res.added > 0) res.message = `스케쥴에 ${res.added}편 추가했어요!`;
   else if (res.existed > 0) res.message = `이미 스케쥴에 있는 편이에요 (${res.existed}편)`;
   else res.message = toks.length ? "해당 편명을 찾지 못했어요" : "편명을 입력해 주세요";
@@ -12863,6 +12932,7 @@ function applyAddSchedFromUrl() {
   if (!qRaw && !sdayParam && !dockRaw && !teamRaw && !membersRaw && !carsRaw && !manualRaw && !noteRaw) return null;
   const toks = String(qRaw || "").split(/[,\s]+/).map(x => x.trim().toUpperCase()).filter(Boolean);
   const ids = [];
+  const newIds = [];
   let added = 0, existed = 0, invalid = 0;
   for (let i = 0; i < toks.length; i++) {
     const nf = schedResolveFidToken(toks[i]);
@@ -12870,9 +12940,10 @@ function applyAddSchedFromUrl() {
     if (ids.indexOf(nf) >= 0) continue;
     ids.push(nf);
     if (schedFids.indexOf(nf) >= 0) existed++;
-    else { schedFids.push(nf); added++; }
+    else { schedFids.push(nf); added++; newIds.push(nf); }
   }
   if (added > 0) saveSchedFids();
+  if (newIds.length) resetNotifiedBaseForFids(newIds);
   /* 2026-12-30: '오늘/내일' 토글 제거 — ?sday= 파라미터는 호환상 읽지 않고 주소에서만 지운다 */
   /* 2026-12-31: &dock=KE2021:1R,KE885:15R,KE913:4 — 출발편 도크 번호를 ke_sched_docks(당일)에 함께 저장 */
   /* 도크 값에 공백이 있을 수 있어 쉼표로만 나눈다 (예: 몰 40) */
@@ -12989,12 +13060,13 @@ function applyAddSchedFromUrl() {
         manualSet++;
         if (ids.indexOf(m.fid) < 0) {
           ids.push(m.fid);
-          if (schedFids.indexOf(m.fid) < 0) { schedFids.push(m.fid); added++; manualAddedFid = true; }
+          if (schedFids.indexOf(m.fid) < 0) { schedFids.push(m.fid); added++; newIds.push(m.fid); manualAddedFid = true; }
           else existed++;
         }
       }
       saveSchedManual();
       if (manualAddedFid) saveSchedFids();
+      if (newIds.length) resetNotifiedBaseForFids(newIds);
     }
   }
   /* 2027-01-01 지시: &note=KE856:확인바람,KE123:기체확인 — 편명→확인바람 문구를 ke_sched_notes_v1(당일)에 저장
