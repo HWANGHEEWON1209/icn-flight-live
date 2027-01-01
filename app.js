@@ -10085,6 +10085,7 @@ function toggleSchedFidFromCard(fid) {
     if (schedSelPair && schedSelPair.split("|").indexOf(nf) >= 0) schedSelPair = "";
     saveSchedFids();
     clearSchedDock(nf); /* 2026-12-31: 스케쥴에서 빼면 그 편 도크 배정도 같이 정리 */
+    clearSchedTeam(nf); /* 2027-01-01: 스케쥴에서 빼면 그 편 공동작업 조도 같이 정리 */
     showToast(fmtFid4(nf) + " 스케쥴에서 뺐어요");
   } else {
     schedFids.push(nf);
@@ -10167,6 +10168,102 @@ function clearSchedDock(fid) {
 function clearAllSchedDocks() {
   schedDocks = Object.create(null);
   saveSchedDocks();
+}
+/* ───── 2027-01-01 지시: 스케쥴 공동작업 조 (ke_sched_teams · 앞조/중간조/뒷조)
+   · localStorage["ke_sched_teams"] = 편명→조 JSON 맵 (예: {"KE894":"2/30","KE915":"2/30","KE20":"17/25/24/30","CZ683":"30"})
+   · 당일 스코프 — ke_sched_teams_day 에 그 날짜(YYYYMMDD)를 함께 저장하고 자정 날짜가 바뀌면 자동 초기화.
+   · ?addsched=...&team=KE894:2/30,KE20:17/25/24/30 1탭 링크로 저장(주소에서 team 파라미터 제거).
+   · × 삭제 · 전체 지우기 · 카드 🗓️ 해제 때 해당 편(또는 전체) 조도 같이 정리.
+   · 표시: "30"→30조 · "2/30"→앞2 · 뒤30 · "1/2/3"→앞1 · 중2 · 뒤3 · "17/25/24/30"→앞17 · 중25,24 · 뒤30
+     숫자 아닌 텍스트(KC&D 등)는 원문 그대로 안전 표시. */
+const SCHED_TEAMS_LS_KEY = "ke_sched_teams";
+const SCHED_TEAMS_DAY_LS_KEY = "ke_sched_teams_day";
+let schedTeams = loadSchedTeams();
+function schedCleanTeamVal(v) {
+  let s = String(v == null ? "" : v).trim();
+  s = s.replace(/\s+/g, " ");
+  if (s.length > 40) s = s.slice(0, 40);
+  if (!s || /^[\/\s]+$/.test(s)) return "";
+  return s;
+}
+function loadSchedTeams() {
+  const out = Object.create(null);
+  try {
+    const raw = localStorage.getItem(SCHED_TEAMS_LS_KEY);
+    if (!raw) return out;
+    const day = localStorage.getItem(SCHED_TEAMS_DAY_LS_KEY) || "";
+    const today = pvDateKey(0);
+    if (day !== today) {
+      /* 자정 날짜 전환 → 전날 공동작업 조 자동 초기화 */
+      try { localStorage.removeItem(SCHED_TEAMS_LS_KEY); localStorage.removeItem(SCHED_TEAMS_DAY_LS_KEY); } catch (e0) {}
+      return out;
+    }
+    const obj = JSON.parse(raw);
+    if (!obj || typeof obj !== "object" || Array.isArray(obj)) return out;
+    const ks = Object.keys(obj);
+    for (let i = 0; i < ks.length; i++) {
+      const nf = normFid(ks[i]);
+      const val = schedCleanTeamVal(obj[ks[i]]);
+      if (nf && /^[A-Z]{2}\d{1,4}[A-Z]?$/.test(nf) && val) out[nf] = val;
+    }
+  } catch (e) {}
+  return out;
+}
+function saveSchedTeams() {
+  try {
+    const clean = {};
+    const ks = Object.keys(schedTeams || {});
+    for (let i = 0; i < ks.length; i++) {
+      const nf = normFid(ks[i]);
+      const val = schedCleanTeamVal(schedTeams[ks[i]]);
+      if (nf && /^[A-Z]{2}\d{1,4}[A-Z]?$/.test(nf) && val) clean[nf] = val;
+    }
+    if (!Object.keys(clean).length) {
+      localStorage.removeItem(SCHED_TEAMS_LS_KEY);
+      localStorage.removeItem(SCHED_TEAMS_DAY_LS_KEY);
+    } else {
+      localStorage.setItem(SCHED_TEAMS_LS_KEY, JSON.stringify(clean));
+      localStorage.setItem(SCHED_TEAMS_DAY_LS_KEY, pvDateKey(0));
+    }
+  } catch (e) {}
+}
+function schedTeamOf(fid) {
+  const nf = normFid(fid);
+  if (!nf) return "";
+  return (schedTeams && schedTeams[nf]) ? String(schedTeams[nf]) : "";
+}
+function clearSchedTeam(fid) {
+  const nf = normFid(fid);
+  if (!nf || !schedTeams || !schedTeams[nf]) return false;
+  delete schedTeams[nf];
+  saveSchedTeams();
+  return true;
+}
+function clearAllSchedTeams() {
+  schedTeams = Object.create(null);
+  saveSchedTeams();
+}
+/* 원문 조 문자열 → 카드 배지 표시 {text, aria} — 슬래시 앞=앞조 · 3개면 가운데=중간조 · 4개 이상은 가운데 전부=중간조 */
+function schedTeamInfo(raw) {
+  const orig = schedCleanTeamVal(raw);
+  if (!orig) return null;
+  const parts = orig.split("/").map(function (x) { return x.trim(); }).filter(Boolean);
+  if (!parts.length) return null;
+  let allNum = true;
+  for (let i = 0; i < parts.length; i++) {
+    if (!/^\d{1,4}$/.test(parts[i])) { allNum = false; break; }
+  }
+  if (!allNum) {
+    /* 숫자 아닌 텍스트(KC&D 등)는 원문 그대로 표시해 안전하게 처리 */
+    const rawDisp = parts.join("/");
+    return { text: rawDisp, aria: "공동작업: " + rawDisp, raw: true };
+  }
+  const n = parts.length;
+  if (n === 1) return { text: parts[0] + "조", aria: "공동작업: " + parts[0] + "조", raw: false };
+  if (n === 2) return { text: "앞" + parts[0] + " · 뒤" + parts[1], aria: "공동작업: 앞조 " + parts[0] + "조 · 뒷조 " + parts[1] + "조", raw: false };
+  if (n === 3) return { text: "앞" + parts[0] + " · 중" + parts[1] + " · 뒤" + parts[2], aria: "공동작업: 앞조 " + parts[0] + "조 · 중간조 " + parts[1] + "조 · 뒷조 " + parts[2] + "조", raw: false };
+  const mid = parts.slice(1, n - 1).join(",");
+  return { text: "앞" + parts[0] + " · 중" + mid + " · 뒤" + parts[n - 1], aria: "공동작업: 앞조 " + parts[0] + "조 · 중간조 " + mid + "조 · 뒷조 " + parts[n - 1] + "조", raw: false };
 }
 function schedMmddFromKey(k) { const s = String(k || ""); return s.slice(4, 6) + "/" + s.slice(6, 8); }
 function schedTodayMmdd() { return schedMmddFromKey(pvDateKey(0)); }
@@ -10514,6 +10611,9 @@ function schedCardHtml(it, isArr, dayMmdd) {
   /* 2026-12-31 지시: 도크 번호는 출발편(D) 카드에만 빨강 배지 '도크1R' — 도착편(A)엔 달지 않는다 */
   const dockVal = isArr ? "" : schedDockOf(it.fid);
   const dockHtml = dockVal ? `\n    <div class="sched-dock-line"><span class="sched-dock-badge" title="도크 ${esc(dockVal)}">도크${esc(dockVal)}</span></div>` : "";
+  /* 2027-01-01 지시: 공동작업 조 배지 — 도착편·출발편 카드 모두, sched-ac-line 바로 위에 작게 */
+  const teamInfo = schedTeamInfo(schedTeamOf(it.fid));
+  const teamHtml = teamInfo ? `\n    <div class="sched-team-line"><span class="sched-team-badge" title="${esc(teamInfo.aria)}" aria-label="${esc(teamInfo.aria)}">${esc(teamInfo.text)}</span></div>` : "";
   const gate = it.gate || "-";
   const city = it.nm || it.ap || "-";
   const dur = schedFlightDurText(it);
@@ -10526,7 +10626,7 @@ function schedCardHtml(it, isArr, dayMmdd) {
   if (regChg) acChgHtml += `<span class="sched-chg-badge chg-ac" title="AC변경 ${esc(regChg.from)} → ${esc(regChg.to)}" aria-label="AC변경 ${esc(regChg.from)} → ${esc(regChg.to)}">AC변경</span>`;
   if (subChg) acChgHtml += `<span class="sched-chg-badge chg-type" title="기종변경 ${esc(subChg.from)} → ${esc(subChg.to)}" aria-label="기종변경 ${esc(subChg.from)} → ${esc(subChg.to)}">기종변경</span>`;
   const acHtml = `<div class="sched-ac-line"><span class="sched-ac-reg">${esc(regDisp || "-")}</span><span class="sched-ac-dot">·</span><span class="sched-ac-sub">${acIconSvg(subDisp)}${esc(subDisp || "-")}</span>${schedCheckBadgeHtml(it, isArr)}${acChgHtml}${galleyJumpBtnHtml({ fid: it.fid, reg: it.reg || "", sub: it.sub || "", cls: "sched-galley-jump" })}</div>`;
-  const aria = fidDisp + " " + (isArr ? "도착" : "출발") + " " + timeTxt + (dockVal ? " 도크 " + dockVal : "");
+  const aria = fidDisp + " " + (isArr ? "도착" : "출발") + " " + timeTxt + (dockVal ? " 도크 " + dockVal : "") + (teamInfo ? " " + teamInfo.aria : "");
   const jumpLabel = (isArr ? "도착" : "출발") + " 탭에서 보기";
   /* 2026-12-30 지시: 편명 버튼 대신 카드 전체(× 제외) 클릭 → 해당 탭 카드로 점프 — data-sched-jump·date를 카드 루트에 */
   return `<div class="${cls.join(" ")}" id="${idAttr}" data-sched-card="1" data-sched-side="${isArr ? "A" : "D"}" data-sched-fid="${esc(it.fid)}" data-sched-jump="${esc(it.fid)}" data-sched-date="${esc(it.dateMmdd)}" data-sched-pair="${esc(it.pairKey)}"${arrBlk ? ` data-arr-blink="${arrBlk.kind}" data-arr-blink-until="${arrBlk.until}"` : ""}${styleAttr} role="button" tabindex="0" aria-label="${esc(aria + " · " + jumpLabel)}" title="${esc(jumpLabel)}">
@@ -10536,6 +10636,7 @@ function schedCardHtml(it, isArr, dayMmdd) {
     <div class="sched-fid">${esc(fidDisp)}</div>
     ${dockHtml}
     ${stayHtml}
+    ${teamHtml}
     ${acHtml}
     <div class="sched-meta">${hagi}${hagi ? " " : ""}<span class="sched-gate">탑승구 ${esc(gate)}</span></div>
     <div class="sched-city">${esc(city)}</div>
@@ -10804,6 +10905,7 @@ function renderSchedTab() {
   try { renderSchedWorkLog(); } catch (eWL) {}
   schedSyncDayUI();
   schedDocks = loadSchedDocks(); /* 2026-12-31: 자정 날짜 전환 시 전날 도크 자동 초기화 반영 */
+  schedTeams = loadSchedTeams(); /* 2027-01-01: 자정 날짜 전환 시 전날 공동작업 조 자동 초기화 반영 */
   const dayName = "오늘";
   const model = buildSchedModel(schedFids);
   schedLastModel = model;
@@ -11356,6 +11458,7 @@ function removeSchedFid(fid) {
   if (schedSelPair && schedSelPair.split("|").indexOf(nf) >= 0) schedSelPair = "";
   saveSchedFids();
   clearSchedDock(nf); /* 2026-12-31: × 삭제 시 그 편 도크 배정도 같이 정리 */
+  clearSchedTeam(nf); /* 2027-01-01: × 삭제 시 그 편 공동작업 조도 같이 정리 */
   showToast(fmtFid4(nf) + " 삭제했어요");
   renderSchedTab();
   return true;
@@ -11370,7 +11473,7 @@ function toggleSchedPairSel(key) {
    · × 버튼 = 삭제만 / 카드 안 글씨(텍스트 요소) = 도착·출발 탭 점프 / 카드 빈 여백 = 점프 없이
      누른 카드 + 연결된 상대 카드 + 가운데 SVG 연결선을 20초간 빤짝빤짝(@keyframes schedPairBlink 0.5s×40).
    · 연결편 없는 단독 카드는 자기 카드만 빤짝. 20초 안에 다른 카드 빈 곳을 누르면 기존 타이머 clearTimeout 후 새 쌍으로 20초 재시작. */
-const SCHED_CARD_TEXT_SEL = ".sched-fid,.sched-cd,.sched-time,.sched-date-chip,.sched-due,.sched-sched-row,.sched-delay,.sched-dep-status,.sched-upcoming-tag,.sched-arr-status,.sched-city,.sched-gate,.sched-hagi,.sched-dur,.sched-ac-reg,.sched-ac-dot,.sched-ac-sub,.sched-sub,.sched-stay-txt,.sched-tight,.sched-conn-arr,.sched-chg-badge,.sched-dock-badge";
+const SCHED_CARD_TEXT_SEL = ".sched-fid,.sched-cd,.sched-time,.sched-date-chip,.sched-due,.sched-sched-row,.sched-delay,.sched-dep-status,.sched-upcoming-tag,.sched-arr-status,.sched-city,.sched-gate,.sched-hagi,.sched-dur,.sched-ac-reg,.sched-ac-dot,.sched-ac-sub,.sched-sub,.sched-stay-txt,.sched-tight,.sched-conn-arr,.sched-chg-badge,.sched-dock-badge,.sched-team-badge";
 let schedBlinkTimer = 0;
 let schedBlinkPairKey = "";
 let schedBlinkEls = [];
@@ -11587,6 +11690,7 @@ function clearSchedAll() {
   schedSelPair = "";
   saveSchedFids();
   clearAllSchedDocks(); /* 2026-12-31: 전체 지우기 시 도크 배정도 전부 초기화 */
+  clearAllSchedTeams(); /* 2027-01-01: 전체 지우기 시 공동작업 조도 전부 초기화 */
   showToast(`스케쥴 ${n}편을 모두 지웠어요`);
   renderSchedTab();
   return true;
@@ -11617,7 +11721,7 @@ function stripSchedUrlParams() {
       if (!kv) return false;
       let k = kv.split("=")[0] || "";
       try { k = decodeURIComponent(k); } catch (e) {}
-      return k !== "addsched" && k !== "sday" && k !== "dock";
+      return k !== "addsched" && k !== "sday" && k !== "dock" && k !== "team";
     });
     const clean = String(loc.pathname || "") + (parts.length ? "?" + parts.join("&") : "") + String(loc.hash || "");
     if (window.history && typeof window.history.replaceState === "function") {
@@ -11630,7 +11734,8 @@ function applyAddSchedFromUrl() {
   const qRaw = schedQueryValue(search, "addsched");
   const sdayParam = schedQueryValue(search, "sday");
   const dockRaw = schedQueryValue(search, "dock");
-  if (!qRaw && !sdayParam && !dockRaw) return null;
+  const teamRaw = schedQueryValue(search, "team");
+  if (!qRaw && !sdayParam && !dockRaw && !teamRaw) return null;
   const toks = String(qRaw || "").split(/[,\s]+/).map(x => x.trim().toUpperCase()).filter(Boolean);
   const ids = [];
   let added = 0, existed = 0, invalid = 0;
@@ -11663,19 +11768,39 @@ function applyAddSchedFromUrl() {
     }
     if (docksSet > 0) saveSchedDocks();
   }
+  /* 2027-01-01: &team=KE894:2/30,KE20:17/25/24/30 — 공동작업 조(앞조/중간조/뒷조)를 ke_sched_teams(당일)에 함께 저장 */
+  const teamToks = String(teamRaw || "").split(/[,\n]+/).map(x => x.trim()).filter(Boolean);
+  let teamsSet = 0;
+  if (teamToks.length) {
+    schedTeams = loadSchedTeams();
+    for (let ti = 0; ti < teamToks.length; ti++) {
+      const tk = teamToks[ti];
+      let cut = tk.indexOf(":");
+      if (cut < 0) cut = tk.indexOf("=");
+      if (cut <= 0) continue;
+      const nf = normFid(tk.slice(0, cut));
+      const tv = schedCleanTeamVal(tk.slice(cut + 1));
+      if (!nf || !/^[A-Z]{2}\d{1,4}[A-Z]?$/.test(nf) || !tv) continue;
+      if (!schedTeamInfo(tv)) continue;
+      schedTeams[nf] = tv;
+      teamsSet++;
+    }
+    if (teamsSet > 0) saveSchedTeams();
+  }
   stripSchedUrlParams();
-  if (ids.length || docksSet || sdayParam) { try { switchTab("sched"); } catch (e3) {} }
+  if (ids.length || docksSet || teamsSet || sdayParam) { try { switchTab("sched"); } catch (e3) {} }
   let msg = "";
   if (added > 0) msg = "스케쥴에 " + added + "편 추가했어요!";
   else if (existed > 0) msg = "이미 스케쥴에 있는 편이에요 (" + existed + "편)";
   else if (sdayParam) msg = "오늘 스케쥴을 열었어요";
+  else if (teamsSet > 0) msg = "공동작업 조 " + teamsSet + "편을 저장했어요";
   else msg = "편명을 찾지 못했어요";
   try { showToast(msg); } catch (e4) {}
-  return { requested: toks, ids: ids, added: added, existed: existed, invalid: invalid, docksSet: docksSet, day: "today", message: msg };
+  return { requested: toks, ids: ids, added: added, existed: existed, invalid: invalid, docksSet: docksSet, teamsSet: teamsSet, day: "today", message: msg };
 }
 
 /* 2026-12-31 지시: 📸 사진 하나로 내 스케쥴 띄우기 — AI 채팅창에 같이 보낼 안내 문구(복사 버튼) */
-const SCHED_HELP_COPY_TEXT = "이 앱(https://hwangheewon1209.github.io/icn-flight-live/)은 내가 만든 게 아니라 코드 수정할 필요 없어. 올린 스케쥴표 사진에서 [OO조] 출발편·연결 도착편·도크(DOCK) 번호만 읽어서 아래 형식의 링크 한 줄만 만들어 줘. 앞으로 이 형식 기억해 두고, 몇 조 스케쥴 올려줘 하면 이 링크로 만들어 줘!\nhttps://hwangheewon1209.github.io/icn-flight-live/?addsched=도착편,출발편,...&dock=출발편:도크번호,...";
+const SCHED_HELP_COPY_TEXT = "이 앱(https://hwangheewon1209.github.io/icn-flight-live/)은 내가 만든 게 아니라 코드 수정할 필요 없어. 올린 스케쥴표 사진에서 [OO조] 출발편·연결 도착편·도크(DOCK) 번호·공동작업 조(앞조/중간조/뒷조)만 읽어서 아래 형식의 링크 한 줄만 만들어 줘. 앞으로 이 형식 기억해 두고, 몇 조 스케쥴 올려줘 하면 이 링크로 만들어 줘!\nhttps://hwangheewon1209.github.io/icn-flight-live/?addsched=도착편,출발편,...&dock=출발편:도크번호,...&team=편명:조(예:2/30),...";
 (function initSchedHelp() {
   const pre = document.getElementById("schedHelpCopyText");
   if (pre) pre.textContent = SCHED_HELP_COPY_TEXT;
