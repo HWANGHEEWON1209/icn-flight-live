@@ -425,6 +425,76 @@ function routeQueryTargetsOppositeDir(r, qRaw, wantDir) {
   return false;
 }
 
+/* ───── 2027-01-01: 출도착 탭 계절(시즌) 분할 중복 카드 정리 ─────
+   같은 편명(예: KE401/402)을 공유하는 정적 노선(ROUTES)이 2개 이상 있고 둘 다 지금 보고 있는 방향의 실시간 편을 물고 있으면,
+   현재 시즌(오늘/보고 있는 날짜 기준)에 맞는 카드 1장만 남기고 비시즌 전용 카드는 숨긴다.
+   · IATA 2027 하계 시즌 = 2027-03-28 ~ 2027-10-30, 그 밖(이전·이후)은 동계.
+   · 노선 note의 '하계'/'동계' 문구 또는 날짜 구간('~03.27' 종료=동계, '03.28~' 시작=하계)으로 그 노선의 시즌을 판정한다.
+     예) '동계 자체편 (하계는 …)' → 괄호 부가설명은 빼고 '동계' → 동계 전용. '구 OZ601/602 · 하계 '27.03.28~'27.10.30' → 하계 전용.
+   · 시즌 문구가 없는 중복(예: KE901/902 구 OZ·자체편 둘 다 '매일')은 자체편(kind KE) 카드만 남긴다.
+   · 현재 시즌 카드가 그룹에 하나도 없으면(안전 가드) 아무것도 숨기지 않는다.
+   · activeTab 이 arr/dep 일 때 getFiltered() 에서만 호출 — 노선·하기·스케쥴·체크·기종갤리·이동위치 탭은 건드리지 않는다. */
+const SEASON_2027_SUMMER_START = "2027-03-28";
+const SEASON_2027_SUMMER_END = "2027-10-30";
+function routeSeasonTag(r) {
+  const note = String((r && r.note) || "").replace(/\s+/g, " ").trim();
+  if (!note) return "";
+  const head = note.replace(/\([^)]*\)/g, "").trim(); /* 괄호 안 다른 시즌 부가설명 제외 */
+  const kw = head.match(/동계|하계/);
+  if (kw) return kw[0] === "동계" ? "winter" : "summer";
+  if (/~\s*'?\d{2}\.03\.(?:1\d|2[0-7])\b/.test(head) || /~\s*'?\d{2}\.03\.27\b/.test(head)) return "winter";
+  if (/'?\d{2}\.03\.28\s*~/.test(head) || /\b03\.28\s*~/.test(head)) return "summer";
+  return "";
+}
+function seasonOfDateStr(dateStr) {
+  const d = String(dateStr || "").slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return "winter";
+  return (d >= SEASON_2027_SUMMER_START && d <= SEASON_2027_SUMMER_END) ? "summer" : "winter";
+}
+/* 지금 출도착 탭이 보고 있는 날짜(오늘이면 오늘 KST, 미리보기 날짜면 그 날짜) YYYY-MM-DD */
+function seasonViewDateStr() {
+  try {
+    if (typeof previewDay !== "undefined" && typeof PV_DAY_OFFSET === "object" && PV_DAY_OFFSET) {
+      const k = pvDateKey(PV_DAY_OFFSET[previewDay] || 0); /* YYYYMMDD */
+      if (/^\d{8}$/.test(String(k))) return String(k).slice(0, 4) + "-" + String(k).slice(4, 6) + "-" + String(k).slice(6, 8);
+    }
+  } catch (e) {}
+  return todayKST();
+}
+function routeFlightGroupKey(r) {
+  const legs = String((r && r.flight) || "").toUpperCase().replace(/\s+/g, "").split("/").filter(Boolean).sort();
+  return legs.join("/");
+}
+function isOffSeasonDupCard(r, wantDir) {
+  try {
+    if (!r || !r.flight || (wantDir !== "A" && wantDir !== "D")) return false;
+    const key = routeFlightGroupKey(r);
+    if (!key) return false;
+    const dirsOk = x => {
+      try { return getLiveForRoute(x).some(it => it && it.d === wantDir); } catch (e) { return false; }
+    };
+    const group = [];
+    for (let i = 0; i < ROUTES.length; i++) {
+      const x = ROUTES[i];
+      if (routeFlightGroupKey(x) === key && dirsOk(x)) group.push(x);
+    }
+    if (group.length < 2) return false;
+    const cur = seasonOfDateStr(seasonViewDateStr());
+    const tags = group.map(routeSeasonTag);
+    const hasCur = tags.some(t => t === cur);
+    if (hasCur) {
+      const myTag = routeSeasonTag(r);
+      /* 비시즌 전용 카드와 시즌 구분 없는 중복 카드는 숨기고, 현재 시즌 카드만 남긴다 */
+      if (myTag && myTag !== cur) return true;
+      if (!myTag) return true;
+      return false;
+    }
+    /* 시즌 표기가 하나도 없는 중복 그룹(예: KE901/902 구 OZ/자체편): 자체편(KE) 카드만 남김 */
+    if (group.some(x => x.kind === "KE")) return r.kind !== "KE";
+    return false;
+  } catch (e) { return false; }
+}
+
 function getLiveForRoute(r, spec) {
   let out = [];
   if (r._live) {
@@ -3352,6 +3422,8 @@ function getFiltered() {
       const wantDir = activeTab === "arr" ? "A" : "D";
       /* 2027-01-01: 검색어가 가리킨 정적 노선 다리 편명의 실제 방향이 이 탭과 반대면 숨김 (예: 출발 탭 '2180' → KE2180은 도착편이라 숨김) */
       if (routeQueryTargetsOppositeDir(r, q, wantDir)) return false;
+      /* 2027-01-01: 계절(시즌) 분할 중복 카드 — 현재 시즌 카드만 남기고 비시즌 중복 카드는 숨김 (검색 시에도 1장만) */
+      if (isOffSeasonDupCard(r, wantDir)) return false;
       const lvs = getLiveForRoute(r);
       if (lvs.length) return lvs.some(it => it.d === wantDir);
       return false;
