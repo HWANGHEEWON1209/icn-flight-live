@@ -1957,7 +1957,7 @@ function lvSumHtml(it, r, opts) {
         : `<button class="live-prev-btn" type="button" data-jump-fid="${esc(p.f)}" aria-label="${esc(fmtFid4(p.f))} 편명 검색">${esc(fmtFid4(p.f))}</button>`;
       const pGt = calcTurnaroundMin(p, it);
       const pGtS = calcTurnaroundMinSched(p, it);
-      connHtml = `<span class="lv-conn-lbl">직전</span>${pFid}<span>(${pTime} 도착)</span>${lvGroundPill(pGt, it.sub || "", pGtS)}`;
+      connHtml = `<span class="lv-conn-lbl">직전</span>${pFid}<span>(${pTime})</span>${lvGroundPill(pGt, it.sub || "", pGtS)}`;
     } else if (isArr && it.next && it.next.f) {
       const nx = it.next;
       const nSched = fmtTime(nx.s), nEst = fmtTime(nx.e);
@@ -1966,7 +1966,7 @@ function lvSumHtml(it, r, opts) {
       const nFid = `<button class="live-prev-btn" type="button" data-jump-fid="${esc(nx.f)}" aria-label="${esc(fmtFid4(nx.f))} 편명 검색">${esc(fmtFid4(nx.f))}</button>`;
       const nGt = calcTurnaroundMin(it, nx);
       const nGtS = calcTurnaroundMinSched(it, nx);
-      connHtml = `<span class="lv-conn-lbl lv-conn-next">다음</span>${nFid}<span>(${nTime} 출발)</span>${lvGroundPill(nGt, it.sub || "", nGtS)}`;
+      connHtml = `<span class="lv-conn-lbl lv-conn-next">다음</span>${nFid}<span>(${nTime})</span>${lvGroundPill(nGt, it.sub || "", nGtS)}`;
     } else if (isArr) {
       connHtml = `<span class="live-prev-lbl none">연결편 예정없음</span>`;
     }
