@@ -1141,21 +1141,40 @@ def _write_if_changed(path: str, text: str) -> bool:
     return True
 
 
-def update_live_changes_doc(prev: dict, flights: dict, now) -> dict:
-    """최근 2일(어제+오늘, KST) 편명별 (reg·sub) 변경 기록 문서를 만든다.
+def _preview_day_items(preview):
+    """live_preview 문서 { 'YYYYMMDD': [편 요약, ...] } 에서 날짜 키만 정리한다."""
+    out = {}
+    if not isinstance(preview, dict):
+        return out
+    for day, lst in preview.items():
+        day = str(day or "")
+        if len(day) == 8 and day.isdigit() and isinstance(lst, list):
+            out[day] = lst
+    return out
+
+
+def update_live_changes_doc(prev: dict, flights: dict, now, preview: dict = None) -> dict:
+    """최근 2일(어제+오늘, KST) + 예정편(D+1·D+2) 편명별 (reg·sub) 변경 기록 문서를 만든다.
     · last[day][fid] = 그 날 마지막으로 관측한 {"reg", "sub"} (비교 기준값).
     · 오늘(today_key) 맵이 비어 있는 날의 첫 실행이면 비교 없이 기준값만 심는다(자정 넘어온 값 오탐 방지).
     · 이전 값·현재 값 모두 비어 있지 않고 서로 다를 때만 기록(kind: reg / sub / both).
-    · days=[어제, 오늘] 밖의 last·changes 는 지운다.
+    · flights = 오늘 data/live_icn.json 의 flights, preview = data/live_preview.json 문서(D+1·D+2).
+      예정편의 reg·sub 변경도 같은 날짜 키(last[day]) 기준으로 비교해 기록한다(2027-01-02 추가 — 전날 예정편에서
+      바뀐 AC·기종이 당일 첫 실행에서 누락되던 문제 수정).
+    · days=[어제, 오늘] 은 그대로 두고(프론트 모달 라벨 호환), last·changes 보관은 어제~모레(today+2)까지로 한다.
     """
     today = now.strftime("%Y%m%d")
     yday = (now - timedelta(days=1)).strftime("%Y%m%d")
+    tmr = (now + timedelta(days=1)).strftime("%Y%m%d")
+    dat = (now + timedelta(days=2)).strftime("%Y%m%d")
     days = [yday, today]
+    pv = _preview_day_items(preview)
+    keep_days = {yday, today, tmr, dat} | set(pv.keys())
     last = {}
     if isinstance(prev, dict) and isinstance(prev.get("last"), dict):
         for d, m in prev["last"].items():
             d = str(d or "")
-            if d not in days or not isinstance(m, dict):
+            if d not in keep_days or not isinstance(m, dict):
                 continue
             out_m = {}
             for fid, v in m.items():
@@ -1171,32 +1190,42 @@ def update_live_changes_doc(prev: dict, flights: dict, now) -> dict:
         for fid, arr in prev["changes"].items():
             if not isinstance(arr, list):
                 continue
-            keep = [c for c in arr if isinstance(c, dict) and str(c.get("day") or "") in days]
+            keep = [c for c in arr if isinstance(c, dict) and str(c.get("day") or "") in keep_days]
             if keep:
                 changes[str(fid)] = keep[:CHANGES_MAX_PER_FID]
-    today_map = last.get(today)
-    today_map = dict(today_map) if isinstance(today_map, dict) else {}
-    first_today_run = not today_map
     at = now.strftime("%H:%M")
-    mmdd = now.strftime("%m/%d")
-    for fid, rec in (flights or {}).items():
-        if not isinstance(rec, dict):
-            continue
-        fid = str(fid)
-        cur_reg = str(rec.get("reg") or "").strip()
-        cur_sub = str(rec.get("sub") or "").strip()
+    obs_mmdd = now.strftime("%m/%d")  # 표시 시각은 변경을 관측한 시점(예정편이면 운항일의 전날일 수 있음)
+
+    def _has_dup(fid, entry) -> bool:
+        """같은 (day, field/from/to) 기록이 이미 있으면 중복으로 본다."""
+        plist = changes.get(fid) if isinstance(changes.get(fid), list) else []
+        for ex in plist:
+            if not isinstance(ex, dict):
+                continue
+            if (
+                str(ex.get("day") or "") == entry["day"]
+                and str(ex.get("kind") or "") == entry["kind"]
+                and str(ex.get("from_reg") or "") == entry["from_reg"]
+                and str(ex.get("to_reg") or "") == entry["to_reg"]
+                and str(ex.get("from_sub") or "") == entry["from_sub"]
+                and str(ex.get("to_sub") or "") == entry["to_sub"]
+            ):
+                return True
+        return False
+
+    def _compare_map(fid, cur_reg, cur_sub, day_map, first_run, day, src=None):
         if not cur_reg and not cur_sub:
-            continue
-        old = today_map.get(fid) if isinstance(today_map.get(fid), dict) else {}
+            return
+        old = day_map.get(fid) if isinstance(day_map.get(fid), dict) else {}
         old_reg = str(old.get("reg") or "").strip()
         old_sub = str(old.get("sub") or "").strip()
-        reg_chg = bool((not first_today_run) and old_reg and cur_reg and old_reg != cur_reg)
-        sub_chg = bool((not first_today_run) and old_sub and cur_sub and old_sub != cur_sub)
+        reg_chg = bool((not first_run) and old_reg and cur_reg and old_reg != cur_reg)
+        sub_chg = bool((not first_run) and old_sub and cur_sub and old_sub != cur_sub)
         if reg_chg or sub_chg:
             kind = "both" if (reg_chg and sub_chg) else ("reg" if reg_chg else "sub")
             entry = {
-                "day": today,
-                "mmdd": mmdd,
+                "day": day,
+                "mmdd": obs_mmdd,
                 "t": at,
                 "kind": kind,
                 "from_reg": old_reg,
@@ -1204,15 +1233,49 @@ def update_live_changes_doc(prev: dict, flights: dict, now) -> dict:
                 "from_sub": old_sub,
                 "to_sub": cur_sub,
             }
-            plist = changes.get(fid) if isinstance(changes.get(fid), list) else []
-            dup = bool(plist) and isinstance(plist[0], dict) and all(plist[0].get(k) == entry[k] for k in entry)
-            if not dup:
+            if src:
+                entry["src"] = src
+            if not _has_dup(fid, entry):
+                plist = changes.get(fid) if isinstance(changes.get(fid), list) else []
                 changes[fid] = ([entry] + plist)[:CHANGES_MAX_PER_FID]
         nr = cur_reg or old_reg
         ns = cur_sub or old_sub
         if old.get("reg") != nr or old.get("sub") != ns:
-            today_map[fid] = {"reg": nr, "sub": ns}
-    last[today] = today_map
+            day_map[fid] = {"reg": nr, "sub": ns}
+
+    # ① 오늘(data/live_icn.json) — 기존 규칙 그대로
+    today_map = last.get(today)
+    today_map = dict(today_map) if isinstance(today_map, dict) else {}
+    first_today_run = not today_map
+    for fid, rec in (flights or {}).items():
+        if not isinstance(rec, dict):
+            continue
+        fid = str(fid)
+        cur_reg = str(rec.get("reg") or "").strip()
+        cur_sub = str(rec.get("sub") or "").strip()
+        _compare_map(fid, cur_reg, cur_sub, today_map, first_today_run, today)
+    if today_map or not first_today_run:
+        last[today] = today_map
+
+    # ② 예정편(data/live_preview.json, D+1·D+2) — 날짜별로 같은 비교 규칙 적용
+    for day in sorted(pv.keys()):
+        if day == today:
+            continue  # 당일은 live_icn 이 기준값을 관리한다
+        pmap = last.get(day)
+        pmap = dict(pmap) if isinstance(pmap, dict) else {}
+        first_day_run = not pmap
+        for rec in pv[day]:
+            if not isinstance(rec, dict):
+                continue
+            fid = norm_fid(str(rec.get("f") or ""))
+            if not fid:
+                continue
+            cur_reg = str(rec.get("reg") or "").strip()
+            cur_sub = str(rec.get("sub") or "").strip()
+            _compare_map(fid, cur_reg, cur_sub, pmap, first_day_run, day, src="preview")
+        if pmap or not first_day_run:
+            last[day] = pmap
+
     return {
         "updated_at": now.strftime("%m/%d %H:%M"),
         "days": days,
@@ -1221,12 +1284,12 @@ def update_live_changes_doc(prev: dict, flights: dict, now) -> dict:
     }
 
 
-def build_live_changes_json(now, flights: dict):
-    """기존 data/live_changes.json을 읽어(없거나 손상됐으면 초기화) 최신 flights로 갱신한 JSON 문자열을 만든다.
+def build_live_changes_json(now, flights: dict, preview: dict = None):
+    """기존 data/live_changes.json을 읽어(없거나 손상됐으면 초기화) 최신 flights(오늘)·preview(D+1·D+2)로 갱신한 JSON 문자열을 만든다.
     어떤 오류도 밖으로 내보내지 않는다(운항 수집·저장을 절대 막지 않음)."""
     try:
         prev = _read_json_file(CHANGES_PATH) or {}
-        doc = update_live_changes_doc(prev, flights, now)
+        doc = update_live_changes_doc(prev, flights, now, preview)
         return json.dumps(doc, ensure_ascii=False, separators=(",", ":"))
     except Exception as exc:
         print(f"WARN live_changes skipped: {safe_err(exc, 140)}", file=sys.stderr)
@@ -2170,8 +2233,8 @@ def main() -> int:
             file=sys.stderr,
         )
 
-    # 최근 2일 편명별 기종(sub)·AC(reg) 변경 기록(data/live_changes.json) — 실패해도 본 갱신은 절대 막지 않는다
-    chg_json = build_live_changes_json(now, flights)
+    # 최근 2일 + 예정편(D+1·D+2) 편명별 기종(sub)·AC(reg) 변경 기록(data/live_changes.json) — 실패해도 본 갱신은 절대 막지 않는다
+    chg_json = build_live_changes_json(now, flights, preview_obj)
     pub = publish_sync_payload(raw_json, now, preview_json, past_json, yj_wx_json, chg_json)
     chg_summary = "-"
     if chg_json:
