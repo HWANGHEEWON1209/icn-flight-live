@@ -1053,59 +1053,63 @@
   }
 
   /* 도착 / 출발 세그먼트 스위치 */
+  /* 2027-01-02 지시: 도착/출발 선택 토글을 눈에 확 띄게 — 높은 칸·굵은 글씨·선명한 색·뚜렷한 테두리·글로우 */
   .dir-switch {
     display: flex;
-    gap: 4px;
-    padding: 4px;
+    gap: 6px;
+    padding: 5px;
     margin-bottom: 10px;
     background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-ctrl);
+    border: 1.5px solid rgba(148, 163, 184, 0.45);
+    border-radius: 15px;
   }
   .dir-switch-btn {
     appearance: none;
     flex: 1;
     min-width: 0;
-    min-height: 44px;
-    border: 1px solid transparent;
-    border-radius: 10px;
-    background: transparent;
-    color: var(--quiet);
+    min-height: 52px;
+    border: 1.5px solid rgba(148, 163, 184, 0.5);
+    border-radius: 11px;
+    background: rgba(148, 163, 184, 0.12);
+    color: #E2E8F0;
     font: inherit;
-    font-size: 15px;
-    font-weight: 800;
+    font-size: 17px;
+    font-weight: 900;
+    letter-spacing: -0.01em;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 5px;
+    gap: 6px;
     cursor: pointer;
     white-space: nowrap;
     transition: transform 120ms ease-out, background 150ms ease-out, color 150ms ease-out, border-color 150ms ease-out, box-shadow 150ms ease-out;
   }
-  .dir-switch-btn:active { transform: scale(0.98); }
+  .dir-switch-btn:active { transform: scale(0.97); }
   .dir-switch-btn .dir-ico {
-    font-size: 15px;
+    font-size: 18px;
     line-height: 1;
     flex: none;
   }
-  .dir-switch-btn.dir-arr { color: var(--arr-text); }
-  .dir-switch-btn.dir-dep { color: var(--dep-text); }
+  .dir-switch-btn.dir-arr { color: #BAE6FD; border-color: rgba(56, 189, 248, 0.65); background: rgba(14, 165, 233, 0.16); }
+  .dir-switch-btn.dir-dep { color: #FDBA74; border-color: rgba(251, 146, 60, 0.65); background: rgba(234, 88, 12, 0.16); }
   .dir-switch-cnt {
-    font-size: 12px;
-    font-weight: 700;
+    font-size: 13px;
+    font-weight: 800;
     color: inherit;
   }
   .dir-switch-btn.dir-arr.active {
-    background: linear-gradient(180deg, var(--arr) 0%, var(--arr-strong) 100%);
-    border-color: #60A5FA;
+    background: linear-gradient(180deg, #0EA5E9 0%, #1D4ED8 100%);
+    border-color: #BAE6FD;
     color: #FFFFFF;
-    box-shadow: 0 0 0 1px rgba(96, 165, 250, 0.35), 0 3px 12px rgba(37, 99, 235, 0.45);
+    box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.55), 0 0 18px rgba(56, 189, 248, 0.65), 0 4px 14px rgba(29, 78, 216, 0.55);
+    text-shadow: 0 1px 2px rgba(12, 74, 110, 0.65);
   }
   .dir-switch-btn.dir-dep.active {
-    background: linear-gradient(180deg, var(--dep) 0%, var(--dep-strong) 100%);
-    border-color: #FB923C;
+    background: linear-gradient(180deg, #FB923C 0%, #D9480F 100%);
+    border-color: #FED7AA;
     color: #FFFFFF;
-    box-shadow: 0 0 0 1px rgba(251, 146, 60, 0.35), 0 3px 12px rgba(194, 65, 12, 0.45);
+    box-shadow: 0 0 0 2px rgba(251, 146, 60, 0.55), 0 0 18px rgba(249, 115, 22, 0.65), 0 4px 14px rgba(194, 65, 12, 0.55);
+    text-shadow: 0 1px 2px rgba(124, 45, 18, 0.65);
   }
   .dir-switch-btn.dir-arr.active .dir-switch-cnt { color: #FFFFFF; }
   .dir-switch-btn.dir-dep.active .dir-switch-cnt { color: #FFFFFF; }
@@ -2462,42 +2466,9 @@
     line-height: 1.35;
   }
   .watch-bar-left strong { color: #FFFBEB; }
-  /* 2026-12-31 지시: 알림음 테스트 옆에 깜빡임 미리보기 버튼 — 두 버튼을 한 줄에 나란히 */
-  .watch-test-group {
-    display: flex;
-    align-items: center;
-    gap: 5px;
-    flex: none;
-  }
-  .watch-test-btn {
-    appearance: none;
-    border: 1px solid rgba(251, 191, 36, 0.45);
-    background: rgba(245, 158, 11, 0.18);
-    color: #FEF3C7;
-    border-radius: 9px;
-    padding: 6px 8px;
-    font: inherit;
-    font-size: 11px;
-    font-weight: 700;
-    white-space: nowrap;
-    cursor: pointer;
-  }
-  .watch-test-btn:active { transform: scale(0.96); }
-  /* 깜빡임 미리보기 중 버튼 — 상태색(착륙=노랑·도착=초록·지연=빨강)으로 켜짐 표시 */
-  .watch-test-btn.pv-on {
-    background: var(--pv-c, #FACC15);
-    border-color: var(--pv-c, #FACC15);
-    color: #0B1020;
-    font-weight: 900;
-    box-shadow: 0 0 0 1.5px var(--pv-c, #FACC15), 0 0 10px var(--pv-c, #FACC15);
-  }
-  .watch-test-btn.pv-land  { --pv-c: #FACC15; }
-  .watch-test-btn.pv-arr   { --pv-c: #22C55E; }
-  .watch-test-btn.pv-delay { --pv-c: #FF3B30; }
-  .watch-test-btn.pv-dep   { --pv-c: #38BDF8; }
+  /* 2027-01-02 지시: 알림음 테스트·깜빡임 테스트 버튼 제거 (실제 알림음·탭 깜빡임 코드는 그대로) */
   @media (max-width: 360px) {
     .watch-bar { gap: 5px; padding: 8px 8px; }
-    .watch-test-btn { padding: 5px 6px; font-size: 10.5px; }
   }
 
   .alert-banner {
@@ -4644,7 +4615,7 @@
   /* 날짜 선택 세그먼트: 2일전 · 1일전 · 오늘 · 1일후 · 2일후 — 출도착(도착·출발) 탭 전용, 하나의 둥근 컨테이너에 5칸 */
   .pv-date-row {
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 2px;
     margin: 0 0 10px;
     padding: 3px;
@@ -4664,7 +4635,7 @@
     background: transparent;
     color: #CBD5E1;
     font: inherit;
-    font-size: 12.5px;
+    font-size: 14.5px;
     font-weight: 800;
     cursor: pointer;
     white-space: nowrap;
@@ -4677,7 +4648,7 @@
   .pv-date-chip.active { background: rgba(250, 204, 21, 0.20); border-color: #FACC15; color: #FEF08A; }
   @media (max-width: 380px) {
     .pv-date-row { padding: 2px; gap: 1px; }
-    .pv-date-chip { font-size: 11.5px; padding: 0; }
+    .pv-date-chip { font-size: 13.5px; padding: 0; }
   }
 
   /* 내일·모레 미리보기 카드 */
@@ -5407,6 +5378,7 @@
   /* ══ 2026-12-30: 촉박 경고 · 한 줄 복사 · 변경 120건 ══ */
   /* ② 촉박 연결편 필터 바 · 촉박 배지 */
   #tightBar { margin-top: 6px; }
+  #delayBar { margin-top: 8px; }
   .gt-badge.gt-warn { font-weight: 800; }
   .gt-badge.gt-delay { border-style: dashed; }
 
@@ -5652,8 +5624,6 @@
   body.night-dim .live-bar:not(.stale):not(.partial):not(.offline) { background: rgba(16, 185, 129, 0.07); border-color: rgba(52, 211, 153, 0.20); color: #B9E8D4; }
   body.night-dim .watch-bar { background: rgba(245, 158, 11, 0.06); border-color: rgba(251, 191, 36, 0.20); color: #E0C77A; }
   body.night-dim .watch-bar-left strong { color: #EFE2B8; }
-  body.night-dim .watch-test-btn { background: rgba(245, 158, 11, 0.12); color: #F0DDA6; }
-  body.night-dim .watch-test-btn.pv-on { background: var(--pv-c, #FACC15); border-color: var(--pv-c, #FACC15); color: #0B1020; }
   body.night-dim .tab-btn { color: #94A1B6; }
   body.night-dim .tab-btn.active { color: #F2F5FA; border-color: rgba(147, 197, 253, 0.24); }
   body.night-dim .scroll-nav-btn { background: #AEB9C9; border-color: rgba(255, 255, 255, 0.14); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5); }
@@ -7312,6 +7282,105 @@
   #skinBtn,
   .hero-pills #skinBtn,
   .hero-chg-btn.skin-btn { display: none !important; visibility: hidden !important; }
+
+  /* ===== 2027-01-02: 출도착 카드형 ↔ 리스트형 보기 스위치 (한 줄 2분할) ===== */
+  .view-switch {
+    display: flex;
+    gap: 4px;
+    padding: 3px;
+    margin-top: 8px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+  }
+  .view-switch-btn {
+    appearance: none;
+    flex: 1;
+    min-width: 0;
+    min-height: 38px;
+    border: 1px solid rgba(148, 163, 184, 0.35);
+    border-radius: 9px;
+    background: transparent;
+    color: var(--quiet);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    cursor: pointer;
+    white-space: nowrap;
+    touch-action: manipulation;
+    transition: transform 120ms ease-out, background 150ms ease-out, color 150ms ease-out, border-color 150ms ease-out, box-shadow 150ms ease-out;
+  }
+  .view-switch-btn:active { transform: scale(0.98); }
+  .view-switch-btn.active {
+    background: linear-gradient(180deg, #2563EB 0%, #1D4ED8 100%);
+    border-color: #60A5FA;
+    color: #FFFFFF;
+    box-shadow: 0 0 0 1px rgba(96, 165, 250, 0.35), 0 3px 12px rgba(37, 99, 235, 0.45);
+  }
+
+  /* ===== 2027-01-02: 출도착 리스트형 보기 — 컴팩트 3줄 요약 + 탭하면 상세 펼침 ===== */
+  .view-list .lv-item {
+    padding: 9px 11px 9px 12px;
+    gap: 0;
+    border-radius: 14px;
+  }
+  .view-list .lv-item .lv-sum {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .lv-l1, .lv-l2, .lv-l3 { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 6px; min-width: 0; }
+  .lv-l1 { font-size: 12px; }
+  .lv-l1 .live-fid { font-size: 15.5px; line-height: 1.2; }
+  .lv-l1 .badge { height: 20px; padding: 0 7px; font-size: 10.5px; border-width: 1px; }
+  .lv-l1 .dep-chg-badge { padding: 2px 6px; font-size: 10.5px; }
+  .lv-l1 .gt-badge.lv-tight { padding: 1px 6px; font-size: 10.5px; border-radius: 6px; }
+  .lv-l1 .live-status.lv-st-main { padding: 2px 7px; font-size: 11px; }
+  .lv-l2 { font-size: 12.5px; color: var(--quiet); gap: 3px 7px; }
+  .lv-time { font-family: "JetBrains Mono", Pretendard, monospace; font-size: 14px; font-weight: 800; color: #FFFFFF; white-space: nowrap; }
+  .lv-time s { color: var(--faint); font-weight: 500; margin-right: 3px; font-size: 12px; }
+  .lv-time .chg { color: #FCD34D; }
+  .lv-time.arr-time-red, .lv-time.arr-time-red .chg { color: #FF4D4F !important; }
+  .lv-time.arr-time-red s { color: rgba(254, 202, 202, 0.72) !important; }
+  .lv-tg { white-space: nowrap; font-weight: 700; }
+  .lv-ac { white-space: nowrap; display: inline-flex; align-items: center; gap: 3px; }
+  .lv-reg { font-family: "JetBrains Mono", Pretendard, monospace; font-size: 12.5px; font-weight: 800; color: #FDE68A; cursor: pointer; border-bottom: 1px dotted rgba(252, 211, 77, 0.55); }
+  .lv-reg:active { opacity: 0.7; }
+  .lv-sub { font-family: "JetBrains Mono", Pretendard, monospace; font-size: 12px; font-weight: 700; color: #CBD5E1; }
+  .lv-ac-sep { color: var(--faint); }
+  .lv-route { font-weight: 700; color: #E2E8F0; white-space: nowrap; }
+  .lv-l3 { font-size: 11.5px; color: var(--quiet); gap: 3px 5px; }
+  .lv-l3 .live-status { padding: 1px 6px; font-size: 10.5px; }
+  .lv-l3 .live-status.lv-st-board { background: rgba(245, 158, 11, 0.22); border: 1px solid rgba(251, 191, 36, 0.6); color: #FDE68A; font-weight: 800; }
+  .lv-l3 .live-prev-lbl { padding: 1px 6px; font-size: 10.5px; }
+  .lv-l3 .live-prev-btn { font-size: 11px; padding: 1px 6px; }
+  .lv-l3 .live-prev-static { font-size: 11.5px; padding: 1px 6px; }
+  .lv-conn-lbl { font-weight: 800; color: #6EE7B7; }
+  .lv-conn-lbl.lv-conn-next { color: #93C5FD; }
+  .lv-l3 .gt-badge { padding: 1px 6px; font-size: 10.5px; border-radius: 6px; }
+  .lv-l3 .live-prev-lbl.none { color: #FFFFFF; background: #DC2626; }
+  .lv-more { margin-left: auto; flex: none; display: inline-flex; align-items: center; gap: 2px; font-size: 11px; font-weight: 800; color: #93C5FD; white-space: nowrap; }
+  .lv-caret { display: inline-block; transition: transform 140ms ease-out; }
+  .lv-item.lv-open .lv-caret { transform: rotate(180deg); }
+  .lv-detail { display: none; }
+  .lv-item.lv-open .lv-detail {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 8px;
+    padding-top: 9px;
+    border-top: 1px dashed rgba(148, 163, 184, 0.32);
+  }
+  /* 리스트형에서도 착륙(무한 파랑)·도착(3분 초록) 빤짝임을 요약 줄 테두리에 그대로 유지 */
+  .lv-item.arr-blink-land { animation: arrBlinkLandRow 0.5s ease-in-out infinite; }
+  .lv-item.arr-blink-done { animation-name: arrBlinkDoneRow; animation-duration: 0.5s; animation-timing-function: ease-in-out; animation-iteration-count: var(--arr-blink-n, infinite); }
 </style>
 </head>
 <body>
@@ -7368,10 +7437,6 @@
   <div class="watch-bar" id="watchBar">
     <div class="watch-bar-left" id="watchBarText">
       <span>관심편 <strong>0</strong>건 · 자정(00:00) 자동 초기화</span>
-    </div>
-    <div class="watch-test-group">
-      <button class="watch-test-btn" id="soundTestBtn" type="button">알림음 테스트</button>
-      <button class="watch-test-btn" id="glowTestBtn" type="button" aria-pressed="false" title="🔔 스케쥴 탭 깜빡임 미리보기 (10초 · 누를 때마다 착륙→도착→지연→출발)">깜빡임 테스트</button>
     </div>
   </div>
 
@@ -7595,12 +7660,10 @@
   </section>
 
   <section id="searchSection" class="search-panel">
-    <div class="pv-date-row" id="pvDateChips" role="group" aria-label="날짜 선택 (2일전 · 1일전 · 오늘 · 1일후 · 2일후)">
-      <button class="pv-date-chip" id="pvChipM2" type="button" data-pv-day="m2" aria-pressed="false">2일전</button>
-      <button class="pv-date-chip" id="pvChipM1" type="button" data-pv-day="m1" aria-pressed="false">1일전</button>
+    <div class="pv-date-row" id="pvDateChips" role="group" aria-label="날짜 선택 (어제 · 오늘 · 내일)">
+      <button class="pv-date-chip" id="pvChipM1" type="button" data-pv-day="m1" aria-pressed="false">어제</button>
       <button class="pv-date-chip active" id="pvChipToday" type="button" data-pv-day="today" aria-pressed="true">오늘</button>
-      <button class="pv-date-chip" id="pvChipP1" type="button" data-pv-day="p1" aria-pressed="false">1일후</button>
-      <button class="pv-date-chip" id="pvChipP2" type="button" data-pv-day="p2" aria-pressed="false">2일후</button>
+      <button class="pv-date-chip" id="pvChipP1" type="button" data-pv-day="p1" aria-pressed="false">내일</button>
     </div>
     <div class="dir-switch" id="dirSwitch" role="tablist" aria-label="도착 / 출발">
       <button class="dir-switch-btn dir-arr active" id="dirSwitchArr" type="button" role="tab" aria-selected="true">
@@ -7626,18 +7689,9 @@
       <span>신규 · 기존 편명 통합 조회</span>
     </button>
 
-    <div id="arr1hBar" style="margin-top:8px;display:flex;gap:8px;align-items:stretch">
-      <button id="arr1hToggleBtn" type="button" aria-pressed="false" style="flex:1;min-width:0;padding:9px 4px;border-radius:10px;border:1.5px solid #38BDF8;background:rgba(14,165,233,0.14);color:#E0F2FE;font-size:12px;font-weight:800;line-height:1.35;cursor:pointer;text-align:center">
-        <span>⏱️ 1시간 내 도착만 모아보기</span> <span id="arr1hCount" style="font-size:11.5px;color:#7DD3FC;white-space:nowrap"></span>
-      </button>
-      <button id="delayedOnlyBtn" type="button" aria-pressed="false" style="flex:1;min-width:0;padding:9px 4px;border-radius:10px;border:1.5px solid #38BDF8;background:rgba(14,165,233,0.14);color:#E0F2FE;font-size:12px;font-weight:800;line-height:1.35;cursor:pointer;text-align:center">
-        <span>지연편만 모아보기</span> <span id="delayedCount" style="font-size:11.5px;color:#7DD3FC;white-space:nowrap"></span>
-      </button>
-    </div>
-
-    <div id="tightBar" style="display:flex">
-      <button id="tightOnlyBtn" type="button" aria-pressed="false" style="flex:1;min-width:0;padding:8px 6px;border-radius:10px;border:1.5px solid #FCA5A5;background:rgba(239,68,68,0.14);color:#FEE2E2;font-size:12px;font-weight:800;line-height:1.35;cursor:pointer;text-align:center">
-        <span>⚠️ 촉박 연결편만 모아보기</span> <span id="tightCount" style="font-size:11.5px;color:#FECACA;white-space:nowrap"></span>
+    <div id="delayBar" style="margin-top:8px;display:flex">
+      <button id="delayedOnlyBtn" type="button" aria-pressed="false" style="flex:1;width:100%;min-width:0;min-height:38px;padding:8px 6px;border-radius:10px;border:1.5px solid #38BDF8;background:rgba(14,165,233,0.14);color:#E0F2FE;font-size:12.5px;font-weight:800;line-height:1.35;cursor:pointer;text-align:center">
+        <span>지연편만 모아보기</span> <span id="delayedCount" style="font-size:12px;color:#7DD3FC;white-space:nowrap"></span>
       </button>
     </div>
 
@@ -7688,6 +7742,11 @@
           <option value="dur_asc">단거리순</option>
         </select>
       </label>
+    </div>
+
+    <div class="view-switch" id="arrdepViewSwitch" role="group" aria-label="출도착 보기 방식 (카드형 · 리스트형)">
+      <button class="view-switch-btn" id="viewModeCardBtn" type="button" data-view-mode="card" aria-pressed="false">카드형 보기</button>
+      <button class="view-switch-btn active" id="viewModeListBtn" type="button" data-view-mode="list" aria-pressed="true">리스트형 보기</button>
     </div>
 
   </section>
@@ -8313,7 +8372,7 @@
   }
   function startApp() {
     var s = document.createElement("script");
-    s.src = "app.js?v=20270102d";
+    s.src = "app.js?v=20270102e";
     s.async = false;
     document.body.appendChild(s);
   }

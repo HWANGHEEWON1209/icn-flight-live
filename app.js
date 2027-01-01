@@ -1787,6 +1787,265 @@ function renderLiveBlock(items) {
   }).join("") + `</div>`;
 }
 
+/* ==== ARRDEP-VIEW-MODE-BLOCK-START ====
+   2027-01-02 지시: 출도착 탭 '카드형 보기 ↔ 리스트형 보기' 전환 스위치.
+   · 저장: localStorage["ke_arrdep_view_mode"] = "card" | "list" — 값이 없으면 기본 "list"(리스트형, 사용자 추가 지시)
+   · 카드형: 기존 renderCard()/pvCardHtml() 출력 100% 그대로.
+   · 리스트형: 요약 3줄(.lv-sum — 접힌 상태에서도 핵심 배지 100%) + 누르면 펼쳐지는 상세(.lv-detail = 기존 카드 내용 그대로).
+     편명·배지·버튼·링크는 기존 data-* 속성/이벤트를 그대로 재사용한다(data-fid-chg·data-reg-open·data-jump-fid·data-watch-fid ...).
+   · 다른 탭(식당·스케쥴·하기·이동·노선·체크·기종·갤리)은 무변경. */
+const ARRDEP_VIEW_MODE_LS_KEY = "ke_arrdep_view_mode";
+const LV_OPEN_KEYS = Object.create(null);   /* 펼쳐 둔 리스트 항목 key → 1 (2분 자동 갱신·재렌더에도 유지) */
+function arrdepViewMode() {
+  let v = "";
+  try { v = localStorage.getItem(ARRDEP_VIEW_MODE_LS_KEY) || ""; } catch (e) { v = ""; }
+  return v === "card" ? "card" : "list";
+}
+function arrdepIsListMode() {
+  return (activeTab === "arr" || activeTab === "dep") && arrdepViewMode() === "list";
+}
+function arrdepSyncViewSwitchUI() {
+  const isDir = (activeTab === "arr" || activeTab === "dep");
+  const mode = arrdepViewMode();
+  const listOn = isDir && mode === "list";
+  const bCard = document.getElementById("viewModeCardBtn");
+  const bList = document.getElementById("viewModeListBtn");
+  if (bCard) { bCard.classList.toggle("active", mode === "card"); bCard.setAttribute("aria-pressed", mode === "card" ? "true" : "false"); }
+  if (bList) { bList.classList.toggle("active", mode === "list"); bList.setAttribute("aria-pressed", mode === "list" ? "true" : "false"); }
+  try { if (document.body && document.body.classList) document.body.classList.toggle("view-list", listOn); } catch (e1) {}
+  try { if (elList && elList.classList) elList.classList.toggle("view-list", listOn); } catch (e2) {}
+}
+function setArrDepViewMode(mode) {
+  const m = mode === "card" ? "card" : "list";
+  try { localStorage.setItem(ARRDEP_VIEW_MODE_LS_KEY, m); } catch (e) {}
+  arrdepSyncViewSwitchUI();
+  try { render(); } catch (e1) {}
+}
+function lvIsOpen(key) { return !!(key && LV_OPEN_KEYS[key]); }
+function lvToggleOpenEl(el, fromArrTap) {
+  if (!el || !el.classList) return false;
+  const key = (el.getAttribute && el.getAttribute("data-lv-key")) || "";
+  const willOpen = !el.classList.contains("lv-open");
+  el.classList.toggle("lv-open", willOpen);
+  if (key) { if (willOpen) LV_OPEN_KEYS[key] = 1; else { try { delete LV_OPEN_KEYS[key]; } catch (e0) {} } }
+  try {
+    const sum = el.querySelector ? el.querySelector(".lv-sum") : null;
+    if (sum && sum.setAttribute) sum.setAttribute("aria-expanded", willOpen ? "true" : "false");
+    const more = el.querySelector ? el.querySelector(".lv-more-txt") : null;
+    if (more) more.textContent = willOpen ? "접기" : "상세";
+  } catch (e1) {}
+  /* 리스트형에서 펼칠 때도 도착 탭이면 기존 '20초 빤짝' 재현(상세 안 .live-row) */
+  if (willOpen && fromArrTap && activeTab === "arr") { try { arrTapBlinkCard(el); } catch (e2) {} }
+  return willOpen;
+}
+function lvStatusClassOf(txt) {
+  const s = String(txt || "");
+  if (/결항|회항/.test(s)) return "bad";
+  if (/지연/.test(s)) return "warn";
+  if (/도착|착륙|출발|탑승/.test(s)) return "ok";
+  return "";
+}
+/* 체류 배지 컴팩트형 — '체류 8h54m' (촉박 기준이면 빨강/노랑 + 촉박) */
+function lvGroundPill(mins, sub, schedMins) {
+  if (mins == null || !isFinite(mins)) return "";
+  const total = Math.round(mins);
+  const h = Math.floor(total / 60), m = total % 60;
+  const txt = h > 0 ? (h + "h" + (m > 0 ? String(m).padStart(2, "0") + "m" : "")) : (m + "m");
+  const sev = gtSeverityOf(mins, sub);
+  if (!sev) return `<span class="gt-badge lv-gt">체류 ${esc(txt)}</span>`;
+  const delayCaused = (schedMins != null && isFinite(schedMins) && schedMins >= gtThresholds(sub).warn);
+  const cls = sev === "red" ? " gt-tight" : " gt-watch";
+  const tip = "체류 " + formatGroundTime(mins) + (sev === "red" ? " · 촉박" : " · 타이트") + (delayCaused ? " (지연)" : "");
+  return `<span class="gt-badge gt-warn${cls}${delayCaused ? " gt-delay" : ""}" title="${esc(tip)}">⚠️ 체류 ${esc(txt)} · 촉박${delayCaused ? " (지연)" : ""}</span>`;
+}
+/* 리스트형 요약 3줄 (오늘 실시간 편 · 미리보기 예정편 공용). opts: { isPreview, dayKey, open } */
+function lvSumHtml(it, r, opts) {
+  opts = opts || {};
+  const isPrev = !!opts.isPreview;
+  const dayKey = opts.dayKey || pvDateKey(0);
+  const fid = String(it.f || "");
+  const isArr = it.d === "A";
+  const st = String(it.r || "");
+
+  /* ── 1줄: 상태 배지(착륙/도착 네온 번쩍임 유지 · 출발 · 지연) + 편명(+주황 점) + AC/기종 변경 + 이동 + 하기 + 왕탑/편탑 + 리모트 + 타이트/촉박 ── */
+  let dirLabel = "";
+  let dirCls = "";
+  if (isArr) {
+    if (/도착/.test(st)) dirLabel = "도착";
+    else if (/착륙/.test(st)) dirLabel = "착륙";
+    dirCls = (dirLabel === "착륙") ? "live-dir-land" : "live-dir-arr";
+  } else { dirLabel = "출발"; dirCls = "live-dir-dep"; }
+  const badgeFlash = (!isPrev && isArr && activeTab === "arr") ? arrBadgeFlashStateFor(it, dayKey, Date.now()) : null;
+  let l1 = "";
+  if (dirLabel) l1 += `<span class="live-dir ${dirCls}${badgeFlash ? " " + badgeFlash.cls : ""}"${(badgeFlash && badgeFlash.until > 0) ? ` data-arr-flash-until="${badgeFlash.until}"` : ""}>${dirLabel}</span>`;
+  let statusOnL1 = dirLabel;
+  if (st && /지연|결항|회항/.test(st) && st !== dirLabel) {
+    l1 += `<span class="live-status ${lvStatusClassOf(st)} lv-st-main">${esc(st)}</span>`;
+    statusOnL1 = st;
+  }
+  const fidClsRaw = getArrFidCls(fid, isArr, it.ap, "");
+  l1 += `<span class="live-fid lv-fid${fidClsRaw ? " " + fidClsRaw : ""}${chgFidHas(fid) ? " has-chg" : ""}" data-fid-chg="${esc(fid)}" role="button" tabindex="0" aria-label="${esc(fmtFid4(fid))} 기종·AC 변경 기록 보기">${esc(fmtFid4(fid))}${chgDotHtml(fid)}</span>`;
+  if (!isArr) l1 += depChgBadgeHtml(fid, dayKey);
+  if (!isPrev) {
+    const mv = getStandMove(it);
+    if (mv) l1 += `<span class="badge badge-move">이동 ${esc(mv.from)}→${esc(mv.to)}</span>`;
+  }
+  l1 += getHagiBadgeHtml(fid, "", it.ap || "", "");
+  l1 += getMealLoadPill(it);
+  if (!isPrev && isRemoteStand(it.st || it.g)) l1 += `<span class="badge badge-remote">리모트</span>`;
+  if (!isPrev) {
+    let gtMins = null;
+    if (it.d === "D" && it.prev) gtMins = calcTurnaroundMin(it.prev, it);
+    else if (it.d === "A" && it.next) gtMins = calcTurnaroundMin(it, it.next);
+    const sev = (gtMins != null) ? gtSeverityOf(gtMins, it.sub) : "";
+    if (sev) l1 += `<span class="gt-badge gt-warn ${sev === "red" ? "gt-tight" : "gt-watch"} lv-tight" title="체류 ${esc(formatGroundTime(gtMins))} · ${sev === "red" ? "촉박" : "타이트"}">${sev === "red" ? "촉박" : "타이트"}</span>`;
+  }
+
+  /* ── 2줄: 시각(지연 시 취소선/변경시각) + T2 267 + HL8730 · 781 + 노선(SYD→인천 / NRT 도쿄) ── */
+  let l2 = "";
+  const sTxt = fmtTime(it.s), eTxt = fmtTime(it.e);
+  const hasChg = it.e && it.e !== it.s && /^\d{4}$/.test(String(it.e));
+  const timeInner = hasChg ? `<s>${esc(sTxt)}</s><span class="chg">${esc(eTxt)}</span>` : esc(sTxt);
+  l2 += `<span class="lv-time${isArr ? " arr-time-red" : ""}">${timeInner}</span>`;
+  const gateRaw = String(it.g || it.st || "").trim();
+  if (it.t || gateRaw) {
+    l2 += `<span class="lv-tg">${it.t ? esc(it.t) : ""}${it.t && gateRaw ? " " : ""}${gateRaw ? `<strong class="gate-red">${esc(gateRaw)}</strong>` : ""}</span>`;
+  }
+  const reg = String(it.reg || "").trim();
+  const sub = String(it.sub || "").trim();
+  if (reg || sub) {
+    let ac = `<span class="lv-ac">`;
+    if (reg) ac += `<span class="lv-reg" data-reg-open="${esc(reg)}" role="button" tabindex="0" aria-label="${esc(reg)} 기체 운항 동선 보기">${esc(reg)}</span>`;
+    if (reg && sub) ac += `<span class="lv-ac-sep">·</span>`;
+    if (sub) ac += `<span class="lv-sub">${esc(sub)}</span>`;
+    ac += `</span>`;
+    l2 += ac;
+  }
+  const ap = String(it.ap || (r && r.iata) || "").trim().toUpperCase();
+  const nmRaw = String(it.nm || (r && r.dest) || "").trim();
+  const city = nmRaw ? nmRaw.split("/")[0].trim() : "";
+  if (isArr) {
+    if (ap) l2 += `<span class="lv-route">${esc(ap)}→인천</span>`;
+  } else if (ap || city) {
+    l2 += `<span class="lv-route">${esc((ap + (city ? " " + city : "")).trim())}</span>`;
+  }
+
+  /* ── 3줄: 마감예정/탑승중 상태 + 전날 배지 + 직전/다음 연결편 1줄 요약 + 우측 끝 상세 ▾ ── */
+  let l3 = "";
+  if (st && st !== statusOnL1) {
+    const boardCls = /탑승|마감/.test(st) ? " lv-st-board" : "";
+    const stCls2 = ("live-status " + lvStatusClassOf(st) + boardCls).replace(/\s+/g, " ").trim();
+    l3 += `<span class="${stCls2}">${esc(st)}</span>`;
+  }
+  let prevDayHtml = "";
+  let connHtml = "";
+  if (!isPrev) {
+    const todayStr = (liveData && liveData.updated_at) ? fmtDayKo(String(liveData.updated_at).split(" ")[0]) : "";
+    if (it._isPrevDay) {
+      const md = fmtDayMd(it.day);
+      prevDayHtml = `<span class="live-prev-lbl prev-day">${esc(md ? md + " 연결편" : "전날")}</span>`;
+    } else if (!isArr && it.prev && it.prev.f) {
+      const p = it.prev;
+      const pSched = fmtTime(p.s), pEst = fmtTime(p.e);
+      const pChg = p.e && p.e !== p.s && /^\d{4}$/.test(String(p.e));
+      const pTime = pChg ? `<s>${esc(pSched)}</s><span class="chg">${esc(pEst)}</span>` : esc(pEst || pSched);
+      const pDayRaw = p.day ? fmtDayKo(p.day) : todayStr;
+      const isOther = !!(pDayRaw && todayStr && pDayRaw !== todayStr);
+      if (isOther) prevDayHtml = `<span class="live-prev-lbl prev-day">전날</span>`;
+      const pFid = isOther
+        ? `<span class="live-prev-static">${esc(fmtFid4(p.f))}</span>`
+        : `<button class="live-prev-btn" type="button" data-jump-fid="${esc(p.f)}" aria-label="${esc(fmtFid4(p.f))} 편명 검색">${esc(fmtFid4(p.f))}</button>`;
+      const pGt = calcTurnaroundMin(p, it);
+      const pGtS = calcTurnaroundMinSched(p, it);
+      connHtml = `<span class="lv-conn-lbl">직전</span>${pFid}<span>(${pTime} 도착)</span>${lvGroundPill(pGt, it.sub || "", pGtS)}`;
+    } else if (isArr && it.next && it.next.f) {
+      const nx = it.next;
+      const nSched = fmtTime(nx.s), nEst = fmtTime(nx.e);
+      const nChg = nx.e && nx.e !== nx.s && /^\d{4}$/.test(String(nx.e));
+      const nTime = nChg ? `<s>${esc(nSched)}</s><span class="chg">${esc(nEst)}</span>` : esc(nEst || nSched);
+      const nFid = `<button class="live-prev-btn" type="button" data-jump-fid="${esc(nx.f)}" aria-label="${esc(fmtFid4(nx.f))} 편명 검색">${esc(fmtFid4(nx.f))}</button>`;
+      const nGt = calcTurnaroundMin(it, nx);
+      const nGtS = calcTurnaroundMinSched(it, nx);
+      connHtml = `<span class="lv-conn-lbl lv-conn-next">다음</span>${nFid}<span>(${nTime} 출발)</span>${lvGroundPill(nGt, it.sub || "", nGtS)}`;
+    } else if (isArr) {
+      connHtml = `<span class="live-prev-lbl none">연결편 예정없음</span>`;
+    }
+  } else if (activeTab === "dep") {
+    const dow = dowBadgeHtml(fid, it.d || "D");
+    if (dow) l3 += dow;
+  }
+  const open = !!opts.open;
+  const moreHtml = `<span class="lv-more"><span class="lv-more-txt">${open ? "접기" : "상세"}</span><span class="lv-caret" aria-hidden="true">▾</span></span>`;
+  return `<div class="lv-sum" data-lv-toggle="1" aria-expanded="${open ? "true" : "false"}" aria-label="${esc(fmtFid4(fid))} 상세 ${open ? "접기" : "펼치기"}">`
+    + `<div class="lv-l1">${l1}</div>`
+    + `<div class="lv-l2">${l2}</div>`
+    + `<div class="lv-l3">${l3}${prevDayHtml}${connHtml}${moreHtml}</div>`
+    + `</div>`;
+}
+/* 실시간 편이 연결되지 않은 노선 카드의 최소 요약 */
+function lvNoLiveSumHtml(r, opts) {
+  const cardDir = cardRenderDir();
+  let dispFlight = (r && r.flight) || "";
+  if (cardDir) { try { dispFlight = pickDirFlightLeg(r.flight, r.oldFlight, cardDir).flight; } catch (e0) {} }
+  const fid = splitFlightPair(dispFlight).length === 2 ? "" : normFid(dispFlight);
+  const isArr = activeTab === "arr";
+  const l1 = (isArr ? `<span class="live-dir live-dir-arr">도착</span>` : `<span class="live-dir live-dir-dep">출발</span>`)
+    + (fid ? `<span class="live-fid lv-fid">${esc(fmtFid4(fid))}</span>` : "")
+    + getHagiBadgeHtml(fid, "", (r && r.iata) || "", (r && r.region) || "");
+  const ap = String((r && r.iata) || "").trim().toUpperCase();
+  const city = String((r && r.dest) || "").split("/")[0].trim();
+  const l2 = `<span class="lv-route">${esc(isArr ? ((ap ? ap + "→" : "") + "인천") : ((ap + (city ? " " + city : "")).trim()))}</span>`;
+  const open = !!(opts && opts.open);
+  return `<div class="lv-sum" data-lv-toggle="1" aria-expanded="${open ? "true" : "false"}"><div class="lv-l1">${l1}</div><div class="lv-l2">${l2}</div><div class="lv-l3"><span class="lv-more"><span class="lv-more-txt">${open ? "접기" : "상세"}</span><span class="lv-caret" aria-hidden="true">▾</span></span></div></div>`;
+}
+/* 오늘 출도착 카드 1장 → 리스트형 항목: 요약 3줄 + (숨긴) 기존 카드 본문 그대로 */
+function lvTodayRowHtml(r) {
+  let full = "";
+  try { full = renderCard(r); } catch (e0) { full = ""; }
+  if (!full) return "";
+  const am = full.match(/^<article([^>]*)>/);
+  const origAttrs = am ? am[1] : "";
+  const inner = full.replace(/^<article[^>]*>/, "").replace(/<\/article>\s*$/, "");
+  const fm = full.match(/class="live-row[^"]*" data-live-fid="([^"]+)"/);
+  const fid = fm ? fm[1] : "";
+  const it = (fid && liveData && liveData.flights) ? liveData.flights[fid] : null;
+  const key = "t:" + pvDateKey(0) + ":" + (fid || (r && r.id) || "");
+  const open = lvIsOpen(key);
+  let cls = "item lv-item";
+  if (it && it.d === "A") { const ac = getArrCardCls(it.f, true, it.ap, ""); if (ac) cls += " " + ac; }
+  if (open) cls += " lv-open";
+  let extra = origAttrs.replace(/\sclass="[^"]*"/g, "");   /* data-now-times·data-dep-times·data-next-arr 등 그대로 */
+  if (it) {
+    const arrBlk = (it.d === "A") ? arrBlinkStateFor(it, pvDateKey(0)) : null;
+    if (arrBlk) {
+      cls += " " + arrBlk.cls;
+      extra += ` data-arr-blink="${esc(arrBlk.kind)}" data-arr-blink-until="${arrBlk.until}"`;
+      if (arrBlk.kind === "arr") extra += ` style="--arr-blink-n:${arrBlk.iter}"`;
+    }
+  }
+  const sum = it ? lvSumHtml(it, r, { dayKey: pvDateKey(0), open: open }) : lvNoLiveSumHtml(r, { open: open });
+  return `<article class="${cls}"${extra} data-lv-key="${esc(key)}"${fid ? ` data-live-fid="${esc(fid)}"` : ""}>${sum}<div class="lv-detail">${inner}</div></article>`;
+}
+/* 미리보기(어제·내일) 예정편 1건 → 리스트형 항목 */
+function lvPreviewRowHtml(it) {
+  if (!it) return "";
+  const full = pvCardHtml(it);
+  const inner = full.replace(/^<article[^>]*>/, "").replace(/<\/article>\s*$/, "");
+  const fid = String(it.f || "");
+  const isArr = it.d === "A";
+  const key = "p:" + pvSelectedKey() + ":" + fid;
+  const open = lvIsOpen(key);
+  const sum = lvSumHtml(it, null, { isPreview: true, dayKey: pvSelectedKey(), open: open });
+  return `<article class="item pv-item pv-dir-${isArr ? "a" : "d"} lv-item${open ? " lv-open" : ""}" data-live-fid="${esc(fid)}" data-lv-key="${esc(key)}">${sum}<div class="lv-detail">${inner}</div></article>`;
+}
+function bindArrDepViewModeSwitch() {
+  const bCard = document.getElementById("viewModeCardBtn");
+  const bList = document.getElementById("viewModeListBtn");
+  if (bCard) bCard.addEventListener("click", () => setArrDepViewMode("card"));
+  if (bList) bList.addEventListener("click", () => setArrDepViewMode("list"));
+}
+/* ==== ARRDEP-VIEW-MODE-BLOCK-END ==== */
+
 /* ── 보던 탭·스크롤 위치 기억 (sessionStorage 전용 · 기기/탭마다 따로, localStorage 금지) ──
    자동갱신·배포로 페이지가 리로드돼도 보던 탭과 스크롤 위치를 그대로 되돌린다. */
 const KE_TAB_STORE_KEY = "ke_active_tab";
@@ -3321,94 +3580,37 @@ function syncDirSwitchUI() {
 }
 function syncArr1hUI() {
   syncDirSwitchUI();
-  const bar = document.getElementById("arr1hBar");
-  const btn = document.getElementById("arr1hToggleBtn");
-  const cntEl = document.getElementById("arr1hCount");
+  /* 2027-01-02 지시: '1시간 내 도착'·'촉박 연결편만' 모아보기 제거 → 남는 '지연편만 모아보기' 한 칸을 예전 촉박 칸처럼 꽉 차게 */
+  const bar = document.getElementById("delayBar");
   const dBtn = document.getElementById("delayedOnlyBtn");
   const dCntEl = document.getElementById("delayedCount");
-  if (!bar || !btn) return;
   const dirTab = activeTab === "arr" || activeTab === "dep";
-  bar.style.display = dirTab ? "flex" : "none";
-  btn.style.display = activeTab === "arr" ? "" : "none";
+  if (bar) bar.style.display = dirTab ? "flex" : "none";
+  if (!dBtn) return;
   const map = (liveData && liveData.flights) || {};
-  if (cntEl) {
-    let cnt = 0;
-    for (const k in map) { if (isArrWithin1h(map[k])) cnt++; }
-    cntEl.textContent = `(${cnt}편)`;
-  }
   if (dCntEl) {
     const wantDir = activeTab === "dep" ? "D" : "A";
     let cnt = 0;
     for (const k in map) { if (isDelayedInDir(map[k], wantDir)) cnt++; }
     dCntEl.textContent = `(${cnt}편)`;
   }
-  const tBar = document.getElementById("tightBar");
-  const tBtn = document.getElementById("tightOnlyBtn");
-  const tCntEl = document.getElementById("tightCount");
-  if (tBar) tBar.style.display = dirTab ? "flex" : "none";
-  if (tCntEl) {
-    const tightDir = activeTab === "dep" ? "D" : "A";
-    let tcnt = 0;
-    for (const k in map) { const itT = map[k]; if (itT && itT.d === tightDir && isTightTurnLive(itT)) tcnt++; }
-    tCntEl.textContent = `(${tcnt}편)`;
-  }
-  if (tBtn) {
-    if (tightOnly) {
-      tBtn.style.background = "#B91C1C";
-      tBtn.style.borderColor = "#FFFFFF";
-      tBtn.style.color = "#FFFFFF";
-      if (tCntEl) tCntEl.style.color = "#FEE2E2";
-    } else {
-      tBtn.style.background = "rgba(239,68,68,0.14)";
-      tBtn.style.borderColor = "#FCA5A5";
-      tBtn.style.color = "#FEE2E2";
-      if (tCntEl) tCntEl.style.color = "#FECACA";
-    }
-    tBtn.setAttribute("aria-pressed", tightOnly ? "true" : "false");
-  }
-  if (arrOnly1h) {
-    btn.style.background = "#0369A1";
-    btn.style.borderColor = "#FFFFFF";
-    btn.style.color = "#FFFFFF";
-    if (cntEl) cntEl.style.color = "#E0F2FE";
+  dBtn.style.display = dirTab ? "" : "none";
+  if (delayedOnly) {
+    dBtn.style.background = "#0369A1";
+    dBtn.style.borderColor = "#FFFFFF";
+    dBtn.style.color = "#FFFFFF";
+    if (dCntEl) dCntEl.style.color = "#E0F2FE";
   } else {
-    btn.style.background = "rgba(14,165,233,0.14)";
-    btn.style.borderColor = "#38BDF8";
-    btn.style.color = "#E0F2FE";
-    if (cntEl) cntEl.style.color = "#7DD3FC";
+    dBtn.style.background = "rgba(14,165,233,0.14)";
+    dBtn.style.borderColor = "#38BDF8";
+    dBtn.style.color = "#E0F2FE";
+    if (dCntEl) dCntEl.style.color = "#7DD3FC";
   }
-  btn.setAttribute("aria-pressed", arrOnly1h ? "true" : "false");
-  if (dBtn) {
-    dBtn.style.display = dirTab ? "" : "none";
-    if (delayedOnly) {
-      dBtn.style.background = "#0369A1";
-      dBtn.style.borderColor = "#FFFFFF";
-      dBtn.style.color = "#FFFFFF";
-      if (dCntEl) dCntEl.style.color = "#E0F2FE";
-    } else {
-      dBtn.style.background = "rgba(14,165,233,0.14)";
-      dBtn.style.borderColor = "#38BDF8";
-      dBtn.style.color = "#E0F2FE";
-      if (dCntEl) dCntEl.style.color = "#7DD3FC";
-    }
-    dBtn.setAttribute("aria-pressed", delayedOnly ? "true" : "false");
-  }
+  dBtn.setAttribute("aria-pressed", delayedOnly ? "true" : "false");
 }
-document.getElementById("arr1hToggleBtn")?.addEventListener("click", () => {
-  arrOnly1h = !arrOnly1h;
-  if (arrOnly1h) { delayedOnly = false; tightOnly = false; }
-  syncArr1hUI();
-  render();
-});
 document.getElementById("delayedOnlyBtn")?.addEventListener("click", () => {
   delayedOnly = !delayedOnly;
-  if (delayedOnly) { arrOnly1h = false; tightOnly = false; }
-  syncArr1hUI();
-  render();
-});
-document.getElementById("tightOnlyBtn")?.addEventListener("click", () => {
-  tightOnly = !tightOnly;
-  if (tightOnly) { arrOnly1h = false; delayedOnly = false; }
+  arrOnly1h = false; tightOnly = false;   /* 2027-01-02: 제거된 모아보기 상태가 남아 필터를 잠그지 않게 항상 해제 */
   syncArr1hUI();
   render();
 });
@@ -3610,19 +3812,11 @@ function getFiltered() {
   const q = elQ.value;
   const out = getAllRoutes().filter(r => {
     if (activeTab === "fav") return isFav(r.id) || getRouteFavFids(r).some(f => isFavFid(f));
-    if (activeTab === "arr" && arrOnly1h) {
-      const lvs1h = getLiveForRoute(r).filter(isArrWithin1h);
-      if (!lvs1h.length) return false;
-    }
+    /* 2027-01-02 지시: '1시간 내 도착'·'촉박 연결편만' 모아보기 필터 제거 — '지연편만'만 유지 */
     if ((activeTab === "arr" || activeTab === "dep") && delayedOnly) {
       const delayedDir = activeTab === "arr" ? "A" : "D";
       const lvsDelayed = getLiveForRoute(r).filter(it => isDelayedInDir(it, delayedDir));
       if (!lvsDelayed.length) return false;
-    }
-    if ((activeTab === "arr" || activeTab === "dep") && tightOnly) {
-      const tightDir = activeTab === "arr" ? "A" : "D";
-      const lvsTight = getLiveForRoute(r).filter(it => it && it.d === tightDir && isTightTurnLive(it));
-      if (!lvsTight.length) return false;
     }
     if (selectedKind === "WATCH") {
       if (!isRouteWatched(r)) return false;
@@ -3735,13 +3929,15 @@ const KE_PREVIEW_LS_KEY = "live_preview";
 const KE_PAST_LS_KEY = "live_past";
 const KE_ARR_DAY_KEY = "ke_arr_day";
 const KE_DEP_DAY_KEY = "ke_dep_day";
-const PV_DAY_VALUES = ["m2", "m1", "today", "p1", "p2"];
+/* 2027-01-02 지시: 날짜 선택은 '어제 · 오늘 · 내일' 3개만 — 2일전/2일후 버튼 제거, 예전 저장값(m2·p2)은 오늘로 폴백 */
+const PV_DAY_VALUES = ["m1", "today", "p1"];
 const PV_DAY_OFFSET = { m2: -2, m1: -1, today: 0, p1: 1, p2: 2 };
-const PV_DAY_LABEL = { m2: "2일전", m1: "1일전", today: "오늘", p1: "1일후", p2: "2일후" };
-const PV_CHIP_PAIRS = [["pvChipM2", "m2"], ["pvChipM1", "m1"], ["pvChipToday", "today"], ["pvChipP1", "p1"], ["pvChipP2", "p2"]];
+const PV_DAY_LABEL = { m1: "어제", today: "오늘", p1: "내일" };
+const PV_CHIP_PAIRS = [["pvChipM1", "m1"], ["pvChipToday", "today"], ["pvChipP1", "p1"]];
 function pvDayStoreKey(tab) { return (tab === "dep") ? KE_DEP_DAY_KEY : KE_ARR_DAY_KEY; }
 function pvReadSavedDay(tab) {
   const v = keSessionGet(pvDayStoreKey(tab));
+  if (v === "m2" || v === "p2") return "today";   /* 2027-01-02: 제거된 2일전·2일후 상태값은 오늘로 폴백 */
   return (v && PV_DAY_VALUES.indexOf(v) >= 0) ? v : "today";
 }
 let previewDay = pvReadSavedDay(activeTab === "dep" ? "dep" : "arr");
@@ -3819,10 +4015,8 @@ function pvSyncModeUI() {
   const isPrev = pvIsPreview();
   const fr = document.getElementById("filterRow");
   if (fr && (isPrev || fr.style.display === "none")) fr.style.display = isPrev ? "none" : "";
-  const bar = document.getElementById("arr1hBar");
+  const bar = document.getElementById("delayBar");
   if (bar && isPrev) bar.style.display = "none";
-  const tbar = document.getElementById("tightBar");
-  if (tbar && isPrev) tbar.style.display = "none";
 }
 function setPreviewDay(day) {
   if (PV_DAY_VALUES.indexOf(day) < 0) day = "today";
@@ -3936,6 +4130,7 @@ function pvCardHtml(it) {
 
 function renderPreview() {
   pvSyncModeUI();
+  try { arrdepSyncViewSwitchUI(); } catch (eLv) {}
   const info = pvGetRows();
   const isArrTab = activeTab === "arr";
   const isDepTab = activeTab === "dep";
@@ -3973,7 +4168,8 @@ function renderPreview() {
     elList.innerHTML = `<div class="empty"><strong>${dayLabel}에서 일치하는 편명이 없어요</strong>예정시각순 목록입니다. 편명·공항·도시를 바꿔 검색해 보세요.</div>`;
     return;
   }
-  elList.innerHTML = info.rows.map(r => pvCardHtml(r.it)).join("");
+  const lvListOn = arrdepIsListMode();
+  elList.innerHTML = lvListOn ? info.rows.map(r => lvPreviewRowHtml(r.it)).join("") : info.rows.map(r => pvCardHtml(r.it)).join("");
 }
 
 /* ── ① 변경 로그 모달 (liveData.changes) ── */
@@ -4597,7 +4793,6 @@ function renderCard(r) {
     if (wOnly.length) liveItems = wOnly;
   }
   if (isDirTab && delayedOnly) liveItems = liveItems.filter(it => isDelayedLive(it));
-  if (isDirTab && tightOnly) liveItems = liveItems.filter(it => isTightTurnLive(it));
   /* ⏱ '지금' 점프용 — 오늘 도착·출발 카드의 이착륙 시각(변경 e 우선, 없으면 예정 s). 전날 연결편(_isPrevDay)은 제외 */
   const nowTimes = [];
   if (isDirTab) {
@@ -4721,6 +4916,7 @@ function render() {
   /* 내일·모레 미리보기 — '오늘'이면 아래 기존 경로를 100% 그대로 탄다 */
   if ((activeTab === "arr" || activeTab === "dep") && pvIsPreview()) { renderPreview(); return; }
   pvSyncModeUI();
+  try { arrdepSyncViewSwitchUI(); } catch (eLv) {}
   const rows = getFiltered();
   elClear.classList.toggle("show", elQ.value.length > 0);
   const isArrTab = activeTab === "arr";
@@ -4743,7 +4939,8 @@ function render() {
     return;
   }
 
-  elList.innerHTML = rows.map(renderCard).join("");
+  const lvListOn = arrdepIsListMode();
+  elList.innerHTML = lvListOn ? rows.map(lvTodayRowHtml).join("") : rows.map(renderCard).join("");
   if (editingNoteId) {
     const inp = document.getElementById("noteInput");
     if (inp) {
@@ -4821,6 +5018,7 @@ function switchTab(tab, arg) {
     elTabArr.setAttribute("aria-selected", String(isDirTab));
   }
   syncDirSwitchUI();
+  if (typeof arrdepSyncViewSwitchUI === "function") arrdepSyncViewSwitchUI();
   if (elTabHagi) {
     elTabHagi.classList.toggle("active", tab === "hagi");
     elTabHagi.setAttribute("aria-selected", String(tab === "hagi"));
@@ -5641,6 +5839,12 @@ function handleResultListClick(e) {
     render();
     return;
   }
+  /* 2027-01-02: 리스트형 보기 — 요약 줄 빈 곳을 누르면 상세 펼침/접힘 (배지·편명·버튼은 위에서 기존 동작 우선 처리) */
+  const lvSumHit = (e.target && e.target.closest) ? e.target.closest(".lv-sum") : null;
+  if (lvSumHit) {
+    const lvItem = lvSumHit.closest ? lvSumHit.closest(".lv-item") : null;
+    if (lvItem) { lvToggleOpenEl(lvItem, true); return; }
+  }
   /* 2026-12-31 지시: 도착 탭 카드 빈 여백 클릭 → 그 카드의 도착편 20초 빤짝(버튼·링크·글씨 등 조작 요소는 기존 동작만) */
   arrTapBlinkFromEvent(e);
 }
@@ -5920,39 +6124,8 @@ function handleGalleyPanelClick(e) {
 if (elAcList) elAcList.addEventListener("click", handleGalleyPanelClick);
 if (elAcExtraList) elAcExtraList.addEventListener("click", handleGalleyPanelClick);
 
-const elSoundTest = document.getElementById("soundTestBtn");
-if (elSoundTest) {
-  elSoundTest.addEventListener("click", () => {
-    const ok = playAlertChime();
-    showToast(ok ? "알림음 테스트 재생!" : "이 기기에서 알림음을 지원하지 않아요");
-  });
-}
-/* 2026-12-31 지시: '깜빡임 테스트' 미리보기 버튼 — 누를 때마다 착륙(노랑) → 도착(초록) → 지연(빨강) → 출발(파랑) 10초 미리보기,
-   출발 다음 한 번 더 누르면 바로 해제(중지). 실제 전환 알림의 60초 깜빡임은 그대로. */
-const elGlowTest = document.getElementById("glowTestBtn");
-if (elGlowTest) {
-  elGlowTest.addEventListener("click", () => {
-    const st = schedTabGlowState();
-    const pvActive = !!(st && st.pv && st.until > Date.now());
-    let idx;
-    if (pvActive) {
-      idx = SCHED_TAB_GLOW_PREVIEW_ORDER.indexOf(st.kind) + 1;
-      if (idx <= 0 || idx >= SCHED_TAB_GLOW_PREVIEW_ORDER.length) {
-        schedTabGlowStop();
-        schedGlowPreviewStep = 0;
-        showToast("깜빡임 미리보기 해제");
-        return;
-      }
-    } else {
-      idx = schedGlowPreviewStep % SCHED_TAB_GLOW_PREVIEW_ORDER.length;
-    }
-    const kind = SCHED_TAB_GLOW_PREVIEW_ORDER[idx];
-    schedGlowPreviewStep = (idx + 1) % SCHED_TAB_GLOW_PREVIEW_ORDER.length;
-    const badgeTxt = SCHED_TAB_GLOW_META[kind].badge;
-    schedTabGlowStart(kind, `미리보기 ${badgeTxt}`, Date.now(), SCHED_TAB_GLOW_PREVIEW_MS, true);
-    showToast(`미리보기: ${badgeTxt} 깜빡임 (10초)`);
-  });
-}
+/* 2027-01-02 지시: 상단 알림 바의 '알림음 테스트'·'깜빡임 테스트' 버튼 제거 —
+   실제 알림음(playAlertChime)과 탭 깜빡임(schedTabGlowStart·SCHED_TAB_GLOW_MS·#schedGlowToast)은 그대로 동작한다. */
 const elAlertReplay = document.getElementById("alertReplayBtn");
 if (elAlertReplay) {
   elAlertReplay.addEventListener("click", () => playAlertChime());
@@ -9331,9 +9504,9 @@ function keRestoreJumpState(snap) {
   if (elQ && typeof snap.q === "string") elQ.value = snap.q;
   if (typeof snap.selectedKind === "string") selectedKind = snap.selectedKind;
   if (typeof snap.selectedRegion === "string") selectedRegion = snap.selectedRegion;
-  arrOnly1h = !!snap.arrOnly1h;
+  arrOnly1h = false;
   delayedOnly = !!snap.delayedOnly;
-  if (typeof snap.tightOnly === "boolean") tightOnly = snap.tightOnly;
+  tightOnly = false;   /* 2027-01-02: 제거된 모아보기 상태는 예전 스냅샷이어도 되살리지 않는다(필터 잠김 방지) */
   try { syncFilterUI(); } catch (e) {}
   try { syncArr1hUI(); } catch (e1) {}
   try { syncSortUI(); } catch (e2) {}
@@ -13965,6 +14138,9 @@ function schedCdTick(nowMs) {
   return nodes.length;
 }
 setInterval(function () { try { schedCdTick(); } catch (e) {} }, 30000);
+/* 2027-01-02: 출도착 카드형↔리스트형 보기 스위치 이벤트 연결 + 현재 보기 상태 반영 */
+try { bindArrDepViewModeSwitch(); } catch (eBindLv) {}
+try { arrdepSyncViewSwitchUI(); } catch (eBindLv2) {}
 /* 2027-01-02: 출도착 도착 배지(arr-flash) 5분 만료 — 15초마다 화면에 떠 있는 배지만 확인 */
 setInterval(function () { try { arrFlashTick(); } catch (e) {} }, ARR_BADGE_FLASH_TICK_MS);
 /* ==== SCHED-COUNTDOWN-BLOCK-END ==== */
