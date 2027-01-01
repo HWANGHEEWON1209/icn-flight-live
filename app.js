@@ -10878,9 +10878,12 @@ function renderSchedTab() {
    · 저장: localStorage["ke_sched_work_log_v1"] = { "YYYY-MM-DD": { "KE661": { fid, side, date, start:"HH:MM", end:"HH:MM"|"", startMs, endMs, note } } }
      - 날짜 키는 그 편 카드의 운항 날짜(it.dateKey YYYYMMDD → YYYY-MM-DD). 자정이 지나도 절대 지워지지 않고 날짜별로 영구 보관.
      - 같은 날 같은 편명은 최신 1건(fid 키) — 완료 배지를 누르면 [수정·다시 시작·삭제] 작은 팝업.
-   · 카드 버튼: .sched-work-row > .sched-work-btn[data-sched-work="start|end|edit"] — 보드 클릭 핸들러에서 최우선으로 가로채
-     점프(SCHED_CARD_TEXT_SEL)·20초 빤짝임·삭제와 절대 충돌하지 않는다.
-   · 연결 유무와 무관하게 실제 오늘/어제 실시간 카드(도착·출발 · 연결쌍·단독) 모두에 같은 버튼이 붙는다(내일 예정 카드 제외). */
+   · 카드 버튼(2027-01-01 지시로 개편): 출발편 카드에만 .sched-work-row > [작업 시작]·[작업 종료] 2버튼 나란히 + 완료 시 .sched-work-sum 1줄 요약
+     — 보드 클릭 핸들러에서 최우선으로 가로채 점프(SCHED_CARD_TEXT_SEL)·20초 빤짝임·삭제와 절대 충돌하지 않는다.
+     - 작업 시작: start 없으면 즉시 지금 시각 저장 · 이미 찍혀 있으면 수정 팝업(실수 덮어쓰기 방지)
+     - 작업 종료: start 전에는 disabled(잠김·클릭 차단) · start 있고 end 없으면 즉시 저장 · 이미 찍혀 있으면 수정 팝업
+   · 연결 유무와 무관하게 출발편 실시간 카드(연결쌍·단독·출발완료 흑백)에만 붙는다(도착편 카드·내일 예정 카드 없음).
+     단, 저장된 과거 도착편 기록(side A)은 기록 모음에서 그대로 표시·삭제된다. */
 const SCHED_WORK_LS_KEY = "ke_sched_work_log_v1";
 const SCHED_WORK_DOW = ["일", "월", "화", "수", "목", "금", "토"];
 function schedWorkPad2(n) { return (n < 10 ? "0" : "") + n; }
@@ -10963,6 +10966,8 @@ function schedWorkSortedDates(log) {
 function schedWorkRangeText(rec) {
   if (!rec) return "";
   const s = String(rec.start || "");
+  /* 과거 데이터 호환: 시작 없이 종료만 있는 기록 */
+  if (!s) return rec.end ? ("종료 " + rec.end) : "";
   if (!rec.end) return s + " ~ 진행중";
   const d = schedWorkDurMin(rec);
   return s + " ~ " + rec.end + (d > 0 ? " (" + schedWorkDurText(d) + ")" : "");
@@ -10979,35 +10984,56 @@ function schedWorkSplitKey(key) {
   if (i <= 0) return null;
   return { date: s.slice(0, i), fid: s.slice(i + 1) };
 }
-/* 카드 안 한 줄 작업시간 컨트롤(3단계: 작업 시작 → ▶ HH:MM~ 종료 → HH:MM~HH:MM (N분)) — 실제 오늘/어제 실시간 카드에만 */
+/* 카드 안 작업시간 컨트롤 — 출발편 카드에만 [작업 시작]·[작업 종료] 2버튼 나란히(2열)
+   · 작업 시작: start 없으면 지금 시각 저장 · 이미 찍혔으면 수정 팝업
+   · 작업 종료: start 전엔 disabled(잠김) · start 있고 end 없으면 지금 시각 저장 · 이미 찍혔으면 수정 팝업
+   · 시작·종료 모두 찍히면 버튼 아래 1줄 요약 '12:15 ~ 12:42 (27분)'(눌러서 수정 팝업) */
 function schedWorkRowHtml(it, isArr) {
-  if (!it || it.upcoming) return "";
+  if (isArr || !it || it.upcoming) return "";
   const dateKey = schedWorkDateKeyFromYmd(it.dateKey) || todayKST();
-  const side = isArr ? "A" : "D";
   const fid = String(it.fid || "");
   if (!fid) return "";
   const log = schedWorkLoad();
   const rec = (log[dateKey] && log[dateKey][fid]) || null;
   const fidDisp = schedWorkFmt(fid);
-  const attrs = `data-sw-date="${esc(dateKey)}" data-sw-fid="${esc(fid)}" data-sw-side="${side}"`;
-  let btn;
-  if (!rec) {
-    btn = `<button type="button" class="sched-work-btn is-start" data-sched-work="start" ${attrs} aria-label="${esc(fidDisp)} 작업 시작">작업 시작</button>`;
-  } else if (!rec.end) {
-    btn = `<button type="button" class="sched-work-btn is-run" data-sched-work="end" ${attrs} aria-label="${esc(fidDisp)} 작업 종료 (${esc(String(rec.start || ""))} 시작)">▶ ${esc(String(rec.start || ""))}~ 종료</button>`;
-  } else {
-    const d = schedWorkDurMin(rec);
-    const txt = esc(String(rec.start || "")) + "~" + esc(String(rec.end || "")) + (d > 0 ? " (" + esc(schedWorkDurText(d)) + ")" : "");
-    btn = `<button type="button" class="sched-work-btn is-done" data-sched-work="edit" ${attrs} aria-label="${esc(fidDisp)} 작업시간 ${esc(String(rec.start || ""))}~${esc(String(rec.end || ""))} ${esc(schedWorkDurText(d))} · 눌러서 수정·초기화">${txt}</button>`;
+  const attrs = `data-sw-date="${esc(dateKey)}" data-sw-fid="${esc(fid)}" data-sw-side="D"`;
+  const hasStart = !!(rec && rec.start);
+  const hasEnd = !!(rec && rec.end);
+  const sHm = hasStart ? String(rec.start || "") : "";
+  const eHm = hasEnd ? String(rec.end || "") : "";
+  const startTxt = hasStart ? ("시작 " + esc(sHm)) : "작업 시작";
+  const startCls = "sched-work-btn is-start" + (hasStart ? " is-set" : "");
+  const startAria = fidDisp + (hasStart ? (" 작업 시작 " + sHm + " · 눌러서 수정") : " 작업 시작");
+  const startBtn = `<button type="button" class="${startCls}" data-sched-work="start" ${attrs} aria-label="${esc(startAria)}">${startTxt}</button>`;
+  let endCls = "sched-work-btn is-end", endTxt = "작업 종료", endAria = fidDisp + " 작업 종료 (작업 시작 먼저)", endDis = " disabled";
+  if (hasStart && !hasEnd) {
+    endCls += " is-armed";
+    endAria = fidDisp + " 작업 종료 (" + sHm + " 시작)";
+    endDis = "";
+  } else if (hasEnd) {
+    endCls += " is-set";
+    endTxt = "종료 " + esc(eHm);
+    endAria = fidDisp + " 작업 종료 " + eHm + (hasStart ? " · 눌러서 수정" : " (작업 시작 먼저)");
+    endDis = hasStart ? "" : " disabled";
   }
-  return `<div class="sched-work-row">${btn}</div>`;
+  const endBtn = `<button type="button" class="${endCls}" data-sched-work="end" ${attrs} aria-label="${esc(endAria)}"${endDis}>${endTxt}</button>`;
+  let sumHtml = "";
+  if (hasStart && hasEnd) {
+    const d = schedWorkDurMin(rec);
+    const sumTxt = esc(sHm) + " ~ " + esc(eHm) + (d > 0 ? " (" + esc(schedWorkDurText(d)) + ")" : "");
+    const sumAria = fidDisp + " 작업시간 " + sHm + " ~ " + eHm + (d > 0 ? " " + schedWorkDurText(d) : "") + " · 눌러서 수정";
+    sumHtml = `\n    <button type="button" class="sched-work-sum" data-sched-work="edit" ${attrs} aria-label="${esc(sumAria)}">${sumTxt}</button>`;
+  }
+  return `<div class="sched-work-row">${startBtn}${endBtn}</div>${sumHtml}`;
 }
 function schedWorkStart(dateKey, fid, side) {
   if (!dateKey || !fid) return false;
   const log = schedWorkLoad();
   if (!log[dateKey] || typeof log[dateKey] !== "object") log[dateKey] = {};
+  const prev = log[dateKey][fid] || null;
   const now = schedWorkNow();
-  log[dateKey][fid] = { fid: fid, side: side || "D", date: dateKey, start: now.hm, end: "", startMs: now.ms, endMs: 0, note: "" };
+  /* 새 시작 — 이전 값(특히 시작 전에 남아 있던 종료 시각)은 새 시작 기준으로 정리한다 */
+  log[dateKey][fid] = { fid: fid, side: side || (prev && prev.side) || "D", date: dateKey, start: now.hm, end: "", startMs: now.ms, endMs: 0, note: (prev && prev.note) ? prev.note : "" };
   schedWorkSave(log);
   try { renderSchedTab(); } catch (e) {}
   try { showToast(schedWorkFmt(fid) + " 작업 시작 " + now.hm); } catch (e2) {}
@@ -11016,7 +11042,8 @@ function schedWorkStart(dateKey, fid, side) {
 function schedWorkEnd(dateKey, fid) {
   const log = schedWorkLoad();
   const rec = log[dateKey] && log[dateKey][fid];
-  if (!rec || rec.end) return false;
+  /* 2027-01-01 추가 지시: '작업 시작' 기록 전에는 종료 불가(disabled) — 방어적으로도 end 저장 차단 */
+  if (!rec || !rec.start || rec.end) return false;
   const now = schedWorkNow();
   rec.end = now.hm;
   rec.endMs = now.ms;
@@ -11071,9 +11098,21 @@ function schedWorkOnCardBtn(btn) {
   const fid = normFid(schedWorkElAttr(btn, "swFid", "data-sw-fid"));
   const side = schedWorkElAttr(btn, "swSide", "data-sw-side") || "D";
   if (!dateKey || !fid) return;
-  if (act === "start") schedWorkStart(dateKey, fid, side);
-  else if (act === "end") schedWorkEnd(dateKey, fid);
-  else if (act === "edit") schedWorkOpenEdit(dateKey, fid);
+  const log = schedWorkLoad();
+  const rec = (log[dateKey] && log[dateKey][fid]) || null;
+  if (act === "start") {
+    /* 미기록이면 즉시 지금 시각 저장 · 이미 시작 시각이 찍혀 있으면 덮어쓰지 않고 수정 팝업 */
+    if (rec && rec.start) schedWorkOpenEdit(dateKey, fid);
+    else schedWorkStart(dateKey, fid, side);
+  } else if (act === "end") {
+    /* 2027-01-01 추가 지시: '작업 시작' 전에는 종료 버튼 disabled — 핸들러에서도 end 저장을 막는다 */
+    if (!rec || !rec.start) return;
+    /* 이미 종료 시각이 찍혀 있으면 덮어쓰지 않고 수정 팝업 */
+    if (rec.end) schedWorkOpenEdit(dateKey, fid);
+    else schedWorkEnd(dateKey, fid);
+  } else if (act === "edit") {
+    schedWorkOpenEdit(dateKey, fid);
+  }
 }
 /* 날짜별 복사 텍스트 — 예) [2027-01-01(금) 작업시간]\n- KE661: 12:15 ~ 12:42 (27분) */
 function schedWorkDayCopyText(dateKey, day) {
@@ -11127,8 +11166,10 @@ function renderSchedWorkLog() {
       const sideTxt = (r.side === "A") ? "도착" : "출발";
       const sideCls = (r.side === "A") ? "swl-side-a" : "swl-side-d";
       const key = dk + "|" + fid;
+      const tStart = String(r.start || ""), tEnd = String(r.end || "");
+      const timeSpan = tStart ? (esc(tStart) + " ~ " + (isRun ? "진행중" : esc(tEnd))) : (tEnd ? ("종료 " + esc(tEnd)) : "진행중");
       rows += `\n        <div class="swl-row${isRun ? " is-run" : ""}" data-swl-row="${esc(key)}">
-          <button type="button" class="swl-main" data-swl-edit="${esc(key)}" aria-label="${esc(schedWorkFmt(fid))} 작업시간 수정"><span class="swl-fid">${esc(schedWorkFmt(fid))}</span><span class="swl-side ${sideCls}">${sideTxt}</span><span class="swl-time">${esc(String(r.start || ""))} ~ ${isRun ? "진행중" : esc(String(r.end || ""))}</span>${(!isRun && dur > 0) ? `<span class="swl-dur">(${esc(schedWorkDurText(dur))})</span>` : ""}</button>
+          <button type="button" class="swl-main" data-swl-edit="${esc(key)}" aria-label="${esc(schedWorkFmt(fid))} 작업시간 수정"><span class="swl-fid">${esc(schedWorkFmt(fid))}</span><span class="swl-side ${sideCls}">${sideTxt}</span><span class="swl-time">${timeSpan}</span>${(!isRun && dur > 0) ? `<span class="swl-dur">(${esc(schedWorkDurText(dur))})</span>` : ""}</button>
           ${isRun ? `<button type="button" class="swl-end" data-swl-end="${esc(key)}" aria-label="${esc(schedWorkFmt(fid))} 작업 종료">종료</button>` : ""}
           <button type="button" class="swl-del" data-swl-del="${esc(key)}" aria-label="${esc(schedWorkFmt(fid))} 기록 삭제">×</button>
         </div>`;

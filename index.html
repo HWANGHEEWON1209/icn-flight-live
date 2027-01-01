@@ -6009,40 +6009,88 @@
   .sched-col-empty { font-size: 11.5px; color: var(--faint); padding: 8px 2px; }
   .sched-sum-tight { color: #FDBA74; font-weight: 800; }
 
-  /* ===== ⏱ 2027-01-01 지시: 스케쥴 편별 작업시간 — 카드 안 원클릭 시작/종료 버튼 + 날짜별·편명별 기록 모음 =====
-     · 카드 안 .sched-work-row > .sched-work-btn 3단계: '작업 시작' → '▶ HH:MM~ 종료' → 'HH:MM~HH:MM (N분)'
+  /* ===== ⏱ 2027-01-01 지시: 스케쥴 편별 작업시간 — 출발편 카드에만 [작업 시작]·[작업 종료] 2버튼 나란히(2열) + 날짜별·편명별 기록 모음 =====
+     · .sched-work-row = 2열(gap 4px · 각 ~69px · min-height 34px) [작업 시작][작업 종료] — 시작 전 '작업 종료'는 disabled(잠김)
+     · 시작·종료가 모두 찍히면 버튼 바로 아래 .sched-work-sum '12:15 ~ 12:42 (27분)' — 눌러서 수정 팝업
      · 버튼 클릭은 보드 클릭 핸들러가 최우선으로 가로채 점프·20초 빤짝임·삭제와 충돌하지 않는다. */
-  .sched-work-row { display: flex; margin-top: 2px; }
+  .sched-work-row { display: flex; gap: 4px; margin-top: 4px; }
   .sched-work-btn {
     appearance: none;
-    display: inline-flex; align-items: center; justify-content: center; gap: 3px;
-    width: 100%; min-height: 24px; padding: 2px 4px;
-    border-radius: 7px;
-    border: 1px solid rgba(56, 189, 248, 0.6);
-    background: rgba(8, 47, 73, 0.92);
-    color: #7DD3FC;
-    font: inherit; font-size: 10.5px; font-weight: 800; line-height: 1.2; letter-spacing: -0.01em;
-    white-space: normal; word-break: keep-all; text-align: center;
+    flex: 1 1 0; min-width: 0;
+    display: inline-flex; align-items: center; justify-content: center; gap: 2px;
+    min-height: 34px; padding: 4px 2px;
+    border-radius: 9px;
+    border: 1.5px solid #2DD4BF;
+    background: linear-gradient(180deg, rgba(45, 212, 191, 0.24) 0%, rgba(8, 47, 73, 0.92) 100%);
+    color: #99F6E4;
+    box-shadow: 0 0 0 1px rgba(45, 212, 191, 0.16), 0 2px 8px rgba(45, 212, 191, 0.22);
+    font: inherit; font-size: 11px; font-weight: 800; line-height: 1.2; letter-spacing: -0.02em;
+    white-space: nowrap; text-align: center;
     cursor: pointer; touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
   }
   .sched-work-btn:active { transform: scale(0.97); }
-  .sched-work-btn.is-run {
-    background: #F59E0B; color: #1C1917; border-color: #FDE68A; font-weight: 900;
-    white-space: nowrap;
+  /* 작업 시작: 기록 후엔 더 또렷한 민트/그린 포인트 */
+  .sched-work-btn.is-start.is-set {
+    border-color: #34D399;
+    background: linear-gradient(180deg, rgba(52, 211, 153, 0.34) 0%, rgba(6, 78, 59, 0.92) 100%);
+    color: #D1FAE5;
+    box-shadow: 0 0 0 1px rgba(52, 211, 153, 0.2), 0 2px 8px rgba(52, 211, 153, 0.3);
+    font-family: "JetBrains Mono", Pretendard, monospace; font-size: 10.5px; font-weight: 800; letter-spacing: -0.03em;
+  }
+  /* 작업 종료: 시작 전엔 잠김(차분한 슬레이트) */
+  .sched-work-btn.is-end {
+    border: 1.5px solid rgba(148, 163, 184, 0.45);
+    background: rgba(51, 65, 85, 0.55);
+    color: #94A3B8;
+    box-shadow: none;
+  }
+  /* 작업 종료: 시작 후 활성 — 따뜻한 앰버/코랄 테두리 + 은은한 글로우 */
+  .sched-work-btn.is-end.is-armed {
+    border-color: #FB923C;
+    background: linear-gradient(180deg, #FDBA74 0%, #F97316 100%);
+    color: #1C1917; font-weight: 900;
+    box-shadow: 0 0 0 2px rgba(251, 146, 60, 0.26), 0 0 10px rgba(251, 146, 60, 0.55);
     animation: schedWorkRunPulse 1.4s ease-in-out infinite;
   }
-  .sched-work-btn.is-done {
-    background: rgba(22, 101, 52, 0.88); color: #DCFCE7; border-color: rgba(74, 222, 128, 0.62);
-    font-family: "JetBrains Mono", Pretendard, monospace; font-size: 10px; font-weight: 800;
+  /* 작업 종료: 완료 후엔 깔끔한 그린/민트 */
+  .sched-work-btn.is-end.is-set {
+    border-color: #4ADE80;
+    background: linear-gradient(180deg, rgba(74, 222, 128, 0.3) 0%, rgba(22, 101, 52, 0.9) 100%);
+    color: #DCFCE7;
+    box-shadow: 0 0 0 1px rgba(74, 222, 128, 0.18), 0 2px 8px rgba(74, 222, 128, 0.24);
+    font-family: "JetBrains Mono", Pretendard, monospace; font-size: 10.5px; font-weight: 800; letter-spacing: -0.03em;
+  }
+  /* 시작 전 '작업 종료'는 아예 눌리지 않게 disabled + 흐린 잠금 표시 */
+  .sched-work-btn:disabled, .sched-work-btn:disabled:active {
+    border: 1.5px solid rgba(148, 163, 184, 0.4);
+    background: rgba(51, 65, 85, 0.45);
+    color: #94A3B8;
+    box-shadow: none;
+    opacity: 0.45; cursor: not-allowed; transform: none; animation: none;
+    font-family: inherit; font-size: 11px; font-weight: 800; letter-spacing: -0.02em;
   }
   @keyframes schedWorkRunPulse {
-    0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0); }
-    50% { box-shadow: 0 0 0 2px rgba(253, 224, 71, 0.65), 0 0 8px rgba(245, 158, 11, 0.8); }
+    0%, 100% { box-shadow: 0 0 0 1px rgba(251, 146, 60, 0.18), 0 2px 8px rgba(251, 146, 60, 0.28); }
+    50% { box-shadow: 0 0 0 3px rgba(253, 186, 116, 0.42), 0 0 12px rgba(249, 115, 22, 0.72); }
   }
-  /* 출발 완료(흑백 is-departed) 카드에서도 버튼이 읽히고 눌리도록 대비 유지 */
-  .sched-card.is-departed .sched-work-btn { filter: contrast(1.3) brightness(1.15); }
-  body.night-dim .sched-work-btn.is-start { background: rgba(8, 47, 73, 0.95); color: #7DD3FC; }
+  /* 시작~종료 완료 1줄 요약(눌러서 수정 팝업) */
+  .sched-work-sum {
+    appearance: none;
+    display: block; width: 100%; margin-top: 4px; padding: 4px 3px;
+    border-radius: 8px;
+    border: 1.5px solid rgba(74, 222, 128, 0.55);
+    background: rgba(22, 101, 52, 0.55);
+    color: #BBF7D0;
+    font: inherit; font-family: "JetBrains Mono", Pretendard, monospace;
+    font-size: 10px; font-weight: 800; line-height: 1.25; letter-spacing: -0.03em;
+    white-space: normal; word-break: keep-all; text-align: center;
+    cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+  }
+  .sched-work-sum:active { transform: scale(0.97); }
+  /* 출발 완료(흑백 is-departed) 카드에서도 버튼·요약이 눌리고 읽히도록 대비 보정(잠긴 종료 버튼은 흐리게 유지) */
+  .sched-card.is-departed .sched-work-btn:not(:disabled), .sched-card.is-departed .sched-work-sum { filter: contrast(1.3) brightness(1.15); }
+  body.night-dim .sched-work-btn.is-start:not(.is-set) { background: linear-gradient(180deg, rgba(45, 212, 191, 0.24) 0%, rgba(8, 47, 73, 0.95) 100%); color: #99F6E4; }
 
   .sched-worklog {
     margin-top: 10px;
@@ -7957,7 +8005,7 @@
   }
   function startApp() {
     var s = document.createElement("script");
-    s.src = "app.js?v=20270101g";
+    s.src = "app.js?v=20270101h";
     s.async = false;
     document.body.appendChild(s);
   }
