@@ -2668,7 +2668,8 @@ function renderWatchTab() {
   elWC.innerHTML = `등록된 알림 <strong>${fids.length}</strong>건`;
   if (!fids.length) {
     let schedAlertN = 0;
-    try { schedAlertN = getSchedAlertFids().length; } catch (eSA) {}
+    /* 2027-01-01 지시: 여기도 스케쥴에 실제로 등록된 편수(loadSchedFids)만 센다 — 미등록 연결 도착편까지 더하지 않는다 */
+    try { schedAlertN = loadSchedFids().length; } catch (eSA) {}
     elWL.innerHTML = `<div class="empty"><strong>등록된 알림 편명이 없어요</strong>`
       + (schedAlertN
         ? `스케쥴에 등록된 <b>${schedAlertN}</b>편이 자동 알림 대상이에요.<br>여기에 직접 알림을 추가하려면 위 입력창에 편명을 넣어 보세요.`
