@@ -134,6 +134,14 @@ const REGION_BY_IATA = {
   LHR: "유럽", CDG: "유럽", FRA: "유럽", AMS: "유럽", FCO: "유럽", MXP: "유럽", MAD: "유럽", BCN: "유럽", IST: "유럽"
 };
 
+/* 2027-01-01: 인천 국내선 공항 코드(도착편은 live.x === "국내선", 출발편은 x가 없어 공항코드로 판정) */
+const DOMESTIC_AIRPORTS = new Set(["PUS", "TAE", "CJU", "GMP", "KWJ", "KPO", "HIN", "RSU", "KUV", "MWX", "WJU", "YNY"]);
+function isDomesticLive(it) {
+  if (!it) return false;
+  if (String(it.x || "").trim() === "국내선") return true;
+  return DOMESTIC_AIRPORTS.has(String(it.ap || "").trim().toUpperCase());
+}
+
 function getOtherAirlineRoutes() {
   if (!liveData || !liveData.flights) return [];
   const list = [];
@@ -190,7 +198,7 @@ function getLiveOnlyRoutes() {
     if (OTHER_AIRLINES[pfx]) continue; // getOtherAirlineRoutes가 이미 단일편 카드를 만든다
     if (covered[fid] || seen[fid]) continue;
     seen[fid] = 1;
-    const isDom = String(it.x || "").trim() === "국내선";
+    const isDom = isDomesticLive(it);
     const ap = String(it.ap || "").trim().toUpperCase();
     const num = m[2].replace(/^0+/, "") || "0";
     out.push({
@@ -569,7 +577,7 @@ function getArrCardCls(fid, isArr, ap, region) {
 }
 
 function getCardHagiRowHtml(r, dispFlight, side) {
-  if (OTHER_AIRLINES[r.kind] || r.kind === "DOM" || String(r.x || "").trim() === "국내선") return "";
+  if (OTHER_AIRLINES[r.kind] || r.kind === "DOM" || isDomesticLive({ x: r.x, ap: r.iata })) return "";
   if (side && side.flight) {
     const b = getHagiBadgeHtml(side.flight, "", r.iata, r.region);
     return b ? `<div class="hagi-row">${b}</div>` : "";
@@ -4270,7 +4278,7 @@ function buildCopyLine(it) {
   const sub = String(it.sub || "").trim();
   if (reg || sub) rest.push(reg && sub ? reg + "(" + sub + ")" : (reg || sub));
   const isKE = !!normKeFid(fidRaw);
-  const isDom = String(it.x || "").trim() === "국내선";
+  const isDom = isDomesticLive(it);
   if (isKE && !isDom) rest.push(isGgkFlight(fidRaw, ap, "") ? "GGK 하기" : "KE 하기");
   const r = String(it.r || "").trim();
   if (r) rest.push(r);
@@ -4455,7 +4463,7 @@ function renderCard(r) {
   const galleyFirst = liveItems[0] || null;
   const galleyBtn = galleyJumpBtnHtml({ fid: (galleyFirst && galleyFirst.f) || dispFlight, reg: (galleyFirst && galleyFirst.reg) || "", sub: (galleyFirst && galleyFirst.sub) || "", cls: "card-galley-jump" });
   const otherMeta = OTHER_AIRLINES[r.kind];
-  const isDomRoute = (r.kind === "DOM" || String(r.x || "").trim() === "국내선");
+  const isDomRoute = (r.kind === "DOM" || isDomesticLive({ x: r.x, ap: r.iata }));
   const badgeHtml = otherMeta
     ? `<span class="badge ${otherMeta.cls}">${esc(otherMeta.name)}</span>`
     : (isDomRoute
