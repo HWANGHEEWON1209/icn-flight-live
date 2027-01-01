@@ -402,8 +402,12 @@ function updateWeatherBar() {
     return;
   }
   const isSnow = /Snow|Sleet|Flurr|Freezing/i.test(String(w.cond || ""));
-  const isWind = Number(w.wind_kmh || 0) >= 28 || Number(w.max_wind || 0) >= 32;
-  const isWarn = isSnow || isWind;
+  /* 2027-01-01 지시: #weatherBar 는 기상특보일 때만 표시 — 평소 영종도 바람(34km/h 등)엔 숨긴다.
+     눈·진눈깨비·빙결(isSnow) 또는 기상청 강풍주의보급(wind_kmh ≥ 50 · max_wind ≥ 55) 또는 공식 기상특보 필드(alert/warning 등)만. */
+  const isWind = Number(w.wind_kmh || 0) >= 50 || Number(w.max_wind || 0) >= 55;
+  const alertTxt = String(w.alert || w.warning || w.warn || w.special || w.advisory || w.alert_msg || "").trim();
+  const hasAlert = !!alertTxt;
+  const isWarn = isSnow || isWind || hasAlert;
   // 영종구 날씨 위젯(live_yj_wx)이 있으면 평상시 인천공항 한 줄 날씨는 숨겨 중복을 없앤다(눈·강풍 경고만 유지)
   let hasYjWx = false;
   try { hasYjWx = !!(yjWxData && yjWxData.d && yjWxData.d.length && yjWxData.now); } catch (e0) { hasYjWx = false; }
@@ -413,11 +417,12 @@ function updateWeatherBar() {
   }
   wb.classList.add("show");
   wb.classList.toggle("warn", isWarn);
-  const icon = isSnow ? "❄️ " : isWind ? "💨 " : "🌡️ ";
+  const icon = isSnow ? "❄️ " : isWind ? "💨 " : hasAlert ? "⚠️ " : "🌡️ ";
   const parts = [`인천공항 ${w.cond_ko} ${w.temp_c}°C (체감 ${w.feels_c}°C)`];
   if (w.wind_kmh != null) parts.push(`바람 ${w.wind_kmh}km/h`);
   if (isSnow && w.snow_until) parts.push(`${w.snow_until}까지 눈 예보`);
-  else if (isWind && Number(w.max_wind || 0) >= 30) parts.push(`최대 ${w.max_wind}km/h 강풍 주의`);
+  else if (isWind) parts.push(Number(w.max_wind || 0) >= 30 ? `최대 ${w.max_wind}km/h 강풍 주의` : `바람 ${w.wind_kmh}km/h 강풍 주의`);
+  if (hasAlert) parts.push(alertTxt);
   wt.textContent = icon + parts.join(" · ");
   if (wa && w.attr_url) wa.setAttribute("href", w.attr_url);
 }
@@ -577,7 +582,8 @@ function getArrCardCls(fid, isArr, ap, region) {
 }
 
 function getCardHagiRowHtml(r, dispFlight, side) {
-  if (OTHER_AIRLINES[r.kind] || r.kind === "DOM" || isDomesticLive({ x: r.x, ap: r.iata })) return "";
+  /* 2027-01-01 사용자 지시: 국내선편도 모두 KE 하기 — 국내선(DOM)이라고 빼지 않는다 */
+  if (OTHER_AIRLINES[r.kind]) return "";
   if (side && side.flight) {
     const b = getHagiBadgeHtml(side.flight, "", r.iata, r.region);
     return b ? `<div class="hagi-row">${b}</div>` : "";
@@ -1488,7 +1494,7 @@ function renderLiveBlock(items) {
           ${dirLabel ? `<span class="live-dir ${dirCls}">${dirLabel}</span>` : ""}
           <span class="live-fid ${getArrFidCls(it.f, isArr, it.ap, "")}${chgFidHas(it.f) ? " has-chg" : ""}" data-fid-chg="${esc(it.f)}" role="button" tabindex="0" aria-label="${esc(fmtFid4(it.f))} 기종·AC 변경 기록 보기">${esc(fmtFid4(it.f))}${chgDotHtml(it.f)}</span>
           ${prevDayBadge}
-          ${isDomesticLive(it) ? "" : getHagiBadgeHtml(it.f, "", it.ap, "")}
+          ${getHagiBadgeHtml(it.f, "", it.ap, "")}
           ${isRemoteStand(it.st || it.g) ? `<span class="badge badge-remote">리모트</span>` : ""}
           ${(() => { const mv = getStandMove(it); return mv ? `<span class="badge badge-move">이동 ${esc(mv.from)}→${esc(mv.to)}</span>` : ""; })()}
           <span class="live-time${isArr ? " arr-time-red" : ""}">${itemLiveStr ? `${esc(itemLiveStr)} ` : ""}${timeHtml}</span>
@@ -4281,8 +4287,8 @@ function buildCopyLine(it) {
   const sub = String(it.sub || "").trim();
   if (reg || sub) rest.push(reg && sub ? reg + "(" + sub + ")" : (reg || sub));
   const isKE = !!normKeFid(fidRaw);
-  const isDom = isDomesticLive(it);
-  if (isKE && !isDom) rest.push(isGgkFlight(fidRaw, ap, "") ? "GGK 하기" : "KE 하기");
+  /* 2027-01-01 사용자 지시: 국내선편도 모두 KE 하기 — 복사 한 줄에도 똑같이 넣는다 */
+  if (isKE) rest.push(isGgkFlight(fidRaw, ap, "") ? "GGK 하기" : "KE 하기");
   const r = String(it.r || "").trim();
   if (r) rest.push(r);
   return front.join(" ") + (rest.length ? " · " + rest.join(" · ") : "");
@@ -9057,7 +9063,7 @@ function keClickJumpBack() {
    · 안드로이드 뒤로가기(popstate): 열려 있는 모달만 닫는다(앱 화면은 그대로).
    · 닫기 ✕·배경 클릭·Escape로 직접 닫을 때: 쌓아 둔 히스토리 엔트리를 history.back()으로 되돌려
      다음 뒤로가기가 빈 스텝을 밟지 않게 한다. */
-const MODAL_IDS = ["clRawModal", "galOrigModal", "chgModal", "issueModal", "regModal", "fidChgModal"];
+const MODAL_IDS = ["clRawModal", "galOrigModal", "chgModal", "issueModal", "regModal", "fidChgModal", "schedWorkModal"];
 const modalHistoryStack = [];
 let modalHistoryPendingBack = 0;
 
@@ -9116,6 +9122,7 @@ window.addEventListener("popstate", () => {
     else if (openId === "issueModal") closeIssueModal(true);
     else if (openId === "regModal") closeRegModal(true);
     else if (openId === "fidChgModal") closeFidChgModal(true);
+    else if (openId === "schedWorkModal") schedWorkCloseEdit(true);
     return;
   }
   // 모달이 닫혀 있으면 탭 점프(도면·기종·편명) 복귀 — 앱이 꺼지지 않고 보던 탭·스크롤로 돌아간다
@@ -10731,6 +10738,11 @@ function schedAcRegNorm(v) {
 function schedBuildAcMismatchMap(model) {
   const out = Object.create(null);
   if (!model) return out;
+  /* 2027-01-01 지시: 자정 직후(00:00~00:05) live_icn이 아직 전날 데이터인 과도기에는 비교하지 않는다.
+     (stale live_icn과 오늘 날짜 모델을 비교하면 거짓 'AC 불일치' 확인바람이 뜨므로 즉시 빈 맵) */
+  let staleLive = false;
+  try { staleLive = schedLiveDataStale(model); } catch (eSt) { staleLive = false; }
+  if (staleLive) return out;
   const acMap = {};
   try { if (liveData && liveData.flights) acMap[pvDateKey(0)] = liveData.flights; } catch (e0) {}
   try { acMap[pvDateKey(-1)] = schedPastArrMapFor(pvDateKey(-1)); } catch (e1) {}
@@ -10766,9 +10778,10 @@ function schedBuildAcMismatchMap(model) {
   for (let i = 0; i < deps.length; i++) {
     const dep = deps[i];
     if (!dep || !dep.pairKey || pairDone[dep.pairKey]) continue;
-    const arrFid = String(dep.pairKey).split("|")[0] || "";
+    /* 2027-01-01 수정: pairKey로 실제 짝 도착편을 찾는다 — 같은 편명의 전일·오늘 도착 카드가 공존할 때
+       편명만으로 찾으면 다른 날짜 카드와 비교해 거짓 'AC 불일치'가 뜬다(예: 12/31 KE2194↔KE851 + 01/01 KE2194↔KE891). */
     let arr = null;
-    for (let j = 0; j < arrs.length; j++) { if (arrs[j] && arrs[j].fid === arrFid) { arr = arrs[j]; break; } }
+    for (let j = 0; j < arrs.length; j++) { if (arrs[j] && arrs[j].pairKey === dep.pairKey) { arr = arrs[j]; break; } }
     pairDone[dep.pairKey] = true;
     if (!arr) continue;
     const ar = schedAcRegNorm(arr.reg), dr = schedAcRegNorm(dep.reg);
@@ -11266,15 +11279,29 @@ function buildSchedModel(fids) {
     const a = arrCands[i];
     if (a && a.dateKey === prevKey && a.pairKey) pairedPrevFids[a.fid] = true;
   }
-  /* 4) 표시할 도착 카드 — 오늘/어제 편명당 1장(짝이 생긴 후보 → 선택한 날 도착 → 전날 밤 도착 순) + 내일 예정 카드는 열 끝에 */
+  /* 4) 표시할 도착 카드 — 연결쌍(pairKey)이 있는 후보는 같은 편명이라도 모두 유지한다.
+     (예: 32조 전일 12/31 KE2194↔KE851 + 23조 오늘 01/01 KE2194↔KE891 공존)
+     · 짝이 있는 후보는 날짜가 달라도 전부 표시(전일·오늘 공존 시 둘 다 연결선·색·행 배치 유지)
+     · 짝이 없는 후보는 기존처럼 편명당 1장(오늘 우선 → 전날 밤 도착 차선)만 고르고,
+       전일 연결쌍이 있는 편명의 짝 없는 오늘 중복 도착 카드는 자동 숨김. */
   const chosenArr = [];
   for (let i = 0; i < fids.length; i++) {
     const fid = fids[i];
+    const paired = [];
+    for (let c = 0; c < arrCands.length; c++) {
+      const a = arrCands[c];
+      if (a.fid === fid && a.pairKey) paired.push(a);
+    }
+    if (paired.length) {
+      for (let c = 0; c < paired.length; c++) {
+        if (chosenArr.indexOf(paired[c]) < 0) chosenArr.push(paired[c]);
+      }
+      continue;
+    }
     let pick = null;
     for (let c = 0; c < arrCands.length; c++) {
       const a = arrCands[c];
       if (a.fid !== fid) continue;
-      if (a.pairKey) { pick = a; break; }
       if (!pick) pick = a;
       else if (pick.dateMmdd !== dayMmdd && a.dateMmdd === dayMmdd) pick = a;
     }
@@ -11296,7 +11323,7 @@ function buildSchedModel(fids) {
     const color = a.tight ? SCHED_TIGHT_COLOR : SCHED_PAIR_COLORS[pi % SCHED_PAIR_COLORS.length];
     a.pairColor = color;
     for (let j = 0; j < depAll.length; j++) { if (depAll[j].pairKey === a.pairKey) { depAll[j].pairColor = color; break; } }
-    model.pairs.push({ key: a.pairKey, arrFid: a.fid, depFid: a.pairKey.split("|")[1] || "", stayMin: a.stayMin, tight: a.tight, color: color, departed: !!a.departed });
+    model.pairs.push({ key: a.pairKey, arrFid: a.fid, depFid: a.pairKey.split("|")[1] || "", arrDateKey: String(a.dateKey || ""), stayMin: a.stayMin, tight: a.tight, color: color, departed: !!a.departed });
     pi++;
   }
   model.arr = arrAll;
@@ -11356,7 +11383,7 @@ function schedUpcomingCardHtml(it, isArr) {
   if (it.tight) cls.push("is-tight");
   if (it.pairKey && it.pairKey === schedSelPair) cls.push("is-sel");
   const styleAttr = it.pairColor ? ` style="--sc:${esc(it.pairColor)}"` : "";
-  const idAttr = (isArr ? "schedArrCard-" : "schedDepCard-") + it.fid;
+  const idAttr = it._domId || ((isArr ? "schedArrCard-" : "schedDepCard-") + it.fid);
   const rec = it.rec || {};
   const timeRaw = (rec.s && /^\d{4}$/.test(String(rec.s))) ? String(rec.s) : String(rec.e || "");
   const timeTxt = fmtTime(timeRaw);
@@ -11389,7 +11416,7 @@ function schedUpcomingCardHtml(it, isArr) {
 function schedManualCardHtml(it, isArr) {
   const fidDisp = fmtFid4(it.fid);
   const cls = ["sched-card", isArr ? "sched-card-arr" : "sched-card-dep", "sched-card-manual"];
-  const idAttr = (isArr ? "schedArrCard-" : "schedDepCard-") + it.fid;
+  const idAttr = it._domId || ((isArr ? "schedArrCard-" : "schedDepCard-") + it.fid);
   const timeTxt = fmtTime(it.time);
   const regDisp = String(it.reg || "").toUpperCase();
   const subDisp = String(it.sub || "").toUpperCase();
@@ -11420,6 +11447,28 @@ function schedManualCardHtml(it, isArr) {
     ${acHtml}
   </div>`;
 }
+/* 2027-01-01: 카드 DOM id 배정 — 같은 열에 같은 편명 카드가 2장(전일·오늘 공존 등)일 때만 날짜를 붙여 충돌을 막는다.
+   1장일 때는 기존 id(schedArrCard-KE2194)를 그대로 유지해 다른 코드와 호환. */
+function schedAssignCardDomIds(model) {
+  if (!model) return;
+  const sides = [["A", model.arr || []], ["D", model.dep || []]];
+  for (let s = 0; s < sides.length; s++) {
+    const isArr = sides[s][0] === "A";
+    const list = sides[s][1];
+    const base = isArr ? "schedArrCard-" : "schedDepCard-";
+    const cnt = Object.create(null);
+    for (let i = 0; i < list.length; i++) {
+      const fid = list[i] && list[i].fid;
+      if (fid) cnt[fid] = (cnt[fid] || 0) + 1;
+    }
+    for (let i = 0; i < list.length; i++) {
+      const it = list[i];
+      if (!it) continue;
+      const dk = String(it.dateKey || String(it.dateMmdd || "").replace("/", ""));
+      it._domId = (cnt[it.fid] > 1) ? (base + it.fid + "-" + dk) : (base + it.fid);
+    }
+  }
+}
 function schedCardHtml(it, isArr, dayMmdd) {
   if (it && it.manual) return schedManualCardHtml(it, isArr);
   if (it && it.upcoming) return schedUpcomingCardHtml(it, isArr);
@@ -11431,7 +11480,7 @@ function schedCardHtml(it, isArr, dayMmdd) {
   /* 2027-01-01 지시: 출발 완료 출발편(및 그와 연결된 도착편)은 카드 전체 흑백(is-departed) · 연결쌍은 is-departed-pair */
   if (it.departed) cls.push("is-departed");
   if (it.departed && it.departedPair) cls.push("is-departed-pair");
-  const idAttr = (isArr ? "schedArrCard-" : "schedDepCard-") + it.fid;
+  const idAttr = it._domId || ((isArr ? "schedArrCard-" : "schedDepCard-") + it.fid);
   const rec = it.rec || {};
   /* 2026-12-31 지시: 스케쥴 도착편 카드에도 착륙/도착 배지 + 같은 자동 빤짝임(착륙=무한 / 도착=3분)
      — 배지는 도착 탭 .live-dir 과 똑같은 색·스타일(live-dir-arr 빨강 / live-dir-land 노랑)을 그대로 쓴다. */
@@ -11777,6 +11826,8 @@ function renderSchedTab() {
   const dayName = "오늘";
   const model = buildSchedModel(schedFids);
   schedLastModel = model;
+  /* 2027-01-01: 같은 편명 카드가 같은 열에 2장(전일·오늘 공존)일 때만 DOM id에 날짜를 붙여 충돌 방지 */
+  try { schedAssignCardDomIds(model); } catch (eDomId) {}
   try { schedAcAutoNotes = schedBuildAcMismatchMap(model); } catch (eAcN) { schedAcAutoNotes = Object.create(null); } /* 2027-01-01 지시: 출도착 AC 넘버 불일치 자동 확인바람 배지 */
   schedShownDayKey = model.dayKey;
   /* AC·기종 변경 감지 + 출발 기준 연결 도착편 변경 감지 → 카드 배지·알림음·배너 (매 렌더링·2분 폴링마다) */
@@ -11805,20 +11856,36 @@ function renderSchedTab() {
      · 연결된 출발편이 없는 단독 도착편은 맨 아래에 빠른 도착순으로 이어 붙인다.
      · 연결 도착편이 없는 출발편은 왼쪽 칸을 빈 슬롯으로 둔다. */
   const schedRows = [];
-  const usedArrFids = Object.create(null);
+  /* 2027-01-01 수정: 출발편의 도착 카드는 fid가 아니라 pairKey로 정확히 찾는다.
+     (32조 12/31 KE2194↔KE851 + 23조 01/01 KE2194↔KE891 처럼 같은 편명 도착 카드가 공존해도
+      각자 자기 짝 도착 카드를 쓰고, 남은 도착 카드는 맨 아래 단독 행으로 표시) */
+  const usedArrSet = typeof Set === "function" ? new Set() : null;
+  const usedArrFlags = [];
+  const markArrUsed = function (a) {
+    if (usedArrSet) { usedArrSet.add(a); return; }
+    const k = model.arr.indexOf(a);
+    if (k >= 0) usedArrFlags[k] = true;
+  };
+  const isArrUsed = function (a) {
+    if (usedArrSet) return usedArrSet.has(a);
+    const k = model.arr.indexOf(a);
+    return k >= 0 && !!usedArrFlags[k];
+  };
   for (let i = 0; i < model.dep.length; i++) {
     const dep = model.dep[i];
     let arr = null;
     if (dep.pairKey) {
-      const af = String(dep.pairKey).split("|")[0] || "";
-      for (let j = 0; j < model.arr.length; j++) { if (model.arr[j].fid === af) { arr = model.arr[j]; break; } }
-      if (arr) usedArrFids[af] = true;
+      for (let j = 0; j < model.arr.length; j++) {
+        const cand = model.arr[j];
+        if (cand && cand.pairKey === dep.pairKey) { arr = cand; break; }
+      }
+      if (arr) markArrUsed(arr);
     }
     schedRows.push({ arr: arr, dep: dep });
   }
   for (let i = 0; i < model.arr.length; i++) {
     const a = model.arr[i];
-    if (usedArrFids[a.fid]) continue;
+    if (isArrUsed(a)) continue;
     schedRows.push({ arr: a, dep: null });
   }
   const rowsHtml = schedRows.map(function (r) {
@@ -12168,12 +12235,19 @@ function schedWorkOpenEdit(dateKey, fid) {
   if (sIn) sIn.value = String(rec.start || "");
   if (eIn) eIn.value = String(rec.end || "");
   if (modal) { try { modal.classList.add("open"); modal.setAttribute("aria-hidden", "false"); } catch (e) {} }
+  /* 2027-01-01: 안드로이드 뒤로가기로 닫힘 + 뒤 배경 스크롤 잠금(다른 모달과 동일) */
+  try { document.body.classList.add("reg-lock"); } catch (eL) {}
+  try { if (typeof updateScrollNav === "function") updateScrollNav(); } catch (eS) {}
+  try { pushModalHistory("schedWorkModal"); } catch (eH) {}
   return true;
 }
-function schedWorkCloseEdit() {
+function schedWorkCloseEdit(fromPopstate) {
   schedWorkEditCtx = null;
   const modal = document.getElementById("schedWorkModal");
   if (modal) { try { modal.classList.remove("open"); modal.setAttribute("aria-hidden", "true"); } catch (e) {} }
+  try { document.body.classList.remove("reg-lock"); } catch (eL) {}
+  try { if (typeof updateScrollNav === "function") updateScrollNav(); } catch (eS) {}
+  if (fromPopstate !== true) { try { backModalHistory("schedWorkModal"); } catch (eH) {} }
 }
 (function initSchedWorkUI() {
   const workLogEl = document.getElementById("schedWorkLog");
@@ -12221,6 +12295,7 @@ function schedWorkCloseEdit() {
   if (modal) {
     const closeBtn = document.getElementById("swmClose");
     if (closeBtn) closeBtn.addEventListener("click", function (e) { if (e && e.preventDefault) e.preventDefault(); schedWorkCloseEdit(); });
+    document.addEventListener("keydown", function (ev) { if (ev && ev.key === "Escape") schedWorkCloseEdit(); });
     modal.addEventListener("click", function (e) { if (e && e.target === modal) schedWorkCloseEdit(); });
     const saveBtn = document.getElementById("swmSave");
     if (saveBtn) saveBtn.addEventListener("click", function () {
@@ -12291,10 +12366,14 @@ function drawSchedLines() {
   const parts = [];
   for (let i = 0; i < model.pairs.length; i++) {
     const p = model.pairs[i];
-    const ai = model.arr.findIndex(x => x.fid === p.arrFid);
-    const di = model.dep.findIndex(x => x.fid === p.depFid);
-    const aEl = document.getElementById("schedArrCard-" + p.arrFid);
-    const dEl = document.getElementById("schedDepCard-" + p.depFid);
+    /* 2027-01-01 수정: 짝은 pairKey로 찾는다 — 같은 편명 도착 카드가 2장(전일·오늘 공존)이어도 각 연결선이 자기 카드에 그려진다 */
+    let ai = -1, di = -1;
+    for (let k = 0; k < model.arr.length; k++) { if (model.arr[k] && model.arr[k].pairKey === p.key) { ai = k; break; } }
+    for (let k = 0; k < model.dep.length; k++) { if (model.dep[k] && model.dep[k].pairKey === p.key) { di = k; break; } }
+    const aIt = ai >= 0 ? model.arr[ai] : null;
+    const dIt = di >= 0 ? model.dep[di] : null;
+    const aEl = document.getElementById((aIt && aIt._domId) || ("schedArrCard-" + p.arrFid));
+    const dEl = document.getElementById((dIt && dIt._domId) || ("schedDepCard-" + p.depFid));
     const A = anchor(aEl, "A", ai < 0 ? 0 : ai);
     const D = anchor(dEl, "D", di < 0 ? 0 : di);
     const dx = Math.max(10, Math.round((D.x - A.x) * 0.52));
@@ -12383,9 +12462,21 @@ function schedBlinkPairFromCard(card) {
   }
   const els = [];
   const pushEl = function (el) { if (el && els.indexOf(el) < 0) els.push(el); };
-  if (arrFid) pushEl(document.getElementById("schedArrCard-" + arrFid));
-  if (depFid) pushEl(document.getElementById("schedDepCard-" + depFid));
-  if (!arrFid && !depFid) pushEl(document.getElementById((side === "D" ? "schedDepCard-" : "schedArrCard-") + fid));
+  /* 2027-01-01 수정: 같은 편명 카드가 2장이면 DOM id에 날짜가 붙으므로 모델의 _domId로 정확히 찾는다 */
+  const findCardEl = function (side, fid, pk) {
+    const mdl = (typeof schedLastModel !== "undefined") ? schedLastModel : null;
+    const list = (mdl && (side === "A" ? mdl.arr : mdl.dep)) || [];
+    for (let i = 0; i < list.length; i++) {
+      const it = list[i];
+      if (!it) continue;
+      if (pk) { if (it.pairKey === pk) return document.getElementById(it._domId || ((side === "A" ? "schedArrCard-" : "schedDepCard-") + fid)); }
+      else if (it.fid === fid) return document.getElementById(it._domId || ((side === "A" ? "schedArrCard-" : "schedDepCard-") + fid));
+    }
+    return document.getElementById((side === "A" ? "schedArrCard-" : "schedDepCard-") + fid);
+  };
+  if (arrFid) pushEl(findCardEl("A", arrFid, pairKey));
+  if (depFid) pushEl(findCardEl("D", depFid, pairKey));
+  if (!arrFid && !depFid) pushEl(findCardEl(side === "D" ? "D" : "A", fid, ""));
   pushEl(card);
   for (let i = 0; i < els.length; i++) {
     try {
@@ -12807,7 +12898,7 @@ function applyAddSchedFromUrl() {
 }
 
 /* 2026-12-31 지시: 📸 사진 하나로 내 스케쥴 띄우기 — 채팅창에 같이 보낼 안내 문구(복사 버튼) */
-const SCHED_HELP_COPY_TEXT = "이 앱(https://hwangheewon1209.github.io/icn-flight-live/)은 코드 수정 필요 없이 아래 형식의 링크 한 줄만 만들어 주면 돼. 아래 규칙대로 스케쥴표 사진을 읽어서 링크를 만들어 줘. 한 번 등록해 두면 다음부턴 \"OO조 스케쥴 올려줘\" 한마디만 해도 같은 형식으로 만들어 줘.\n[사진 읽는 규칙]\n※ 항상 방금 올린 최신 사진 기준으로만 적용하고, 이전 사진이나 이전 Remark(리마크) 인원과 섞지 말 것.\n1. [OO조] 도착편·출발편 편명과 연결편(C FLT) 읽기 (연결 없는 단독 도착편·단독 출발편도 그대로 포함)\n   - 표에 STA(도착시간)가 빈칸인 도착편은 오늘 내린 비행기가 아님(전일 등 이전 도착) → 표에 적힌 편명 그대로 믿지 말고 출발편의 실시간 기체(prev / live_past)로 실제 전일 도착편을 찾아 링크(&addsched=)에 같이 넣어 짝지어 주기 (앱이 짝 없는 오늘 오후 중복 도착 카드는 자동 숨김)\n   - 전일 도착편은 언제 들어온 비행기인지(예: 12/31 19:23 도착 · HL8248) 링크와 함께 표기해 주기\n   - 연결은 무조건 출발편의 실시간 AC 넘버(기체번호) 기준으로 맞는 도착편(prev / live_past)을 찾아 연결하기\n   - 종이표에 적힌 연결편이 실제 기체와 달라서 틀린 경우에도 무조건 빼지 말고 카드는 만들되, '확인바람' 문구를 꼭 넣고(&note=편명:확인바람 배지 또는 &manual=편명|방향|시간|기종|AC번호|확인바람, 링크와 함께 사유 안내) 여러 번 교차 검토해서 올리기\n2. 도크(DOCK) 번호가 표에 있으면 출발편만 &dock=출발편:도크번호,... (없으면 &dock= 생략)\n3. 공동작업 조는 &team=편명:조,... (예: 2/30, 17/25/24/30, 단독 30 · 슬래시 앞=앞조, 뒤=뒷조, 3조 이상=앞조/중간조/뒷조)\n4. 이름 앞 빨간 숫자 = 고정 조 번호(변하지 않음) · 이 고정 조 명단은 앱에 기본값으로 내장돼 있음 → 스케쥴표 사진 1장만 올려도 고정 조 이름이 자동으로 뜸 (&members= 생략 가능)\n   - 방금 올린 사진에 Remark(리마크) 이동 표가 있을 때만 이동 인원을 반영해 &members=조번호:이름,이름|조번호:이름,이름 로 덮어쓰기 (이전 사진의 리마크와 절대 섞지 말 것!)\n   - Remark(리마크)에 적힌 이름+숫자는 매일 바뀜 → 원래 조에서 빼고 Remark 숫자의 조로 옮겨서 표기\n   - 근무코드 뒤에 O가 붙으면 연장 근무자(예: A=오전 근무자 / AO=오전+오후 연장 · 다른 근무코드 AAO·CO·DO 등도 뒤에 O가 붙으면 연장)\n   - 어떤 조에 Remark(리마크)로 다른 사람이 들어오면, 그 조에서 해당 시간대 비근무자(예: 오후표의 A 단독 등)는 빼고 Remark 인원으로 교체해 표기 (예: 23조 고정 송욱호(AO),현준용(A) + Remark 임종선 23 → 23조 송욱호,임종선)\n5. 표 하단 배차표가 보이면 조별 차량 번호를 &cars=조번호:차량번호|조번호:차량번호 로 넣어 줘 (숫자만 · 예: &cars=29:28|30:13|25:5 → 작업조 이름 옆에 '· 차량 28호'가 자동으로 함께 표시됨)\n   - 380 등 특별차량이나 근무코드(AO·AA 등)는 링크와 함께 '차량 ○호 · 근무코드 ○○'(예: 380 있으면 특별차량 380 추가) 한 줄로 같이 알려 주기\n6. KE020처럼 앞 0이 붙은 편명은 실제 운항 조회용 KE20 형식으로 정리\n7. 도크나 배정표 사진이 없으면 해당 파라미터(&dock=, &members=, &cars=)는 빼고 만들 것 (&members= 는 Remark 이동 표가 있는 사진일 때만)\n8. 인천 출도착 국내선·내항기(예: KE1404 부산→인천 등)도 실시간 데이터에 포함되므로 똑같이 링크에 넣기\n9. 실시간 데이터에 안 잡히는 특별편(중정비·장착물하기·전량하기·AM090 등)도 누락되지 않도록 &manual=편명|방향(A/D)|시간(HHMM)|기종|AC번호|메모 형식(예: &manual=KE1404|A|0905|739|7726|중정비)으로 표에 적힌 정보 그대로 함께 넣기 (실시간 데이터가 잡히면 자동으로 실시간 카드 우선)\n10. 출도착·스케쥴 카드에서 편명을 누르면 최근 2일(어제~오늘) 기종·AC 변경 기록을 바로 볼 수 있음(변경 기록 있는 편명 옆 작은 주황 점 표시)\n11. 카드에 확인바람 경고 배지(⚠️ 확인바람)를 띄우려면 &note=편명:확인바람,... 를 넣어 줘 (예: &note=KE856:확인바람 → 실시간 카드에도 바로 배지가 뜬다! 예정 카드·표 기준 카드 모두 편명 아래 / 팀 배지 위에 표시 · 여러 편이면 쉼표로 구분 · 짧은 문구 1줄 · 당일만 유지되고 자정에 자동 초기화)\n   - 출도착 AC 넘버가 서로 안 맞으면 앱이 자동으로 '확인바람' 배지를 띄우며(연결된 도착·출발편 양쪽 AC 넘버가 다를 때 · 한쪽이라도 미배정이면 안 뜸), 종이표 불일치 등은 &note=편명:확인바람으로도 직접 표시\n[완성 링크 형식 (한 줄)]\nhttps://hwangheewon1209.github.io/icn-flight-live/?addsched=도착편,출발편,...&dock=출발편:도크번호,...&team=편명:조(예:2/30),...&members=조번호:이름,이름|조번호:이름,이름&cars=조번호:차량번호|조번호:차량번호&note=편명:확인바람,...(&manual=편명|방향(A/D)|시간(HHMM)|기종|AC번호|메모,... 선택)\n예) ?addsched=KE100,KE101&team=KE100:1/2,KE101:1/2&members=1:홍길동,김철수|2:이영희,박민수&cars=1:5|2:13&note=KE101:확인바람";
+const SCHED_HELP_COPY_TEXT = "이 앱(https://hwangheewon1209.github.io/icn-flight-live/)은 코드 수정 필요 없이 아래 형식의 링크 한 줄만 만들어 주면 돼. 아래 규칙대로 스케쥴표 사진을 읽어서 링크를 만들어 줘. 한 번 등록해 두면 다음부턴 \"OO조 스케쥴 올려줘\" 한마디만 해도 같은 형식으로 만들어 줘.\n[사진 읽는 규칙]\n※ 항상 방금 올린 최신 사진 기준으로만 적용하고, 이전 사진이나 이전 Remark(리마크) 인원과 섞지 말 것.\n1. [OO조] 도착편·출발편 편명과 연결편(C FLT) 읽기 (연결 없는 단독 도착편·단독 출발편도 그대로 포함)\n   - 표에 STA(도착시간)가 빈칸인 도착편은 오늘 내린 비행기가 아님(전일 등 이전 도착) → 표에 적힌 편명 그대로 믿지 말고 출발편의 실시간 기체(prev / live_past)로 실제 전일 도착편을 찾아 링크(&addsched=)에 같이 넣어 짝지어 주기 (앱이 짝 없는 오늘 오후 중복 도착 카드는 자동 숨김)\n   - 전일 도착편은 언제 들어온 비행기인지(예: 12/31 19:23 도착 · HL8248) 링크와 함께 표기해 주기\n   - 연결은 무조건 출발편의 실시간 AC 넘버(기체번호) 기준으로 맞는 도착편(prev / live_past)을 찾아 연결하기\n   - 종이표에 적힌 연결편이 실제 기체와 달라서 틀린 경우에도 무조건 빼지 말고 카드는 만들되, '확인바람' 문구를 꼭 넣고(&note=편명:확인바람 배지 또는 &manual=편명|방향|시간|기종|AC번호|확인바람, 링크와 함께 사유 안내) 여러 번 교차 검토해서 올리기\n2. 도크(DOCK) 번호가 표에 있으면 출발편만 &dock=출발편:도크번호,... (없으면 &dock= 생략)\n3. 공동작업 조는 &team=편명:조,... (예: 2/30, 17/25/24/30, 단독 30 · 슬래시 앞=앞조, 뒤=뒷조, 3조 이상=앞조/중간조/뒷조)\n4. 이름 앞 빨간 숫자 = 고정 조 번호(변하지 않음) · 이 고정 조 명단 63개(1~64조, 28조 제외)는 앱에 기본값으로 내장돼 있음 → 스케쥴표 사진 1장만 올려도 고정 조 이름이 자동으로 뜸 (&members= 생략 가능)\n   - 방금 올린 사진에 Remark(리마크) 이동 표가 있을 때만 이동 인원을 반영해 &members=조번호:이름,이름|조번호:이름,이름 로 덮어쓰기 (이전 사진의 리마크와 절대 섞지 말 것!)\n   - Remark(리마크)에 적힌 이름+숫자는 매일 바뀜 → 원래 조에서 빼고 Remark 숫자의 조로 옮겨서 표기\n   - 근무코드 뒤에 O가 붙으면 연장 근무자(예: A=오전 근무자 / AO=오전+오후 연장 · 다른 근무코드 AAO·CO·DO 등도 뒤에 O가 붙으면 연장)\n   - 어떤 조에 Remark(리마크)로 다른 사람이 들어오면, 그 조에서 해당 시간대 비근무자(예: 오후표의 A 단독 등)는 빼고 Remark 인원으로 교체해 표기 (예: 23조 고정 송욱호(AO),현준용(A) + Remark 임종선 23 → 23조 송욱호,임종선)\n5. 표 하단 배차표가 보이면 조별 차량 번호를 &cars=조번호:차량번호|조번호:차량번호 로 넣어 줘 (숫자만 · 예: &cars=29:28|30:13|25:5 → 작업조 이름 옆에 '· 차량 28호'가 자동으로 함께 표시됨)\n   - 380 등 특별차량이나 근무코드(AO·AA 등)는 링크와 함께 '차량 ○호 · 근무코드 ○○'(예: 380 있으면 특별차량 380 추가) 한 줄로 같이 알려 주기\n6. KE020처럼 앞 0이 붙은 편명은 실제 운항 조회용 KE20 형식으로 정리\n7. 도크나 배정표 사진이 없으면 해당 파라미터(&dock=, &members=, &cars=)는 빼고 만들 것 (&members= 는 Remark 이동 표가 있는 사진일 때만)\n8. 인천 출도착 국내선·내항기(예: KE1404 부산→인천 등)도 실시간 데이터에 포함되므로 똑같이 링크에 넣기\n9. 실시간 데이터에 안 잡히는 특별편(중정비·장착물하기·전량하기·AM090 등)도 누락되지 않도록 &manual=편명|방향(A/D)|시간(HHMM)|기종|AC번호|메모 형식(예: &manual=KE9999|A|0905|739|7726|중정비)으로 표에 적힌 정보 그대로 함께 넣기 (실시간 데이터가 잡히면 자동으로 실시간 카드 우선)\n10. 출도착·스케쥴 카드에서 편명을 누르면 최근 2일(어제~오늘) 기종·AC 변경 기록을 바로 볼 수 있음(변경 기록 있는 편명 옆 작은 주황 점 표시)\n11. 카드에 확인바람 경고 배지(⚠️ 확인바람)를 띄우려면 &note=편명:확인바람,... 를 넣어 줘 (예: &note=KE856:확인바람 → 실시간 카드에도 바로 배지가 뜬다! 예정 카드·표 기준 카드 모두 편명 아래 / 팀 배지 위에 표시 · 여러 편이면 쉼표로 구분 · 짧은 문구 1줄 · 당일만 유지되고 자정에 자동 초기화)\n   - 출도착 AC 넘버가 서로 안 맞으면 앱이 자동으로 '확인바람' 배지를 띄우며(연결된 도착·출발편 양쪽 AC 넘버가 다를 때 · 한쪽이라도 미배정이면 안 뜸), 종이표 불일치 등은 &note=편명:확인바람으로도 직접 표시\n[완성 링크 형식 (한 줄)]\nhttps://hwangheewon1209.github.io/icn-flight-live/?addsched=도착편,출발편,...&dock=출발편:도크번호,...&team=편명:조(예:2/30),...&members=조번호:이름,이름|조번호:이름,이름&cars=조번호:차량번호|조번호:차량번호&note=편명:확인바람,...(&manual=편명|방향(A/D)|시간(HHMM)|기종|AC번호|메모,... 선택)\n예) ?addsched=KE100,KE101&team=KE100:1/2,KE101:1/2&members=1:홍길동,김철수|2:이영희,박민수&cars=1:5|2:13&note=KE101:확인바람";
 (function initSchedHelp() {
   const pre = document.getElementById("schedHelpCopyText");
   if (pre) pre.textContent = SCHED_HELP_COPY_TEXT;
