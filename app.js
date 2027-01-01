@@ -10540,6 +10540,7 @@ function schedCardHtml(it, isArr, dayMmdd) {
     <div class="sched-meta">${hagi}${hagi ? " " : ""}<span class="sched-gate">탑승구 ${esc(gate)}</span></div>
     <div class="sched-city">${esc(city)}</div>
     ${dur ? `<div class="sched-dur">비행 ${esc(dur)}</div>` : ""}
+    ${schedWorkRowHtml(it, isArr)}
   </div>`;
 }
 
@@ -10799,6 +10800,8 @@ function renderSchedTab() {
   const sumEl = document.getElementById("schedSummary");
   const boardEl = document.getElementById("schedBoard");
   if (!sumEl || !boardEl) return;
+  /* 2027-01-01 지시: 카드 옆 ⏱ 날짜별·편명별 작업시간 기록 모음도 매 렌더링마다 최신 localStorage 기준으로 갱신 */
+  try { renderSchedWorkLog(); } catch (eWL) {}
   schedSyncDayUI();
   schedDocks = loadSchedDocks(); /* 2026-12-31: 자정 날짜 전환 시 전날 도크 자동 초기화 반영 */
   const dayName = "오늘";
@@ -10870,6 +10873,373 @@ function renderSchedTab() {
     <svg class="sched-lines" id="schedLines" aria-hidden="true" focusable="false"></svg>`;
   requestSchedLinesDraw();
 }
+
+/* ───── ⏱ 2027-01-01 지시: 스케쥴 편별 작업시간 기록 + 날짜별·편명별 기록 모음
+   · 저장: localStorage["ke_sched_work_log_v1"] = { "YYYY-MM-DD": { "KE661": { fid, side, date, start:"HH:MM", end:"HH:MM"|"", startMs, endMs, note } } }
+     - 날짜 키는 그 편 카드의 운항 날짜(it.dateKey YYYYMMDD → YYYY-MM-DD). 자정이 지나도 절대 지워지지 않고 날짜별로 영구 보관.
+     - 같은 날 같은 편명은 최신 1건(fid 키) — 완료 배지를 누르면 [수정·다시 시작·삭제] 작은 팝업.
+   · 카드 버튼: .sched-work-row > .sched-work-btn[data-sched-work="start|end|edit"] — 보드 클릭 핸들러에서 최우선으로 가로채
+     점프(SCHED_CARD_TEXT_SEL)·20초 빤짝임·삭제와 절대 충돌하지 않는다.
+   · 연결 유무와 무관하게 실제 오늘/어제 실시간 카드(도착·출발 · 연결쌍·단독) 모두에 같은 버튼이 붙는다(내일 예정 카드 제외). */
+const SCHED_WORK_LS_KEY = "ke_sched_work_log_v1";
+const SCHED_WORK_DOW = ["일", "월", "화", "수", "목", "금", "토"];
+function schedWorkPad2(n) { return (n < 10 ? "0" : "") + n; }
+function schedWorkLoad() {
+  try {
+    const raw = localStorage.getItem(SCHED_WORK_LS_KEY);
+    if (!raw) return {};
+    const o = JSON.parse(raw);
+    if (!o || typeof o !== "object" || Array.isArray(o)) return {};
+    return o;
+  } catch (e) { return {}; }
+}
+function schedWorkSave(log) {
+  try { localStorage.setItem(SCHED_WORK_LS_KEY, JSON.stringify(log || {})); return true; } catch (e) { return false; }
+}
+function schedWorkDateKeyFromYmd(ymd) {
+  const s = String(ymd || "");
+  if (!/^\d{8}$/.test(s)) return "";
+  return s.slice(0, 4) + "-" + s.slice(4, 6) + "-" + s.slice(6, 8);
+}
+function schedWorkNow() {
+  const ms = Date.now();
+  const t = new Date(ms + 9 * 3600 * 1000);
+  return { ms: ms, hm: schedWorkPad2(t.getUTCHours()) + ":" + schedWorkPad2(t.getUTCMinutes()), date: t.toISOString().slice(0, 10) };
+}
+function schedWorkHmMin(hm) {
+  const m = String(hm || "").match(/^(\d{1,2}):(\d{2})$/);
+  if (!m) return null;
+  return Number(m[1]) * 60 + Number(m[2]);
+}
+function schedWorkNormHm(hm) {
+  const m = String(hm || "").trim().match(/^(\d{1,2}):(\d{2})/);
+  if (!m) return "";
+  const h = Number(m[1]), mi = Number(m[2]);
+  if (h > 23 || mi > 59) return "";
+  return schedWorkPad2(h) + ":" + schedWorkPad2(mi);
+}
+function schedWorkMsFromDateHm(dateKey, hm) {
+  const dm = String(dateKey || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  const tm = String(hm || "").match(/^(\d{1,2}):(\d{2})$/);
+  if (!dm || !tm) return 0;
+  return Date.UTC(Number(dm[1]), Number(dm[2]) - 1, Number(dm[3]), Number(tm[1]), Number(tm[2]), 0) - 9 * 3600 * 1000;
+}
+function schedWorkDurMin(rec) {
+  if (!rec || !rec.end) return 0;
+  const sm = Number(rec.startMs) || 0, em = Number(rec.endMs) || 0;
+  if (sm > 0 && em > 0) {
+    const d = Math.round((em - sm) / 60000);
+    return d > 0 ? d : 0;
+  }
+  const a = schedWorkHmMin(rec.start), b = schedWorkHmMin(rec.end);
+  if (a == null || b == null) return 0;
+  return (b - a + 1440) % 1440;
+}
+function schedWorkDurText(min) {
+  min = Math.max(0, Math.round(Number(min) || 0));
+  if (min < 60) return min + "분";
+  const h = Math.floor(min / 60), m = min % 60;
+  return m ? (h + "시간 " + m + "분") : (h + "시간");
+}
+function schedWorkFmt(fid) { try { return fmtFid4(fid); } catch (e) { return String(fid || ""); } }
+function schedWorkDayLabel(dateKey) {
+  const m = String(dateKey || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return String(dateKey || "");
+  const dow = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]))).getUTCDay();
+  return dateKey + "(" + SCHED_WORK_DOW[dow] + ")";
+}
+function schedWorkSortedFids(day) {
+  const fids = Object.keys(day || {});
+  fids.sort(function (a, b) {
+    const sa = String((day[a] || {}).start || ""), sb = String((day[b] || {}).start || "");
+    if (sa !== sb) return sa < sb ? -1 : 1;
+    return a < b ? -1 : (a > b ? 1 : 0);
+  });
+  return fids;
+}
+function schedWorkSortedDates(log) {
+  return Object.keys(log || {}).filter(function (k) { return /^\d{4}-\d{2}-\d{2}$/.test(k); }).sort().reverse();
+}
+function schedWorkRangeText(rec) {
+  if (!rec) return "";
+  const s = String(rec.start || "");
+  if (!rec.end) return s + " ~ 진행중";
+  const d = schedWorkDurMin(rec);
+  return s + " ~ " + rec.end + (d > 0 ? " (" + schedWorkDurText(d) + ")" : "");
+}
+function schedWorkElAttr(el, camel, attrName) {
+  if (!el) return "";
+  const ds = el.dataset || {};
+  if (ds[camel] !== undefined && ds[camel] !== null) return String(ds[camel]);
+  return el.getAttribute ? String(el.getAttribute(attrName) || "") : "";
+}
+function schedWorkSplitKey(key) {
+  const s = String(key || "");
+  const i = s.indexOf("|");
+  if (i <= 0) return null;
+  return { date: s.slice(0, i), fid: s.slice(i + 1) };
+}
+/* 카드 안 한 줄 작업시간 컨트롤(3단계: 작업 시작 → ▶ HH:MM~ 종료 → HH:MM~HH:MM (N분)) — 실제 오늘/어제 실시간 카드에만 */
+function schedWorkRowHtml(it, isArr) {
+  if (!it || it.upcoming) return "";
+  const dateKey = schedWorkDateKeyFromYmd(it.dateKey) || todayKST();
+  const side = isArr ? "A" : "D";
+  const fid = String(it.fid || "");
+  if (!fid) return "";
+  const log = schedWorkLoad();
+  const rec = (log[dateKey] && log[dateKey][fid]) || null;
+  const fidDisp = schedWorkFmt(fid);
+  const attrs = `data-sw-date="${esc(dateKey)}" data-sw-fid="${esc(fid)}" data-sw-side="${side}"`;
+  let btn;
+  if (!rec) {
+    btn = `<button type="button" class="sched-work-btn is-start" data-sched-work="start" ${attrs} aria-label="${esc(fidDisp)} 작업 시작">작업 시작</button>`;
+  } else if (!rec.end) {
+    btn = `<button type="button" class="sched-work-btn is-run" data-sched-work="end" ${attrs} aria-label="${esc(fidDisp)} 작업 종료 (${esc(String(rec.start || ""))} 시작)">▶ ${esc(String(rec.start || ""))}~ 종료</button>`;
+  } else {
+    const d = schedWorkDurMin(rec);
+    const txt = esc(String(rec.start || "")) + "~" + esc(String(rec.end || "")) + (d > 0 ? " (" + esc(schedWorkDurText(d)) + ")" : "");
+    btn = `<button type="button" class="sched-work-btn is-done" data-sched-work="edit" ${attrs} aria-label="${esc(fidDisp)} 작업시간 ${esc(String(rec.start || ""))}~${esc(String(rec.end || ""))} ${esc(schedWorkDurText(d))} · 눌러서 수정·초기화">${txt}</button>`;
+  }
+  return `<div class="sched-work-row">${btn}</div>`;
+}
+function schedWorkStart(dateKey, fid, side) {
+  if (!dateKey || !fid) return false;
+  const log = schedWorkLoad();
+  if (!log[dateKey] || typeof log[dateKey] !== "object") log[dateKey] = {};
+  const now = schedWorkNow();
+  log[dateKey][fid] = { fid: fid, side: side || "D", date: dateKey, start: now.hm, end: "", startMs: now.ms, endMs: 0, note: "" };
+  schedWorkSave(log);
+  try { renderSchedTab(); } catch (e) {}
+  try { showToast(schedWorkFmt(fid) + " 작업 시작 " + now.hm); } catch (e2) {}
+  return true;
+}
+function schedWorkEnd(dateKey, fid) {
+  const log = schedWorkLoad();
+  const rec = log[dateKey] && log[dateKey][fid];
+  if (!rec || rec.end) return false;
+  const now = schedWorkNow();
+  rec.end = now.hm;
+  rec.endMs = now.ms;
+  if ((Number(rec.startMs) || 0) > 0 && rec.endMs < Number(rec.startMs)) rec.endMs = Number(rec.startMs);
+  schedWorkSave(log);
+  try { renderSchedTab(); } catch (e) {}
+  const d = schedWorkDurMin(rec);
+  try { showToast(schedWorkFmt(fid) + " 작업 종료 " + now.hm + (d > 0 ? " (" + schedWorkDurText(d) + ")" : "")); } catch (e2) {}
+  return true;
+}
+function schedWorkDelete(dateKey, fid) {
+  const log = schedWorkLoad();
+  if (log[dateKey] && log[dateKey][fid]) {
+    delete log[dateKey][fid];
+    if (!Object.keys(log[dateKey]).length) delete log[dateKey];
+    schedWorkSave(log);
+  }
+  try { renderSchedTab(); } catch (e) {}
+  try { showToast(schedWorkFmt(fid) + " 작업 기록 삭제"); } catch (e2) {}
+}
+function schedWorkRestart(dateKey, fid, side) {
+  const log = schedWorkLoad();
+  const rec = log[dateKey] && log[dateKey][fid];
+  const now = schedWorkNow();
+  if (!log[dateKey] || typeof log[dateKey] !== "object") log[dateKey] = {};
+  log[dateKey][fid] = { fid: fid, side: side || (rec && rec.side) || "D", date: dateKey, start: now.hm, end: "", startMs: now.ms, endMs: 0, note: (rec && rec.note) ? rec.note : "" };
+  schedWorkSave(log);
+  try { renderSchedTab(); } catch (e) {}
+  try { showToast(schedWorkFmt(fid) + " 작업 다시 시작 " + now.hm); } catch (e2) {}
+}
+function schedWorkApplyTimes(dateKey, fid, startHm, endHm) {
+  const log = schedWorkLoad();
+  const rec = log[dateKey] && log[dateKey][fid];
+  if (!rec) return false;
+  const s = schedWorkNormHm(startHm);
+  if (!s) return false;
+  const e = endHm ? schedWorkNormHm(endHm) : "";
+  rec.start = s; rec.startMs = schedWorkMsFromDateHm(dateKey, s);
+  if (e) {
+    rec.end = e; rec.endMs = schedWorkMsFromDateHm(dateKey, e);
+    if (rec.endMs <= rec.startMs) rec.endMs += 86400000; /* 자정 넘는 작업 */
+  } else { rec.end = ""; rec.endMs = 0; }
+  schedWorkSave(log);
+  try { renderSchedTab(); } catch (e2) {}
+  try { showToast(schedWorkFmt(fid) + " 작업시간 저장 " + rec.start + (rec.end ? " ~ " + rec.end : " ~ 진행중")); } catch (e3) {}
+  return true;
+}
+function schedWorkOnCardBtn(btn) {
+  if (!btn) return;
+  const act = schedWorkElAttr(btn, "schedWork", "data-sched-work");
+  const dateKey = schedWorkElAttr(btn, "swDate", "data-sw-date");
+  const fid = normFid(schedWorkElAttr(btn, "swFid", "data-sw-fid"));
+  const side = schedWorkElAttr(btn, "swSide", "data-sw-side") || "D";
+  if (!dateKey || !fid) return;
+  if (act === "start") schedWorkStart(dateKey, fid, side);
+  else if (act === "end") schedWorkEnd(dateKey, fid);
+  else if (act === "edit") schedWorkOpenEdit(dateKey, fid);
+}
+/* 날짜별 복사 텍스트 — 예) [2027-01-01(금) 작업시간]\n- KE661: 12:15 ~ 12:42 (27분) */
+function schedWorkDayCopyText(dateKey, day) {
+  const fids = schedWorkSortedFids(day);
+  const lines = ["[" + schedWorkDayLabel(dateKey) + " 작업시간]"];
+  for (let i = 0; i < fids.length; i++) {
+    const r = day[fids[i]] || {};
+    lines.push("- " + schedWorkFmt(fids[i]) + ": " + schedWorkRangeText(r));
+  }
+  return lines.join("\n");
+}
+/* ───── 날짜별(최신 위) · 그 안에 편명별 한 줄씩 — 하루 합계를 앞세우지 않는다 */
+function renderSchedWorkLog() {
+  const sumEl = document.getElementById("schedWorkLogSummary");
+  const bodyEl = document.getElementById("schedWorkLogBody");
+  if (!sumEl || !bodyEl) return;
+  const log = schedWorkLoad();
+  const dates = schedWorkSortedDates(log);
+  const today = todayKST();
+  const todayDay = log[today] || {};
+  const todayCnt = Object.keys(todayDay).length;
+  let total = 0, runCnt = 0;
+  for (let i = 0; i < dates.length; i++) {
+    const d = log[dates[i]] || {};
+    const fs = Object.keys(d);
+    total += fs.length;
+    for (let j = 0; j < fs.length; j++) { if (d[fs[j]] && !d[fs[j]].end) runCnt++; }
+  }
+  let stat;
+  if (todayCnt > 0) stat = "오늘 " + todayCnt + "편";
+  else if (total > 0) stat = "기록 " + total + "편";
+  else stat = "기록 0편";
+  if (runCnt > 0) stat += " · 진행중 " + runCnt;
+  sumEl.innerHTML = `<span class="swl-ico" aria-hidden="true">⏱</span><span class="swl-title">작업시간 기록</span><span class="swl-stat">${esc(stat)}</span><span class="swl-more">눌러서 보기 <span class="swl-arrow" aria-hidden="true">▼</span></span>`;
+  if (!dates.length) {
+    bodyEl.innerHTML = `<div class="swl-empty">카드에서 '작업 시작'을 누르면 날짜별·편명별로 자동 기록돼요</div>`;
+    return;
+  }
+  let html = "";
+  for (let i = 0; i < dates.length; i++) {
+    const dk = dates[i];
+    const day = log[dk] || {};
+    const fids = schedWorkSortedFids(day);
+    if (!fids.length) continue;
+    let rows = "";
+    for (let j = 0; j < fids.length; j++) {
+      const fid = fids[j];
+      const r = day[fid] || {};
+      const isRun = !r.end;
+      const dur = schedWorkDurMin(r);
+      const sideTxt = (r.side === "A") ? "도착" : "출발";
+      const sideCls = (r.side === "A") ? "swl-side-a" : "swl-side-d";
+      const key = dk + "|" + fid;
+      rows += `\n        <div class="swl-row${isRun ? " is-run" : ""}" data-swl-row="${esc(key)}">
+          <button type="button" class="swl-main" data-swl-edit="${esc(key)}" aria-label="${esc(schedWorkFmt(fid))} 작업시간 수정"><span class="swl-fid">${esc(schedWorkFmt(fid))}</span><span class="swl-side ${sideCls}">${sideTxt}</span><span class="swl-time">${esc(String(r.start || ""))} ~ ${isRun ? "진행중" : esc(String(r.end || ""))}</span>${(!isRun && dur > 0) ? `<span class="swl-dur">(${esc(schedWorkDurText(dur))})</span>` : ""}</button>
+          ${isRun ? `<button type="button" class="swl-end" data-swl-end="${esc(key)}" aria-label="${esc(schedWorkFmt(fid))} 작업 종료">종료</button>` : ""}
+          <button type="button" class="swl-del" data-swl-del="${esc(key)}" aria-label="${esc(schedWorkFmt(fid))} 기록 삭제">×</button>
+        </div>`;
+    }
+    html += `\n      <div class="swl-day" data-swl-day="${esc(dk)}">
+        <div class="swl-day-head"><span class="swl-day-title">${esc(schedWorkDayLabel(dk))}</span><button type="button" class="swl-copy" data-swl-copy="${esc(dk)}" aria-label="${esc(schedWorkDayLabel(dk))} 작업시간 복사">복사</button></div>${rows}
+      </div>`;
+  }
+  bodyEl.innerHTML = html;
+}
+/* 작업시간 수정·다시 시작·삭제 작은 팝업(바텀시트) */
+let schedWorkEditCtx = null;
+function schedWorkOpenEdit(dateKey, fid) {
+  const log = schedWorkLoad();
+  const rec = (log[dateKey] && log[dateKey][fid]) || null;
+  if (!rec) return false;
+  schedWorkEditCtx = { date: dateKey, fid: fid };
+  const modal = document.getElementById("schedWorkModal");
+  const title = document.getElementById("swmTitle");
+  const sub = document.getElementById("swmSub");
+  const sIn = document.getElementById("swmStart");
+  const eIn = document.getElementById("swmEnd");
+  if (title) title.textContent = schedWorkFmt(fid) + " 작업시간";
+  if (sub) sub.textContent = schedWorkDayLabel(dateKey) + " · " + ((rec.side === "A") ? "도착" : "출발");
+  if (sIn) sIn.value = String(rec.start || "");
+  if (eIn) eIn.value = String(rec.end || "");
+  if (modal) { try { modal.classList.add("open"); modal.setAttribute("aria-hidden", "false"); } catch (e) {} }
+  return true;
+}
+function schedWorkCloseEdit() {
+  schedWorkEditCtx = null;
+  const modal = document.getElementById("schedWorkModal");
+  if (modal) { try { modal.classList.remove("open"); modal.setAttribute("aria-hidden", "true"); } catch (e) {} }
+}
+(function initSchedWorkUI() {
+  const workLogEl = document.getElementById("schedWorkLog");
+  if (workLogEl) {
+    workLogEl.addEventListener("click", function (e) {
+      const t = e && e.target;
+      if (!t || !t.closest) return;
+      const cp = t.closest("[data-swl-copy]");
+      if (cp) {
+        if (e.stopPropagation) e.stopPropagation();
+        const dk = schedWorkElAttr(cp, "swlCopy", "data-swl-copy");
+        const log = schedWorkLoad();
+        const day = log[dk] || {};
+        if (!Object.keys(day).length) { try { showToast("복사할 기록이 없어요"); } catch (e0) {} return; }
+        try { copyFlightLine(schedWorkDayCopyText(dk, day), cp, null); } catch (e1) {}
+        return;
+      }
+      const endBtn = t.closest("[data-swl-end]");
+      if (endBtn) {
+        if (e.stopPropagation) e.stopPropagation();
+        const p = schedWorkSplitKey(schedWorkElAttr(endBtn, "swlEnd", "data-swl-end"));
+        if (p) schedWorkEnd(p.date, p.fid);
+        return;
+      }
+      const delBtn = t.closest("[data-swl-del]");
+      if (delBtn) {
+        if (e.stopPropagation) e.stopPropagation();
+        const p = schedWorkSplitKey(schedWorkElAttr(delBtn, "swlDel", "data-swl-del"));
+        if (!p) return;
+        const msg = schedWorkFmt(p.fid) + " 작업시간 기록을 삭제할까요?";
+        if (typeof window !== "undefined" && typeof window.confirm === "function" && !window.confirm(msg)) return;
+        schedWorkDelete(p.date, p.fid);
+        return;
+      }
+      const edBtn = t.closest("[data-swl-edit]");
+      if (edBtn) {
+        if (e.stopPropagation) e.stopPropagation();
+        const p = schedWorkSplitKey(schedWorkElAttr(edBtn, "swlEdit", "data-swl-edit"));
+        if (p) schedWorkOpenEdit(p.date, p.fid);
+        return;
+      }
+    });
+  }
+  const modal = document.getElementById("schedWorkModal");
+  if (modal) {
+    const closeBtn = document.getElementById("swmClose");
+    if (closeBtn) closeBtn.addEventListener("click", function (e) { if (e && e.preventDefault) e.preventDefault(); schedWorkCloseEdit(); });
+    modal.addEventListener("click", function (e) { if (e && e.target === modal) schedWorkCloseEdit(); });
+    const saveBtn = document.getElementById("swmSave");
+    if (saveBtn) saveBtn.addEventListener("click", function () {
+      if (!schedWorkEditCtx) return;
+      const sIn = document.getElementById("swmStart"), eIn = document.getElementById("swmEnd");
+      const s = schedWorkNormHm(sIn ? sIn.value : "");
+      const eRaw = eIn ? String(eIn.value || "").trim() : "";
+      if (!s) { try { showToast("시작 시각을 HH:MM 형식으로 넣어 주세요"); } catch (e0) {} return; }
+      if (eRaw && !schedWorkNormHm(eRaw)) { try { showToast("종료 시각을 HH:MM 형식으로 넣어 주세요"); } catch (e1) {} return; }
+      const ctx = schedWorkEditCtx;
+      schedWorkApplyTimes(ctx.date, ctx.fid, s, eRaw);
+      schedWorkCloseEdit();
+    });
+    const rsBtn = document.getElementById("swmRestart");
+    if (rsBtn) rsBtn.addEventListener("click", function () {
+      if (!schedWorkEditCtx) return;
+      const ctx = schedWorkEditCtx;
+      const log = schedWorkLoad();
+      const rec = (log[ctx.date] && log[ctx.date][ctx.fid]) || {};
+      schedWorkCloseEdit();
+      schedWorkRestart(ctx.date, ctx.fid, rec.side || "D");
+    });
+    const delBtn2 = document.getElementById("swmDel");
+    if (delBtn2) delBtn2.addEventListener("click", function () {
+      if (!schedWorkEditCtx) return;
+      const ctx = schedWorkEditCtx;
+      schedWorkCloseEdit();
+      schedWorkDelete(ctx.date, ctx.fid);
+    });
+  }
+})();
 
 function requestSchedLinesDraw() {
   try {
@@ -11316,6 +11686,14 @@ const SCHED_HELP_COPY_TEXT = "이 앱(https://hwangheewon1209.github.io/icn-flig
   if (board) {
     board.addEventListener("click", function (e) {
       const t = e && e.target;
+      /* 2027-01-01 지시: 카드 안 ⏱ 작업시간 버튼(작업 시작·종료·수정) — 점프·20초 빤짝임·삭제와 충돌하지 않게 최우선으로 가로챈다 */
+      const workBtn = (t && t.closest) ? t.closest("[data-sched-work]") : null;
+      if (workBtn) {
+        if (e.stopPropagation) e.stopPropagation();
+        if (e.preventDefault) e.preventDefault();
+        schedWorkOnCardBtn(workBtn);
+        return;
+      }
       /* 2026-12-31 지시: 스케쥴 출발편 카드의 📋 체크 배지 → 카드 점프·쌍 빤짝 대신 체크 탭의 매칭 체크리스트로 점프 */
       const schedCheckBtn = (t && t.closest) ? t.closest("[data-sched-cl]") : null;
       if (schedCheckBtn) {

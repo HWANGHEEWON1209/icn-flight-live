@@ -6009,6 +6009,145 @@
   .sched-col-empty { font-size: 11.5px; color: var(--faint); padding: 8px 2px; }
   .sched-sum-tight { color: #FDBA74; font-weight: 800; }
 
+  /* ===== ⏱ 2027-01-01 지시: 스케쥴 편별 작업시간 — 카드 안 원클릭 시작/종료 버튼 + 날짜별·편명별 기록 모음 =====
+     · 카드 안 .sched-work-row > .sched-work-btn 3단계: '작업 시작' → '▶ HH:MM~ 종료' → 'HH:MM~HH:MM (N분)'
+     · 버튼 클릭은 보드 클릭 핸들러가 최우선으로 가로채 점프·20초 빤짝임·삭제와 충돌하지 않는다. */
+  .sched-work-row { display: flex; margin-top: 2px; }
+  .sched-work-btn {
+    appearance: none;
+    display: inline-flex; align-items: center; justify-content: center; gap: 3px;
+    width: 100%; min-height: 24px; padding: 2px 4px;
+    border-radius: 7px;
+    border: 1px solid rgba(56, 189, 248, 0.6);
+    background: rgba(8, 47, 73, 0.92);
+    color: #7DD3FC;
+    font: inherit; font-size: 10.5px; font-weight: 800; line-height: 1.2; letter-spacing: -0.01em;
+    white-space: normal; word-break: keep-all; text-align: center;
+    cursor: pointer; touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .sched-work-btn:active { transform: scale(0.97); }
+  .sched-work-btn.is-run {
+    background: #F59E0B; color: #1C1917; border-color: #FDE68A; font-weight: 900;
+    white-space: nowrap;
+    animation: schedWorkRunPulse 1.4s ease-in-out infinite;
+  }
+  .sched-work-btn.is-done {
+    background: rgba(22, 101, 52, 0.88); color: #DCFCE7; border-color: rgba(74, 222, 128, 0.62);
+    font-family: "JetBrains Mono", Pretendard, monospace; font-size: 10px; font-weight: 800;
+  }
+  @keyframes schedWorkRunPulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0); }
+    50% { box-shadow: 0 0 0 2px rgba(253, 224, 71, 0.65), 0 0 8px rgba(245, 158, 11, 0.8); }
+  }
+  /* 출발 완료(흑백 is-departed) 카드에서도 버튼이 읽히고 눌리도록 대비 유지 */
+  .sched-card.is-departed .sched-work-btn { filter: contrast(1.3) brightness(1.15); }
+  body.night-dim .sched-work-btn.is-start { background: rgba(8, 47, 73, 0.95); color: #7DD3FC; }
+
+  .sched-worklog {
+    margin-top: 10px;
+    border-radius: 12px;
+    border: 1.5px solid rgba(56, 189, 248, 0.34);
+    background: rgba(15, 27, 48, 0.78);
+    overflow: hidden;
+  }
+  .sched-worklog > summary {
+    list-style: none;
+    display: flex; align-items: center; flex-wrap: wrap; gap: 4px 6px;
+    padding: 9px 11px;
+    font-size: 13px; font-weight: 800; color: #E2E8F0;
+    cursor: pointer; -webkit-tap-highlight-color: transparent;
+  }
+  .sched-worklog > summary::-webkit-details-marker { display: none; }
+  .sched-worklog .swl-ico { font-size: 13px; }
+  .sched-worklog .swl-title { font-weight: 900; color: #FFFFFF; }
+  .sched-worklog .swl-stat { margin-left: auto; font-size: 11.5px; font-weight: 800; color: #7DD3FC; }
+  .sched-worklog .swl-more { font-size: 10.5px; font-weight: 700; color: var(--quiet); white-space: nowrap; }
+  .sched-worklog .swl-arrow { display: inline-block; transition: transform 140ms ease; }
+  .sched-worklog[open] .swl-arrow { transform: rotate(180deg); }
+  .sched-worklog[open] > summary { border-bottom: 1px solid rgba(148, 163, 184, 0.22); }
+  .sched-worklog-body { padding: 6px 10px 10px; }
+  .swl-day { padding: 4px 0 2px; }
+  .swl-day + .swl-day { margin-top: 6px; border-top: 1px dashed rgba(148, 163, 184, 0.24); padding-top: 8px; }
+  .swl-day-head { display: flex; align-items: center; gap: 6px; margin-bottom: 3px; }
+  .swl-day-title { font-family: "JetBrains Mono", Pretendard, monospace; font-size: 12.5px; font-weight: 900; color: #BAE6FD; }
+  .swl-copy {
+    appearance: none; margin-left: auto; min-height: 26px; padding: 2px 9px; border-radius: 7px;
+    border: 1px solid rgba(96, 165, 250, 0.55); background: rgba(37, 99, 235, 0.22); color: #BFDBFE;
+    font: inherit; font-size: 11px; font-weight: 800; cursor: pointer; touch-action: manipulation;
+  }
+  .swl-copy:active { transform: scale(0.96); }
+  .swl-row { display: flex; align-items: center; gap: 5px; padding: 3px 0; border-radius: 8px; }
+  .swl-main {
+    appearance: none; flex: 1; min-width: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 3px 5px;
+    padding: 2px 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer;
+  }
+  .swl-fid { font-family: "JetBrains Mono", Pretendard, monospace; font-size: 13px; font-weight: 900; color: #FFFFFF; }
+  .swl-side { display: inline-flex; align-items: center; padding: 0 5px; border-radius: 5px; font-size: 9.5px; font-weight: 800; line-height: 1.55; }
+  .swl-side-a { background: rgba(34, 197, 94, 0.2); color: #86EFAC; border: 1px solid rgba(74, 222, 128, 0.5); }
+  .swl-side-d { background: rgba(249, 115, 22, 0.2); color: #FDBA74; border: 1px solid rgba(251, 146, 60, 0.55); }
+  .swl-time { font-family: "JetBrains Mono", Pretendard, monospace; font-size: 12.5px; font-weight: 800; color: #E2E8F0; }
+  .swl-row.is-run .swl-time { color: #FDE047; }
+  .swl-dur { font-size: 11.5px; font-weight: 800; color: #86EFAC; }
+  .swl-end {
+    appearance: none; flex: none; min-height: 28px; padding: 2px 9px; border-radius: 8px;
+    border: 1px solid #FDE68A; background: #F59E0B; color: #1C1917;
+    font: inherit; font-size: 11.5px; font-weight: 900; cursor: pointer; touch-action: manipulation;
+  }
+  .swl-del {
+    appearance: none; flex: none; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 8px;
+    background: rgba(148, 163, 184, 0.16); color: #FCA5A5;
+    font: inherit; font-size: 15px; font-weight: 900; line-height: 1; cursor: pointer; touch-action: manipulation;
+  }
+  .swl-del:active, .swl-end:active { transform: scale(0.94); }
+  .swl-empty { font-size: 11.5px; font-weight: 700; color: var(--quiet); padding: 4px 2px 2px; line-height: 1.45; }
+  body.night-dim .sched-worklog { background: #0A101A; }
+
+  /* 2027-01-01 지시: 작업시간 수정·다시 시작·삭제 작은 팝업(바텀시트) */
+  .swm-modal {
+    position: fixed; inset: 0; z-index: 97;
+    display: flex; align-items: flex-end; justify-content: center;
+    background: rgba(2, 6, 23, 0.8);
+    opacity: 0; visibility: hidden;
+    transition: opacity 150ms ease, visibility 150ms ease;
+  }
+  .swm-modal.open { opacity: 1; visibility: visible; }
+  .swm-modal:not(.open) { pointer-events: none; }
+  .swm-sheet {
+    width: 100%; max-width: 480px;
+    background: #0B1220; border-radius: 18px 18px 0 0;
+    border-top: 1.5px solid rgba(56, 189, 248, 0.4);
+    box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.6);
+    padding: 12px 14px calc(14px + env(safe-area-inset-bottom));
+    transform: translateY(14px); transition: transform 170ms ease;
+  }
+  .swm-modal.open .swm-sheet { transform: translateY(0); }
+  .swm-head { display: flex; align-items: center; gap: 8px; }
+  .swm-title { flex: 1; font-size: 15px; font-weight: 900; color: #FFFFFF; }
+  .swm-x {
+    appearance: none; min-height: 34px; padding: 0 11px; border-radius: 10px;
+    border: 1px solid rgba(148, 163, 184, 0.35); background: rgba(148, 163, 184, 0.14); color: #CBD5E1;
+    font: inherit; font-size: 12px; font-weight: 800; cursor: pointer;
+  }
+  .swm-sub { margin-top: 3px; font-size: 11.5px; font-weight: 700; color: #93C5FD; }
+  .swm-times { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+  .swm-field { display: flex; flex-direction: column; gap: 4px; font-size: 11.5px; font-weight: 800; color: #CBD5E1; }
+  .swm-field input[type="time"] {
+    width: 100%; min-height: 42px; padding: 6px 8px; border-radius: 10px;
+    border: 1.5px solid rgba(96, 165, 250, 0.55); background: #0F1B30; color: #FFFFFF;
+    font: inherit; font-size: 17px; font-weight: 800;
+  }
+  .swm-note { margin-top: 6px; font-size: 10.5px; font-weight: 700; color: var(--quiet); line-height: 1.35; }
+  .swm-btns { display: grid; grid-template-columns: 1.2fr 1fr 0.8fr; gap: 6px; margin-top: 12px; }
+  .swm-btn {
+    appearance: none; min-height: 46px; border-radius: 12px; border: 1px solid transparent;
+    font: inherit; font-size: 13.5px; font-weight: 900; cursor: pointer; touch-action: manipulation;
+  }
+  .swm-btn:active { transform: scale(0.97); }
+  .swm-save { background: #2563EB; border-color: #60A5FA; color: #FFFFFF; }
+  .swm-restart { background: #F59E0B; border-color: #FDE68A; color: #1C1917; }
+  .swm-del { background: rgba(239, 68, 68, 0.2); border-color: rgba(248, 113, 113, 0.62); color: #FECACA; }
+
   /* SVG 연결선 오버레이 — 보드 전체 위, 클릭은 통과 */
   .sched-lines {
     position: absolute;
@@ -7050,6 +7189,11 @@
     </div>
     <div id="schedSummary" class="result-bar" style="margin-bottom:8px"></div>
     <div id="schedBoard" class="sched-board" aria-live="polite"></div>
+    <!-- 2027-01-01 지시: 날짜별·편명별 작업시간 기록 모음(접이식) — 스케쥴 보드 바로 아래 · 🔔 실시간 알림 위 -->
+    <details class="sched-worklog" id="schedWorkLog">
+      <summary id="schedWorkLogSummary"><span class="swl-ico" aria-hidden="true">⏱</span><span class="swl-title">작업시간 기록</span><span class="swl-stat">기록 0편</span><span class="swl-more">눌러서 보기 <span class="swl-arrow" aria-hidden="true">▼</span></span></summary>
+      <div class="sched-worklog-body" id="schedWorkLogBody"><div class="swl-empty">카드에서 '작업 시작'을 누르면 날짜별·편명별로 자동 기록돼요</div></div>
+    </details>
   </section>
 
   <section id="watchSection" style="display:none">
@@ -7744,6 +7888,27 @@
   </div>
 </div>
 
+<!-- 2027-01-01 지시: 스케쥴 작업시간 수정·다시 시작·삭제 작은 팝업 -->
+<div id="schedWorkModal" class="swm-modal" role="dialog" aria-modal="true" aria-labelledby="swmTitle" aria-hidden="true">
+  <div class="swm-sheet" role="document">
+    <div class="swm-head">
+      <span id="swmTitle" class="swm-title">작업시간</span>
+      <button type="button" id="swmClose" class="swm-x" aria-label="작업시간 팝업 닫기">닫기 ✕</button>
+    </div>
+    <div id="swmSub" class="swm-sub"></div>
+    <div class="swm-times">
+      <label class="swm-field"><span>시작</span><input type="time" id="swmStart" step="60"></label>
+      <label class="swm-field"><span>종료</span><input type="time" id="swmEnd" step="60"></label>
+    </div>
+    <div class="swm-note">종료를 비우면 '진행중'으로 저장돼요 · 다시 시작은 지금 시각으로 새로 시작해요</div>
+    <div class="swm-btns">
+      <button type="button" class="swm-btn swm-save" id="swmSave">저장</button>
+      <button type="button" class="swm-btn swm-restart" id="swmRestart">다시 시작</button>
+      <button type="button" class="swm-btn swm-del" id="swmDel">삭제</button>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <div id="jumpBackBar" class="jump-back-bar" style="display:none" aria-hidden="true">
@@ -7792,7 +7957,7 @@
   }
   function startApp() {
     var s = document.createElement("script");
-    s.src = "app.js?v=20270101f";
+    s.src = "app.js?v=20270101g";
     s.async = false;
     document.body.appendChild(s);
   }
