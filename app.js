@@ -1766,6 +1766,7 @@ function renderLiveBlock(items) {
         <div class="live-left">
           ${dirLabel ? `<span class="live-dir ${dirCls}${badgeFlash ? " " + badgeFlash.cls : ""}"${badgeFlash && badgeFlash.until > 0 ? ` data-arr-flash-until="${badgeFlash.until}"` : ""}>${dirLabel}</span>` : ""}
           <span class="live-fid ${getArrFidCls(it.f, isArr, it.ap, "")}${chgFidHas(it.f) ? " has-chg" : ""}" data-fid-chg="${esc(it.f)}" role="button" tabindex="0" aria-label="${esc(fmtFid4(it.f))} 기종·AC 변경 기록 보기">${esc(fmtFid4(it.f))}${chgDotHtml(it.f)}</span>
+          ${isArr ? "" : depChgBadgeHtml(it.f, pvDateKey(0))}
           ${prevDayBadge}
           ${getHagiBadgeHtml(it.f, "", it.ap, "")}
           ${isRemoteStand(it.st || it.g) ? `<span class="badge badge-remote">리모트</span>` : ""}
@@ -3919,6 +3920,7 @@ function pvCardHtml(it) {
     <div class="pv-top">
       <div class="pv-fid-row">
         <span class="flight-code pv-fid${chgFidHas(fid) ? " has-chg" : ""}" data-fid-chg="${esc(fid)}" role="button" tabindex="0" aria-label="${esc(fmtFid4(fid))} 기종·AC 변경 기록 보기">${esc(fmtFid4(fid))}${chgDotHtml(fid)}</span>
+        ${isArr ? "" : depChgBadgeHtml(fid, pvSelectedKey())}
         ${dirBadge}
         ${hagi}
         ${dow}
@@ -7310,6 +7312,155 @@ function closeFidChgModal(fromPopstate) {
   });
 })();
 /* ==== FID-CHG-MODAL-BLOCK-END ==== */
+
+
+/* ==== DEP-CHG-BADGE-BLOCK-START ====
+   2027-01-02 지시: "출발편에 전일밤21시부터 출발당일까지 ac나 기종이 바뀐 편명에는 카드안에 빨강배찌 달아줘"
+   · 출발편(d === "D") 카드 안 빨강 알약 배지(.dep-chg-badge) — 출도착 탭 출발 방향(.live-row) · 미리보기 출발 카드(.pv-item) · 스케쥴 탭 오른쪽 출발편 카드(도착편·왼쪽 도착 카드엔 달지 않는다)
+   · 판정: data/live_changes.json 의 changes[fid] 항목 중 AC(reg)·기종(sub) 변경이 [전날 21:00 KST ~ 출발 당일 23:59] 안에 있는 것
+     - 2027-01-02 스키마 {day:운항일 YYYYMMDD, mmdd+t:관측 시점, kind:"reg"|"sub"|"both", from_reg, to_reg, from_sub, to_sub, src} 와
+       {day, at:"MM/DD HH:MM", field, from, to} 스키마 둘 다 지원
+     - day(운항일)가 출발 당일·전날인 기록만 본다 — 예정편(내일·모레) 기록이 오늘 같은 편명 카드에 붙지 않게
+     - 연도 경계(12/31 → 01/01) 안전: MM/DD 는 기준 출발일과 가장 가까운 해로 보정
+   · 문구: AC만 → "AC 변경" · 기종만 → "기종 변경" · 둘 다 → "AC·기종 변경" · 변경 없으면 "" (표시 안 함)
+   · 배지 탭 → data-fid-chg → 기존 최근 2일 기종·AC 변경 기록 모달(openFidChgModal) */
+function depChgDayOrdinal(ymd) {
+  const s = String(ymd || "").replace(/[^0-9]/g, "");
+  if (s.length !== 8) return NaN;
+  const y = Number(s.slice(0, 4)), m = Number(s.slice(4, 6)), d = Number(s.slice(6, 8));
+  if (!y || !m || !d) return NaN;
+  return Math.floor(Date.UTC(y, m - 1, d) / 86400000);
+}
+/* "MM/DD" → 기준 출발일(YYYYMMDD)과 가장 가까운 해의 YYYYMMDD — 12/31 ↔ 01/01 연도 경계 안전 */
+function depChgYearFix(mmdd, flightDayYmd) {
+  const m = String(mmdd || "").trim().match(/^(\d{1,2})[\/.\-](\d{1,2})$/);
+  const b = String(flightDayYmd || "").replace(/[^0-9]/g, "");
+  if (!m || b.length !== 8) return "";
+  const by = Number(b.slice(0, 4));
+  const baseOrd = depChgDayOrdinal(b);
+  if (!isFinite(baseOrd)) return "";
+  let best = "", bestAbs = Infinity;
+  for (let dy = -1; dy <= 1; dy++) {
+    const cand = String(by + dy) + ("0" + Number(m[1])).slice(-2) + ("0" + Number(m[2])).slice(-2);
+    const ord = depChgDayOrdinal(cand);
+    if (!isFinite(ord)) continue;
+    const abs = Math.abs(ord - baseOrd);
+    if (abs < bestAbs) { bestAbs = abs; best = cand; }
+  }
+  return best;
+}
+function depChgYmdFromOrdinal(ord) {
+  const dt = new Date(ord * 86400000);
+  return String(dt.getUTCFullYear()) + ("0" + (dt.getUTCMonth() + 1)).slice(-2) + ("0" + dt.getUTCDate()).slice(-2);
+}
+/* 변경 기록 1건의 관측 일시 → {ymd, hhmm, mmdd, ts}
+   · 2027-01-02 스키마: day = 운항일(YYYYMMDD) · mmdd+t = 변경을 관측한 시점(예정편이면 운항일 전날일 수 있음) · src="preview" 가능
+   · at("MM/DD HH:MM" · "YYYY-MM-DD HH:MM" · "HH:MM") 형식도 지원 · mmdd 가 없으면 day 를 관측 날짜로 본다 */
+function depChgParseWhen(c, flightDayYmd) {
+  let ymd = "", hh = -1, mi = -1, m;
+  const at = String(c.at || "").trim();
+  if (at && (m = at.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})[ T]+(\d{1,2}):(\d{2})/))) {
+    ymd = m[1] + ("0" + Number(m[2])).slice(-2) + ("0" + Number(m[3])).slice(-2); hh = Number(m[4]); mi = Number(m[5]);
+  } else if (at && (m = at.match(/^(\d{4})(\d{2})(\d{2})[ T]+(\d{1,2}):(\d{2})/))) {
+    ymd = m[1] + m[2] + m[3]; hh = Number(m[4]); mi = Number(m[5]);
+  } else if (at && (m = at.match(/^(\d{1,2})[\/.\-](\d{1,2})[ T]+(\d{1,2}):(\d{2})/))) {
+    ymd = depChgYearFix(m[1] + "/" + m[2], flightDayYmd); hh = Number(m[3]); mi = Number(m[4]);
+  }
+  if (hh < 0) {
+    const tRaw = String(c.t || (at ? at.split(/[ T]/).pop() : "") || "").trim();
+    const tm = tRaw.match(/^(\d{1,2}):(\d{2})/);
+    if (tm) { hh = Number(tm[1]); mi = Number(tm[2]); }
+  }
+  if (hh < 0 || hh > 23 || mi < 0 || mi > 59) return null;
+  if (!ymd && String(c.mmdd || "").trim()) ymd = depChgYearFix(c.mmdd, flightDayYmd);
+  if (!ymd && at && (m = at.match(/^(\d{1,2})[\/.\-](\d{1,2})/))) ymd = depChgYearFix(m[1] + "/" + m[2], flightDayYmd);
+  if (!ymd) {
+    const day = String(c.day || "").replace(/[^0-9]/g, "");
+    if (day.length === 8) ymd = day;
+  }
+  if (!ymd) ymd = String(flightDayYmd || "").replace(/[^0-9]/g, "");
+  const ord = depChgDayOrdinal(ymd);
+  if (!isFinite(ord)) return null;
+  return { ymd: ymd, hh: hh, mi: mi, hhmm: ("0" + hh).slice(-2) + ":" + ("0" + mi).slice(-2), mmdd: ymd.slice(4, 6) + "/" + ymd.slice(6, 8), ts: ord * 1440 + hh * 60 + mi };
+}
+/* 변경 기록 1건 판정 — AC·기종 변경 여부 + [전날 21:00 ~ 출발 당일 23:59] 윈도우 포함 여부
+   · day(운항일)는 출발 당일 또는 전날인 기록만 본다 — 내일·모레(예정편) 기록이 오늘 같은 편명 카드에 붙지 않게
+   · 관측 시각이 출발 당일 00:00~23:59 → 포함 · 전날 21:00~23:59 → 포함 · 전날 20:59 이전 → 제외 */
+function depChgEntryInfo(c, flightDayYmd) {
+  if (!c || typeof c !== "object") return null;
+  const has = function (v) { return v !== undefined && v !== null && String(v).trim() !== ""; };
+  const field = String(c.field || "").trim().toLowerCase();
+  const kind = String(c.kind || "").trim().toLowerCase();
+  const k = kind || field;
+  const sFrom = has(c.from) ? String(c.from).trim() : "";
+  const sTo = has(c.to) ? String(c.to).trim() : "";
+  const fldReg = (field === "reg" || field === "ac" || field === "both");
+  const fldSub = (field === "sub" || field === "type" || field === "both");
+  const fromReg = has(c.from_reg) ? String(c.from_reg).trim() : (fldReg ? sFrom : "");
+  const toReg = has(c.to_reg) ? String(c.to_reg).trim() : (fldReg ? sTo : "");
+  const fromSub = has(c.from_sub) ? String(c.from_sub).trim() : (fldSub ? sFrom : "");
+  const toSub = has(c.to_sub) ? String(c.to_sub).trim() : (fldSub ? sTo : "");
+  let regAllow, subAllow;
+  if (k === "") { regAllow = has(c.from_reg) || has(c.to_reg); subAllow = has(c.from_sub) || has(c.to_sub); }
+  else { regAllow = (k === "reg" || k === "ac" || k === "both"); subAllow = (k === "sub" || k === "type" || k === "both"); }
+  const regChg = !!(regAllow && toReg && fromReg !== toReg);
+  const subChg = !!(subAllow && toSub && fromSub !== toSub);
+  if (!regChg && !subChg) return null;
+  const fd = depChgDayOrdinal(flightDayYmd);
+  if (!isFinite(fd)) return null;
+  const prevYmd = depChgYmdFromOrdinal(fd - 1);
+  const dayKey = String(c.day || "").replace(/[^0-9]/g, "");
+  const entryDayOk = (dayKey.length !== 8) || (dayKey === String(flightDayYmd).replace(/[^0-9]/g, "")) || (dayKey === prevYmd);
+  const when = depChgParseWhen(c, flightDayYmd);
+  let timeOk = false;
+  if (when) {
+    const obsOrd = Math.floor(when.ts / 1440);
+    const mins = when.ts - obsOrd * 1440;
+    timeOk = (obsOrd === fd) || (obsOrd === fd - 1 && mins >= 21 * 60);
+  }
+  return { regChg: regChg, subChg: subChg, inWindow: (entryDayOk && timeOk), ts: when ? when.ts : 0, hhmm: when ? when.hhmm : "", mmdd: when ? when.mmdd : "", fromReg: fromReg, toReg: toReg, fromSub: fromSub, toSub: toSub };
+}
+function depChgBadgeDetail(fid, flightDayYmd) {
+  const day = String(flightDayYmd || "").replace(/[^0-9]/g, "");
+  const out = { text: "", reg: false, sub: false, records: [], title: "" };
+  if (day.length !== 8) return out;
+  const recs = chgFidRecords(fid);
+  for (let i = 0; i < recs.length; i++) {
+    const info = depChgEntryInfo(recs[i], day);
+    if (!info || !info.inWindow) continue;
+    out.records.push(info);
+    if (info.regChg) out.reg = true;
+    if (info.subChg) out.sub = true;
+  }
+  if (!out.reg && !out.sub) return out;
+  out.text = (out.reg && out.sub) ? "AC·기종 변경" : (out.reg ? "AC 변경" : "기종 변경");
+  const sorted = out.records.slice().sort(function (a, b) { return a.ts - b.ts; });
+  const lines = [];
+  for (let j = 0; j < sorted.length; j++) {
+    const r = sorted[j];
+    const ps = [];
+    if (r.regChg) ps.push("AC " + (r.fromReg || "?") + "→" + r.toReg);
+    if (r.subChg) ps.push("기종 " + (r.fromSub || "?") + "→" + r.toSub);
+    lines.push(r.mmdd + " " + r.hhmm + " " + ps.join(" · "));
+  }
+  out.title = "전날 21시~출발 당일 변경 · " + lines.join(" / ");
+  return out;
+}
+/* 대표 판정 함수 — 배지 문구("AC 변경" · "기종 변경" · "AC·기종 변경") 또는 변경 없으면 "" */
+function depChangeBadgeInfo(fid, flightDayYmd) { return depChgBadgeDetail(fid, flightDayYmd).text; }
+function depChgBadgeHtml(fid, flightDayYmd) {
+  const d = depChgBadgeDetail(fid, flightDayYmd);
+  if (!d.text) return "";
+  const c = (d.reg && d.sub) ? "both" : (d.reg ? "reg" : "sub");
+  return `<span class="dep-chg-badge dep-chg-${c}" data-fid-chg="${esc(fid)}" role="button" tabindex="0" aria-label="${esc(fmtFid4(fid) + " " + d.text + " — " + d.title)}" title="${esc(d.title)}">${esc(d.text)}</span>`;
+}
+/* 스케쥴 카드용 — 카드의 비행 날짜(dateKey) 기준 */
+function depChgSchedDayKey(it) {
+  if (!it) return "";
+  if (it.dateKey) return String(it.dateKey);
+  return schedDateKeyFromMmdd(it.dateMmdd, pvDateKey(0));
+}
+/* ==== DEP-CHG-BADGE-BLOCK-END ==== */
 
 
 /* ==== RECENT-SEARCH-BLOCK-START ====
@@ -11759,6 +11910,10 @@ function schedUpcomingCardHtml(it, isArr) {
   /* 2026-12-31 지시: 스케쥴 출발편 카드 — 기종·AC넘버·편명이 모두 일치할 때만 기종 옆 📋 체크 배지 */
   const schedCheckBtn = schedCheckBadgeHtml(it, isArr);
   const noteHtml = schedNoteBadgeHtml(it.fid);
+  /* 2027-01-02 지시: 출발편(오른쪽) 카드에 전날 밤 21:00~당일 AC·기종 변경 빨강 배지 */
+  const depChgBadge = isArr ? "" : depChgBadgeHtml(it.fid, depChgSchedDayKey(it));
+  if (depChgBadge) cls.push("has-dep-chg");
+  const depChgLine = depChgBadge ? `\n    <div class="sched-depchg-line">${depChgBadge}</div>` : "";
   const aria = fidDisp + " " + (isArr ? "도착" : "출발") + " " + it.dateMmdd + " " + timeTxt + " 예정" + schedNoteAriaText(it.fid);
   const jumpLabel = (isArr ? "도착" : "출발") + " 탭에서 보기";
   /* 스케쥴 출발 예정 카드: 연결된 도착편이 있으면 체류 대신 '도착 MM/DD HH:MM' + (타이트면) 타이트 배지 */
@@ -11771,7 +11926,7 @@ function schedUpcomingCardHtml(it, isArr) {
   return `<div class="${cls.join(" ")}" id="${idAttr}" data-sched-card="1" data-sched-side="${isArr ? "A" : "D"}" data-sched-fid="${esc(it.fid)}" data-sched-jump="${esc(it.fid)}" data-sched-date="${esc(it.dateMmdd)}" data-sched-upcoming="1"${it.pairKey ? ` data-sched-pair="${esc(it.pairKey)}"` : ""}${styleAttr} role="button" tabindex="0" aria-label="${esc(aria + " · " + jumpLabel)}" title="${esc(jumpLabel)}">
     <button type="button" class="sched-del" data-sched-del="${esc(it.fid)}" aria-label="${esc(fidDisp)} 삭제">×</button>
     <div class="sched-top"><span class="sched-date-chip is-upcoming">${esc(it.dateMmdd)}</span><span class="sched-time">${esc(timeTxt)}</span><span class="sched-upcoming-tag">예정</span></div>
-    ${schedCdHtml(it, isArr)}<div class="sched-fid${chgFidHas(it.fid) ? " has-chg" : ""}" data-fid-chg="${esc(it.fid)}">${esc(fidDisp)}${chgDotHtml(it.fid)}</div>${noteHtml}${pairHtml}
+    ${schedCdHtml(it, isArr)}<div class="sched-fid${chgFidHas(it.fid) ? " has-chg" : ""}" data-fid-chg="${esc(it.fid)}">${esc(fidDisp)}${chgDotHtml(it.fid)}</div>${depChgLine}${noteHtml}${pairHtml}
     <div class="sched-ac-line"><span class="sched-ac-reg">${esc(regDisp || "-")}</span><span class="sched-ac-dot">·</span><span class="sched-ac-sub">${acIconSvg(subDisp)}${esc(subDisp || "-")}</span>${schedCheckBtn}${schedGalBtn}</div>${schedPrevArrLineHtml(it, isArr)}${schedNextDepLineHtml(it, isArr)}
   </div>`;
 }
@@ -11803,10 +11958,14 @@ function schedManualCardHtml(it, isArr) {
   const acHtml = acParts.length ? `\n    <div class="sched-ac-line">${acParts.join("")}</div>` : "";
   const aria = fidDisp + " " + (isArr ? "도착" : "출발") + " " + timeTxt + " 표 기준" + (memoParts.length ? " " + memoParts.join(" ") : "") + (teamInfo ? " " + teamInfo.aria : "") + schedNoteAriaText(it.fid);
   const noteHtml = schedNoteBadgeHtml(it.fid);
+  /* 2027-01-02 지시: 출발편(오른쪽) 카드에 전날 밤 21:00~당일 AC·기종 변경 빨강 배지 */
+  const depChgBadge = isArr ? "" : depChgBadgeHtml(it.fid, depChgSchedDayKey(it));
+  if (depChgBadge) cls.push("has-dep-chg");
+  const depChgLine = depChgBadge ? `\n    <div class="sched-depchg-line">${depChgBadge}</div>` : "";
   return `<div class="${cls.join(" ")}" id="${idAttr}" data-sched-card="1" data-sched-side="${isArr ? "A" : "D"}" data-sched-fid="${esc(it.fid)}" data-sched-date="${esc(it.dateMmdd)}" data-sched-manual="1" role="button" tabindex="0" aria-label="${esc(aria)}" title="스케쥴표 기준 카드 (실시간 데이터 없음)">
     <button type="button" class="sched-del" data-sched-del="${esc(it.fid)}" aria-label="${esc(fidDisp)} 삭제">×</button>
     <div class="sched-top"><span class="sched-date-chip is-manual">오늘</span><span class="sched-time">${esc(timeTxt)}</span><span class="sched-manual-tag" title="실시간 데이터에 안 잡혀 스케쥴표 기준으로 표시">표 기준</span></div>
-    <div class="sched-fid${chgFidHas(it.fid) ? " has-chg" : ""}" data-fid-chg="${esc(it.fid)}">${esc(fidDisp)}${chgDotHtml(it.fid)}</div>${memoHtml}${noteHtml}
+    <div class="sched-fid${chgFidHas(it.fid) ? " has-chg" : ""}" data-fid-chg="${esc(it.fid)}">${esc(fidDisp)}${chgDotHtml(it.fid)}</div>${depChgLine}${memoHtml}${noteHtml}
     ${dockHtml}
     ${teamHtml}
     ${acHtml}
@@ -11902,13 +12061,17 @@ function schedCardHtml(it, isArr, dayMmdd) {
   const acHtml = `<div class="sched-ac-line"><span class="sched-ac-reg">${esc(regDisp || "-")}</span><span class="sched-ac-dot">·</span><span class="sched-ac-sub">${acIconSvg(subDisp)}${esc(subDisp || "-")}</span>${schedCheckBadgeHtml(it, isArr)}${acChgHtml}${galleyJumpBtnHtml({ fid: it.fid, reg: it.reg || "", sub: it.sub || "", cls: "sched-galley-jump" })}</div>`;
   const aria = fidDisp + " " + (isArr ? "도착" : "출발") + " " + timeTxt + (dockVal ? " 도크 " + dockVal : "") + (teamInfo ? " " + teamInfo.aria : "") + schedNoteAriaText(it.fid);
   const noteHtml = schedNoteBadgeHtml(it.fid);
+  /* 2027-01-02 지시: 출발편(오른쪽) 카드에 전날 밤 21:00~당일 AC·기종 변경 빨강 배지 — 출발 완료 흑백이어도 배지는 빨갛게 */
+  const depChgBadge = isArr ? "" : depChgBadgeHtml(it.fid, depChgSchedDayKey(it));
+  if (depChgBadge) cls.push("has-dep-chg");
+  const depChgLine = depChgBadge ? `\n    <div class="sched-depchg-line">${depChgBadge}</div>` : "";
   const jumpLabel = (isArr ? "도착" : "출발") + " 탭에서 보기";
   /* 2026-12-30 지시: 편명 버튼 대신 카드 전체(× 제외) 클릭 → 해당 탭 카드로 점프 — data-sched-jump·date를 카드 루트에 */
   return `<div class="${cls.join(" ")}" id="${idAttr}" data-sched-card="1" data-sched-side="${isArr ? "A" : "D"}" data-sched-fid="${esc(it.fid)}" data-sched-jump="${esc(it.fid)}" data-sched-date="${esc(it.dateMmdd)}" data-sched-pair="${esc(it.pairKey)}"${arrBlk ? ` data-arr-blink="${arrBlk.kind}" data-arr-blink-until="${arrBlk.until}"` : ""}${styleAttr} role="button" tabindex="0" aria-label="${esc(aria + " · " + jumpLabel)}" title="${esc(jumpLabel)}">
     <button type="button" class="sched-del" data-sched-del="${esc(it.fid)}" aria-label="${esc(fidDisp)} 삭제">×</button>
     <div class="sched-top">${dateHtml}<span class="sched-time">${esc(timeTxt)}</span>${delayHtml}${arrStHtml}${depStatusHtml}</div>
     ${schedCdHtml(it, isArr)}${schedRow}
-    <div class="sched-fid${chgFidHas(it.fid) ? " has-chg" : ""}" data-fid-chg="${esc(it.fid)}">${esc(fidDisp)}${chgDotHtml(it.fid)}</div>${noteHtml}
+    <div class="sched-fid${chgFidHas(it.fid) ? " has-chg" : ""}" data-fid-chg="${esc(it.fid)}">${esc(fidDisp)}${chgDotHtml(it.fid)}</div>${depChgLine}${noteHtml}
     ${dockHtml}
     ${stayHtml}
     ${teamHtml}

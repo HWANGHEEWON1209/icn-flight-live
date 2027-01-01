@@ -5118,6 +5118,40 @@
   .fidchg-empty { padding: 30px 14px; text-align: center; display: flex; flex-direction: column; gap: 6px; color: #CBD5E1; font-size: 13px; font-weight: 700; }
   .fidchg-empty strong { color: #FFFFFF; font-size: 14.5px; font-weight: 800; }
   body.night-dim .fidchg-item { background: #0E1826; }
+  /* ===== 🔴 2027-01-02 지시: 출발편 전날 밤 21:00~출발 당일 AC·기종 변경 빨강 알약 배지(.dep-chg-badge) =====
+     · 출도착 출발 방향(.live-row) · 미리보기 출발 카드(.pv-item) · 스케쥴 오른쪽 출발편 카드(.sched-depchg-line) — 도착편엔 달지 않는다
+     · 선명한 레드 그라데이션(#DC2626 → #EF4444) · 흰 굵은 글씨 · 작은 둥근 알약 · 탭하면 data-fid-chg → 변경 기록 모달 */
+  .dep-chg-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2px 7px;
+    border-radius: 999px;
+    font: inherit;
+    font-size: 11px;
+    font-weight: 900;
+    line-height: 1.25;
+    letter-spacing: -0.01em;
+    color: #FFFFFF;
+    white-space: nowrap;
+    background: linear-gradient(180deg, #DC2626 0%, #EF4444 100%);
+    border: 1px solid #FCA5A5;
+    box-shadow: 0 0 0 1px rgba(220, 38, 38, 0.40), 0 1px 6px rgba(239, 68, 68, 0.55);
+    text-shadow: 0 1px 1px rgba(127, 29, 29, 0.55);
+    cursor: pointer;
+    vertical-align: middle;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+  .dep-chg-badge:active { transform: scale(0.95); opacity: 0.88; }
+  .dep-chg-badge.dep-chg-both { background: linear-gradient(180deg, #DC2626 0%, #B91C1C 100%); }
+  html[data-theme="light"] .dep-chg-badge { color: #FFFFFF; border-color: #FFFFFF; }
+  body.night-dim .dep-chg-badge { box-shadow: 0 0 0 1px rgba(248, 113, 113, 0.65), 0 0 10px rgba(239, 68, 68, 0.75); }
+  /* 스케쥴 출발편 카드 안 배지 줄 — 편명 바로 아래, 카드 폭이 좁아도 알약이 쪼개지지 않게 */
+  .sched-depchg-line { display: flex; align-items: center; flex-wrap: wrap; gap: 3px; line-height: 1.15; padding-right: 22px; }
+  .sched-depchg-line .dep-chg-badge { padding: 2px 8px; font-size: 11px; }
+  /* 출발 완료 흑백(is-departed) 카드라도 빨강 배지가 붙은 카드는 배지가 빨갛게 보이게 흑백 해제 */
+  .sched-card.is-departed.has-dep-chg { filter: none; opacity: 1; }
   /* ③ 📐 도면 1탭 점프 버튼 (카드 안 작은 버튼) */
   .galley-jump-btn {
     appearance: none; display: inline-flex; align-items: center; gap: 3px;
@@ -8388,7 +8422,7 @@
   }
   function startApp() {
     var s = document.createElement("script");
-    s.src = "app.js?v=20270102b";
+    s.src = "app.js?v=20270102c";
     s.async = false;
     document.body.appendChild(s);
   }
