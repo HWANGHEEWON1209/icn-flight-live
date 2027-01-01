@@ -4968,6 +4968,36 @@
   .reg-daygroup-rel { font-weight: 900; }
   .reg-daygroup-date { font-family: "JetBrains Mono", Pretendard, monospace; font-variant-numeric: tabular-nums; }
   .reg-daygroup-cnt { margin-left: auto; font-weight: 800; opacity: 0.9; }
+  /* 2027-01-01: 편명 클릭 → 최근 2일 기종·AC 변경 기록 모달 + 카드 편명 옆 작은 점 */
+  .live-fid[data-fid-chg], .pv-fid[data-fid-chg], .sched-fid[data-fid-chg], .flight-code[data-fid-chg] { cursor: pointer; }
+  .live-fid[data-fid-chg]:active, .pv-fid[data-fid-chg]:active, .sched-fid[data-fid-chg]:active, .flight-code[data-fid-chg]:active { opacity: 0.72; }
+  .chg-dot {
+    display: inline-block; width: 6px; height: 6px; margin-left: 4px;
+    border-radius: 50%; background: #FB923C; box-shadow: 0 0 0 1.5px rgba(251, 146, 60, 0.28);
+    vertical-align: middle; flex: none;
+  }
+  .fidchg-now { font-size: 12.5px; font-weight: 800; color: #E2E8F0; }
+  .fidchg-now[hidden] { display: none; }
+  .fidchg-now b { font-family: "JetBrains Mono", Pretendard, monospace; color: #FEF08A; }
+  .fidchg-list { gap: 7px; }
+  .fidchg-item {
+    background: #111827; border: 1px solid var(--border); border-left: 3px solid #FB923C;
+    border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 7px; min-width: 0;
+  }
+  .fidchg-item.fidchg-sub { border-left-color: #38BDF8; }
+  .fidchg-item.fidchg-both { border-left-color: #F472B6; }
+  .fidchg-item-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
+  .fidchg-when { font-family: "JetBrains Mono", Pretendard, monospace; font-size: 13px; font-weight: 800; color: #CBD5E1; font-variant-numeric: tabular-nums; }
+  .fidchg-kind { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 999px; font-size: 11.5px; font-weight: 800; white-space: nowrap; }
+  .fidchg-kind-reg { background: rgba(251, 146, 60, 0.2); border: 1px solid rgba(251, 146, 60, 0.75); color: #FED7AA; }
+  .fidchg-kind-sub { background: rgba(56, 189, 248, 0.18); border: 1px solid rgba(56, 189, 248, 0.7); color: #BAE6FD; }
+  .fidchg-kind-both { background: rgba(244, 114, 182, 0.2); border: 1px solid rgba(244, 114, 182, 0.75); color: #FBCFE8; }
+  .fidchg-vals { display: flex; flex-direction: column; gap: 4px; }
+  .fidchg-val { font-family: "JetBrains Mono", Pretendard, monospace; font-size: 16px; font-weight: 800; color: #FFFFFF; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+  .fidchg-arrow { color: #FB923C; font-weight: 900; }
+  .fidchg-empty { padding: 30px 14px; text-align: center; display: flex; flex-direction: column; gap: 6px; color: #CBD5E1; font-size: 13px; font-weight: 700; }
+  .fidchg-empty strong { color: #FFFFFF; font-size: 14.5px; font-weight: 800; }
+  body.night-dim .fidchg-item { background: #0E1826; }
   /* ③ 📐 도면 1탭 점프 버튼 (카드 안 작은 버튼) */
   .galley-jump-btn {
     appearance: none; display: inline-flex; align-items: center; gap: 3px;
@@ -8025,6 +8055,25 @@
   </div>
 </div>
 
+<!-- 2027-01-01 지시: 편명 클릭 → 최근 2일(어제+오늘) 기종·AC 변경 기록 모달 -->
+<div id="fidChgModal" class="chg-modal fidchg-modal" role="dialog" aria-modal="true" aria-labelledby="fidChgTitle" aria-hidden="true">
+  <div class="chg-sheet" role="document">
+    <div class="modal-topbar"><button type="button" id="fidChgTopBack" class="modal-topbar-btn" aria-label="← 돌아가기">← 돌아가기</button></div>
+    <div class="chg-bar">
+      <div class="chg-bar-top">
+        <div class="chg-titles">
+          <div id="fidChgTitle" class="chg-title">기종·AC 변경 기록</div>
+          <div class="chg-meta"><span id="fidChgMeta" class="chg-meta-txt"></span></div>
+        </div>
+        <button type="button" id="fidChgClose" class="chg-close" aria-label="기종·AC 변경 기록 닫기">닫기 ✕</button>
+      </div>
+      <div id="fidChgNow" class="fidchg-now" hidden></div>
+    </div>
+    <div id="fidChgList" class="chg-list fidchg-list" aria-live="polite"></div>
+    <div class="modal-backbar"><button type="button" id="fidChgBottomBack" class="modal-backbar-btn">← 돌아가기</button></div>
+  </div>
+</div>
+
 <!-- 2027-01-01 지시: 스케쥴 작업시간 수정·다시 시작·삭제 작은 팝업 -->
 <div id="schedWorkModal" class="swm-modal" role="dialog" aria-modal="true" aria-labelledby="swmTitle" aria-hidden="true">
   <div class="swm-sheet" role="document">
@@ -8084,7 +8133,8 @@
     ["live_icn", "data/live_icn.json"],
     ["live_preview", "data/live_preview.json"],
     ["live_past", "data/live_past.json"],
-    ["live_yj_wx", "data/live_yj_wx.json"]
+    ["live_yj_wx", "data/live_yj_wx.json"],
+    ["live_changes", "data/live_changes.json"]
   ];
   var CAFE_URL = "data/cafe.json";
   function getText(url) {
@@ -8094,7 +8144,7 @@
   }
   function startApp() {
     var s = document.createElement("script");
-    s.src = "app.js?v=20270101w";
+    s.src = "app.js?v=20270101x";
     s.async = false;
     document.body.appendChild(s);
   }

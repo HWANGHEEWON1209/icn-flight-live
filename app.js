@@ -1338,7 +1338,7 @@ function arrTapBlinkFromEvent(e) {
   const t = e && e.target;
   if (!t || !t.closest) return false;
   /* 버튼·링크·입력칸·역할 버튼(메모 등) 등 조작 요소 클릭은 기존 동작만 */
-  if (t.closest("button, a, input, textarea, select, label, [role='button'], [role='link'], [data-copy-line], [data-note-open], [data-reg-open], [data-jump-fid], [data-watch-fid], [data-watch-route], [data-sched-toggle]")) return false;
+  if (t.closest("button, a, input, textarea, select, label, [role='button'], [role='link'], [data-copy-line], [data-note-open], [data-reg-open], [data-jump-fid], [data-watch-fid], [data-watch-route], [data-sched-toggle], [data-fid-chg]")) return false;
   const card = t.closest("article.item");
   if (!card) return false;
   let rows = [];
@@ -1486,7 +1486,7 @@ function renderLiveBlock(items) {
       <div class="live-head">
         <div class="live-left">
           ${dirLabel ? `<span class="live-dir ${dirCls}">${dirLabel}</span>` : ""}
-          <span class="live-fid ${getArrFidCls(it.f, isArr, it.ap, "")}">${esc(fmtFid4(it.f))}</span>
+          <span class="live-fid ${getArrFidCls(it.f, isArr, it.ap, "")}${chgFidHas(it.f) ? " has-chg" : ""}" data-fid-chg="${esc(it.f)}" role="button" tabindex="0" aria-label="${esc(fmtFid4(it.f))} 기종·AC 변경 기록 보기">${esc(fmtFid4(it.f))}${chgDotHtml(it.f)}</span>
           ${prevDayBadge}
           ${isDomesticLive(it) ? "" : getHagiBadgeHtml(it.f, "", it.ap, "")}
           ${isRemoteStand(it.st || it.g) ? `<span class="badge badge-remote">리모트</span>` : ""}
@@ -3567,7 +3567,7 @@ function pvCardHtml(it) {
   return `<article class="item pv-item pv-dir-${isArr ? "a" : "d"}" data-live-fid="${esc(fid)}">
     <div class="pv-top">
       <div class="pv-fid-row">
-        <span class="flight-code pv-fid">${esc(fmtFid4(fid))}</span>
+        <span class="flight-code pv-fid${chgFidHas(fid) ? " has-chg" : ""}" data-fid-chg="${esc(fid)}" role="button" tabindex="0" aria-label="${esc(fmtFid4(fid))} 기종·AC 변경 기록 보기">${esc(fmtFid4(fid))}${chgDotHtml(fid)}</span>
         ${dirBadge}
         ${hagi}
         ${dow}
@@ -4507,7 +4507,7 @@ function renderCard(r) {
     <div class="item-top">
       <div class="flight-main">
         <div class="flight-row">
-          <span class="flight-code">${esc(fmtRouteFid4(dispFlight))}</span>
+          ${dispFid ? `<span class="flight-code${chgFidHas(dispFid) ? " has-chg" : ""}" data-fid-chg="${esc(dispFid)}" role="button" tabindex="0" aria-label="${esc(fmtRouteFid4(dispFlight))} 기종·AC 변경 기록 보기">${esc(fmtRouteFid4(dispFlight))}${chgDotHtml(dispFid)}</span>` : `<span class="flight-code">${esc(fmtRouteFid4(dispFlight))}</span>`}
           ${badgeHtml}
           ${copyBtnHtml(copyText, "copy-btn-sm")}
         </div>
@@ -5383,6 +5383,13 @@ if (elTabAcBtn) elTabAcBtn.addEventListener("click", () => switchTab("ac"));
 if (elTabMemo) elTabMemo.addEventListener("click", () => switchTab("memo"));
 
 function handleResultListClick(e) {
+  /* 2027-01-01: 카드 편명 클릭 → 최근 2일 기종·AC 변경 기록 모달 (다른 카드 클릭 동작보다 최우선) */
+  const fidChgBtn = e.target.closest("[data-fid-chg]");
+  if (fidChgBtn) {
+    e.stopPropagation();
+    openFidChgModal((fidChgBtn.dataset && fidChgBtn.dataset.fidChg) || fidChgBtn.getAttribute("data-fid-chg") || "");
+    return;
+  }
   const listCopy = e.target.closest("[data-copy-line]");
   if (listCopy) {
     e.stopPropagation();
@@ -6783,6 +6790,175 @@ function closeRegModal(fromPopstate, opts) {
   document.addEventListener("keydown", ev => { if (ev && ev.key === "Escape") closeRegModal(false); });
 })();
 /* ==== REG-MODAL-BLOCK-END ==== */
+
+
+/* ==== FID-CHG-MODAL-BLOCK-START ====
+   2027-01-01 지시: 출도착·스케쥴 카드의 편명을 누르면 최근 2일(어제+오늘) 기종(sub)·AC(reg) 변경 기록 모달.
+   · 데이터: data/live_changes.json (bootstrap이 localStorage["live_changes"]에 넣고 2분 자동 갱신이 갱신)
+   · 카드 편명(.live-fid·.pv-fid·.sched-fid)에 data-fid-chg → 누르면 모달, 기록 있는 편만 작은 점(.chg-dot)
+   · 데이터가 없거나 깨져 있어도 앱 동작에는 영향 0 */
+let liveChangesData = null;
+function parseLiveChangesText(text) {
+  try {
+    const o = JSON.parse(text);
+    if (!o || typeof o !== "object") return null;
+    return {
+      updated_at: String(o.updated_at || ""),
+      days: Array.isArray(o.days) ? o.days.map(function (x) { return String(x || ""); }) : [],
+      last: (o.last && typeof o.last === "object") ? o.last : {},
+      changes: (o.changes && typeof o.changes === "object") ? o.changes : {}
+    };
+  } catch (e) { return null; }
+}
+function loadLiveChangesFromStorage() {
+  try {
+    const raw = localStorage.getItem("live_changes");
+    if (!raw) return;
+    const o = parseLiveChangesText(raw);
+    if (o) liveChangesData = o;
+  } catch (e) {}
+}
+loadLiveChangesFromStorage();
+function applyLiveChangesText(text) {
+  const o = parseLiveChangesText(text);
+  if (!o) return false;
+  liveChangesData = o;
+  try { localStorage.setItem("live_changes", text); } catch (e) {}
+  return true;
+}
+function chgFidRecords(fid) {
+  const k = normFid(fid || "");
+  if (!k || !liveChangesData || !liveChangesData.changes) return [];
+  const arr = liveChangesData.changes[k] || liveChangesData.changes[String(fid || "").toUpperCase()] || null;
+  if (!Array.isArray(arr)) return [];
+  return arr.filter(function (x) { return x && typeof x === "object"; });
+}
+function chgFidHas(fid) { return chgFidRecords(fid).length > 0; }
+function chgDotHtml(fid) {
+  if (!chgFidHas(fid)) return "";
+  return '<span class="chg-dot" aria-hidden="true"></span>';
+}
+function chgDaysLabel() {
+  const days = (liveChangesData && Array.isArray(liveChangesData.days)) ? liveChangesData.days : [];
+  if (days.length >= 2) {
+    const y = String(days[0] || ""), t = String(days[days.length - 1] || "");
+    return { yday: y.slice(4, 6) + "/" + y.slice(6, 8), today: t.slice(4, 6) + "/" + t.slice(6, 8), ykey: y, tkey: t };
+  }
+  const now = new Date(Date.now() + 9 * 3600 * 1000);
+  const y = new Date(now.getTime() - 86400000);
+  const md = function (d) { return ("0" + (d.getUTCMonth() + 1)).slice(-2) + "/" + ("0" + d.getUTCDate()).slice(-2); };
+  return { yday: md(y), today: md(now), ykey: y.toISOString().slice(0, 10).replace(/-/g, ""), tkey: now.toISOString().slice(0, 10).replace(/-/g, "") };
+}
+function chgCurrentValues(fid) {
+  const k = normFid(fid || "");
+  const d = chgDaysLabel();
+  let reg = "", sub = "";
+  try {
+    const lm = (liveChangesData && liveChangesData.last && liveChangesData.last[d.tkey]) ? liveChangesData.last[d.tkey][k] : null;
+    if (lm) { reg = String(lm.reg || ""); sub = String(lm.sub || ""); }
+  } catch (e) {}
+  try {
+    const fl = (liveData && liveData.flights) ? liveData.flights : null;
+    const rec = fl ? (fl[k] || fl[fid] || null) : null;
+    if (rec) { if (rec.reg) reg = String(rec.reg); if (rec.sub) sub = String(rec.sub); }
+  } catch (e2) {}
+  return { reg: reg, sub: sub };
+}
+let fidChgFid = "";
+function fidChgRowHtml(c) {
+  const kind = String(c.kind || "");
+  const fromReg = String(c.from_reg || ""), toReg = String(c.to_reg || "");
+  const fromSub = String(c.from_sub || ""), toSub = String(c.to_sub || "");
+  const regChg = (kind === "reg" || kind === "both") && toReg && fromReg !== toReg;
+  const subChg = (kind === "sub" || kind === "both") && toSub && fromSub !== toSub;
+  let label = "변경";
+  let kcls = "reg";
+  if (regChg && subChg) { label = "AC·기종 변경"; kcls = "both"; }
+  else if (regChg) { label = "AC 변경"; kcls = "reg"; }
+  else if (subChg) { label = "기종 변경"; kcls = "sub"; }
+  const vals = [];
+  if (regChg) vals.push('<span class="fidchg-val">' + esc(fromReg || "-") + ' <b class="fidchg-arrow">→</b> ' + esc(toReg || "-") + '</span>');
+  if (subChg) vals.push('<span class="fidchg-val">' + esc(fromSub || "-") + ' <b class="fidchg-arrow">→</b> ' + esc(toSub || "-") + '</span>');
+  if (!vals.length) vals.push('<span class="fidchg-val">' + esc(fromReg || fromSub || "-") + ' <b class="fidchg-arrow">→</b> ' + esc(toReg || toSub || "-") + '</span>');
+  return '<div class="fidchg-item fidchg-' + kcls + '">' +
+    '<div class="fidchg-item-top"><span class="fidchg-when">' + esc(String(c.mmdd || "")) + ' ' + esc(String(c.t || "")) + '</span>' +
+    '<span class="fidchg-kind fidchg-kind-' + kcls + '">' + esc(label) + '</span></div>' +
+    '<div class="fidchg-vals">' + vals.join("") + '</div></div>';
+}
+function renderFidChgModal() {
+  const titleEl = document.getElementById("fidChgTitle");
+  const metaEl = document.getElementById("fidChgMeta");
+  const nowEl = document.getElementById("fidChgNow");
+  const listEl = document.getElementById("fidChgList");
+  const disp = fmtFid4(fidChgFid);
+  if (titleEl) titleEl.textContent = disp + " · 기종·AC 변경 기록";
+  const d = chgDaysLabel();
+  if (metaEl) metaEl.textContent = "최근 2일 (어제 " + d.yday + " ~ 오늘 " + d.today + ")";
+  if (nowEl) {
+    const cv = chgCurrentValues(fidChgFid);
+    const parts = [];
+    if (cv.reg) parts.push('<b>' + esc(cv.reg) + '</b>');
+    if (cv.sub) parts.push('<b>' + esc(cv.sub) + '</b>');
+    nowEl.innerHTML = parts.length ? ('현재: ' + parts.join(' · ')) : "";
+    nowEl.hidden = !parts.length;
+  }
+  if (!listEl) return;
+  const recs = chgFidRecords(fidChgFid).slice().sort(function (a, b) {
+    const ka = String(a.day || "") + String(a.t || "");
+    const kb = String(b.day || "") + String(b.t || "");
+    return ka < kb ? 1 : (ka > kb ? -1 : 0);
+  });
+  if (!recs.length) {
+    listEl.innerHTML = '<div class="fidchg-empty"><strong>최근 2일(어제~오늘) 기종·AC 변경 기록이 없어요.</strong><span>' + esc(disp) + ' 편은 어제·오늘 기종·AC 넘버가 바뀐 적이 없어요.</span></div>';
+    return;
+  }
+  listEl.innerHTML = recs.map(fidChgRowHtml).join("");
+}
+function openFidChgModal(fidRaw) {
+  const fid = normFid(fidRaw || "");
+  if (!fid) return;
+  if (!liveChangesData) { try { loadLiveChangesFromStorage(); } catch (e0) {} }
+  const modal = document.getElementById("fidChgModal");
+  if (!modal) return;
+  fidChgFid = fid;
+  renderFidChgModal();
+  modal.classList.add("open");
+  modal.setAttribute("aria-hidden", "false");
+  document.body.classList.add("reg-lock");
+  updateScrollNav();
+  pushModalHistory("fidChgModal");
+}
+function closeFidChgModal(fromPopstate) {
+  const modal = document.getElementById("fidChgModal");
+  if (!modal || !modal.classList.contains("open")) return;
+  modal.classList.remove("open");
+  modal.setAttribute("aria-hidden", "true");
+  document.body.classList.remove("reg-lock");
+  updateScrollNav();
+  if (fromPopstate !== true) backModalHistory("fidChgModal");
+}
+(function bindFidChgModal() {
+  const modal = document.getElementById("fidChgModal");
+  if (!modal) return;
+  const cl = document.getElementById("fidChgClose");
+  if (cl) cl.addEventListener("click", () => closeFidChgModal(false));
+  const bb = document.getElementById("fidChgBottomBack");
+  if (bb) bb.addEventListener("click", () => closeFidChgModal(false));
+  const tb = document.getElementById("fidChgTopBack");
+  if (tb) tb.addEventListener("click", () => closeFidChgModal(false));
+  modal.addEventListener("click", ev => { if (ev.target === ev.currentTarget) closeFidChgModal(false); });
+  document.addEventListener("keydown", ev => {
+    if (!ev) return;
+    if (ev.key === "Escape") { closeFidChgModal(false); return; }
+    if (ev.key !== "Enter" && ev.key !== " ") return;
+    const t = ev.target;
+    const el = (t && t.closest) ? t.closest("[data-fid-chg]") : null;
+    if (!el) return;
+    if (ev.preventDefault) ev.preventDefault();
+    openFidChgModal((el.dataset && el.dataset.fidChg) || el.getAttribute("data-fid-chg") || "");
+  });
+})();
+/* ==== FID-CHG-MODAL-BLOCK-END ==== */
 
 
 /* ==== RECENT-SEARCH-BLOCK-START ====
@@ -8881,7 +9057,7 @@ function keClickJumpBack() {
    · 안드로이드 뒤로가기(popstate): 열려 있는 모달만 닫는다(앱 화면은 그대로).
    · 닫기 ✕·배경 클릭·Escape로 직접 닫을 때: 쌓아 둔 히스토리 엔트리를 history.back()으로 되돌려
      다음 뒤로가기가 빈 스텝을 밟지 않게 한다. */
-const MODAL_IDS = ["clRawModal", "galOrigModal", "chgModal", "issueModal", "regModal"];
+const MODAL_IDS = ["clRawModal", "galOrigModal", "chgModal", "issueModal", "regModal", "fidChgModal"];
 const modalHistoryStack = [];
 let modalHistoryPendingBack = 0;
 
@@ -8939,6 +9115,7 @@ window.addEventListener("popstate", () => {
     else if (openId === "chgModal") closeChgModal(true);
     else if (openId === "issueModal") closeIssueModal(true);
     else if (openId === "regModal") closeRegModal(true);
+    else if (openId === "fidChgModal") closeFidChgModal(true);
     return;
   }
   // 모달이 닫혀 있으면 탭 점프(도면·기종·편명) 복귀 — 앱이 꺼지지 않고 보던 탭·스크롤로 돌아간다
@@ -11013,7 +11190,7 @@ function schedUpcomingCardHtml(it, isArr) {
   return `<div class="${cls.join(" ")}" id="${idAttr}" data-sched-card="1" data-sched-side="${isArr ? "A" : "D"}" data-sched-fid="${esc(it.fid)}" data-sched-jump="${esc(it.fid)}" data-sched-date="${esc(it.dateMmdd)}" data-sched-upcoming="1"${it.pairKey ? ` data-sched-pair="${esc(it.pairKey)}"` : ""}${styleAttr} role="button" tabindex="0" aria-label="${esc(aria + " · " + jumpLabel)}" title="${esc(jumpLabel)}">
     <button type="button" class="sched-del" data-sched-del="${esc(it.fid)}" aria-label="${esc(fidDisp)} 삭제">×</button>
     <div class="sched-top"><span class="sched-date-chip is-upcoming">${esc(it.dateMmdd)}</span><span class="sched-time">${esc(timeTxt)}</span><span class="sched-upcoming-tag">예정</span></div>
-    ${schedCdHtml(it, isArr)}<div class="sched-fid">${esc(fidDisp)}</div>${pairHtml}
+    ${schedCdHtml(it, isArr)}<div class="sched-fid${chgFidHas(it.fid) ? " has-chg" : ""}" data-fid-chg="${esc(it.fid)}">${esc(fidDisp)}${chgDotHtml(it.fid)}</div>${pairHtml}
     <div class="sched-ac-line"><span class="sched-ac-reg">${esc(regDisp || "-")}</span><span class="sched-ac-dot">·</span><span class="sched-ac-sub">${acIconSvg(subDisp)}${esc(subDisp || "-")}</span>${schedCheckBtn}${schedGalBtn}</div>${schedPrevArrLineHtml(it, isArr)}
   </div>`;
 }
@@ -11047,7 +11224,7 @@ function schedManualCardHtml(it, isArr) {
   return `<div class="${cls.join(" ")}" id="${idAttr}" data-sched-card="1" data-sched-side="${isArr ? "A" : "D"}" data-sched-fid="${esc(it.fid)}" data-sched-date="${esc(it.dateMmdd)}" data-sched-manual="1" role="button" tabindex="0" aria-label="${esc(aria)}" title="스케쥴표 기준 카드 (실시간 데이터 없음)">
     <button type="button" class="sched-del" data-sched-del="${esc(it.fid)}" aria-label="${esc(fidDisp)} 삭제">×</button>
     <div class="sched-top"><span class="sched-date-chip is-manual">오늘</span><span class="sched-time">${esc(timeTxt)}</span><span class="sched-manual-tag" title="실시간 데이터에 안 잡혀 스케쥴표 기준으로 표시">표 기준</span></div>
-    <div class="sched-fid">${esc(fidDisp)}</div>${memoHtml}
+    <div class="sched-fid${chgFidHas(it.fid) ? " has-chg" : ""}" data-fid-chg="${esc(it.fid)}">${esc(fidDisp)}${chgDotHtml(it.fid)}</div>${memoHtml}
     ${dockHtml}
     ${teamHtml}
     ${acHtml}
@@ -11126,7 +11303,7 @@ function schedCardHtml(it, isArr, dayMmdd) {
     <button type="button" class="sched-del" data-sched-del="${esc(it.fid)}" aria-label="${esc(fidDisp)} 삭제">×</button>
     <div class="sched-top">${dateHtml}<span class="sched-time">${esc(timeTxt)}</span>${delayHtml}${arrStHtml}${depStatusHtml}</div>
     ${schedCdHtml(it, isArr)}${schedRow}
-    <div class="sched-fid">${esc(fidDisp)}</div>
+    <div class="sched-fid${chgFidHas(it.fid) ? " has-chg" : ""}" data-fid-chg="${esc(it.fid)}">${esc(fidDisp)}${chgDotHtml(it.fid)}</div>
     ${dockHtml}
     ${stayHtml}
     ${teamHtml}
@@ -12451,6 +12628,14 @@ const SCHED_HELP_COPY_TEXT = "이 앱(https://hwangheewon1209.github.io/icn-flig
   if (board) {
     board.addEventListener("click", function (e) {
       const t = e && e.target;
+      /* 2027-01-01 지시: 스케쥴 카드 편명 클릭 → 최근 2일 기종·AC 변경 기록 모달 (카드 점프·빤짝임보다 최우선) */
+      const fidChgHit = (t && t.closest) ? t.closest("[data-fid-chg]") : null;
+      if (fidChgHit) {
+        if (e.stopPropagation) e.stopPropagation();
+        if (e.preventDefault) e.preventDefault();
+        openFidChgModal((fidChgHit.dataset && fidChgHit.dataset.fidChg) || fidChgHit.getAttribute("data-fid-chg") || "");
+        return;
+      }
       /* 2027-01-01 지시: 카드 안 ⏱ 작업시간 버튼(작업 시작·종료·수정) — 점프·20초 빤짝임·삭제와 충돌하지 않게 최우선으로 가로챈다 */
       const workBtn = (t && t.closest) ? t.closest("[data-sched-work]") : null;
       if (workBtn) {
@@ -12643,6 +12828,7 @@ function applyAddFavFromUrl() {
     live_preview: "data/live_preview.json",
     live_past: "data/live_past.json",
     live_yj_wx: "data/live_yj_wx.json",
+    live_changes: "data/live_changes.json",
     cafe: "data/cafe.json"
   };
   const S_POLL_MS = 120000;
@@ -12652,6 +12838,7 @@ function applyAddFavFromUrl() {
     live_preview: (typeof boot.live_preview === "string") ? boot.live_preview : null,
     live_past: (typeof boot.live_past === "string") ? boot.live_past : null,
     live_yj_wx: (typeof boot.live_yj_wx === "string") ? boot.live_yj_wx : null,
+    live_changes: (typeof boot.live_changes === "string") ? boot.live_changes : null,
     cafe: (typeof boot.cafe === "string") ? boot.cafe : null
   };
   let busy = false;
@@ -12739,11 +12926,20 @@ function applyAddFavFromUrl() {
         icnOk = true;
       }
       if (icnChanged || manual || !icnText) {
-        const rest = await Promise.all([fetchText(S_URLS.live_preview), fetchText(S_URLS.live_past), fetchText(S_URLS.live_yj_wx), fetchText(S_URLS.cafe)]);
+        const rest = await Promise.all([fetchText(S_URLS.live_preview), fetchText(S_URLS.live_past), fetchText(S_URLS.live_yj_wx), fetchText(S_URLS.cafe), fetchText(S_URLS.live_changes)]);
         if (rest[0] && rest[0] !== lastText.live_preview) { if (applyPreview(rest[0])) { lastText.live_preview = rest[0]; changed++; } }
         if (rest[1] && rest[1] !== lastText.live_past) { if (applyPast(rest[1])) { lastText.live_past = rest[1]; changed++; } }
         if (rest[2] && rest[2] !== lastText.live_yj_wx) { if (applyYjWx(rest[2])) { lastText.live_yj_wx = rest[2]; changed++; } }
         if (rest[3] && rest[3] !== lastText.cafe) { if (applyCafe(rest[3])) { lastText.cafe = rest[3]; changed++; } }
+        if (rest[4] && rest[4] !== lastText.live_changes) {
+          try {
+            if (applyLiveChangesText(rest[4])) {
+              lastText.live_changes = rest[4]; changed++;
+              if (modalIsOpen("fidChgModal")) { try { renderFidChgModal(); } catch (eM) {} }
+              rerenderOpenTab();
+            }
+          } catch (eC) {}
+        }
       }
     } finally { busy = false; }
     if (manual && typeof showToast === "function") {
