@@ -368,6 +368,63 @@ function getSpecificSide(r, spec) {
   return null;
 }
 
+/* ───── 2027-01-01: 출도착 탭 반대 방향 옛 노선 카드 숨김 ─────
+   검색어가 옛 정적 노선(ROUTES)의 다리 편명을 가리킬 때(예: 출발 탭에서 '2180' → KE2179/2180 노선의 도착 다리 KE2180),
+   그 편명의 실제 운항 방향이 지금 보고 있는 탭 방향(A/D)과 반대면 그 잘못된 반대 방향 탭에서는 카드를 숨긴다.
+   · 방향은 오늘 실시간(liveData.flights) 우선, 없으면 어제/2일전(live_past) → 내일/2일후(live_preview) 순으로 찾는다.
+   · 어디에도 없으면 ""(비운항일·계절편) — 방향을 모르는 노선 카드는 기존대로 건드리지 않는다.
+   · 노선 탭·스케쥴 등 다른 기능은 이 함수를 쓰지 않는다. */
+function knownLiveDirOfFid(fid) {
+  const nf = normFid(fid);
+  if (!nf) return "";
+  try {
+    const fl = (liveData && liveData.flights) ? liveData.flights : null;
+    if (fl) {
+      const it = fl[nf];
+      if (it && (it.d === "A" || it.d === "D")) return it.d;
+    }
+  } catch (e) {}
+  const scanDayMap = (data, newestFirst) => {
+    if (!data || typeof data !== "object") return "";
+    const keys = Object.keys(data).filter(k => /^\d{8}$/.test(k)).sort();
+    if (newestFirst) keys.reverse();
+    for (let i = 0; i < keys.length; i++) {
+      const day = data[keys[i]];
+      if (!Array.isArray(day)) continue;
+      for (let j = 0; j < day.length; j++) {
+        const x = day[j];
+        if (!x || normFid(x.f) !== nf) continue;
+        if (x.d === "A" || x.d === "D") return x.d;
+      }
+    }
+    return "";
+  };
+  try {
+    const dPast = scanDayMap(getPastData(), true);
+    if (dPast) return dPast;
+  } catch (e) {}
+  try {
+    const dPrev = scanDayMap(getPreviewData(), false);
+    if (dPrev) return dPrev;
+  } catch (e) {}
+  return "";
+}
+
+/* 검색어 토큰이 가리키는 노선 다리 편명의 실제 방향이 지금 탭 방향과 반대인지 */
+function routeQueryTargetsOppositeDir(r, qRaw, wantDir) {
+  if (!r || !qRaw || (wantDir !== "A" && wantDir !== "D")) return false;
+  const toks = String(qRaw).trim().split(/\s+/).filter(Boolean);
+  for (let i = 0; i < toks.length; i++) {
+    const spec = parseSpecificFlightQuery(toks[i]);
+    if (!spec) continue;
+    const side = getSpecificSide(r, spec);
+    if (!side || !side.fid) continue;
+    const d = knownLiveDirOfFid(side.fid);
+    if (d && d !== wantDir) return true;
+  }
+  return false;
+}
+
 function getLiveForRoute(r, spec) {
   let out = [];
   if (r._live) {
@@ -3293,6 +3350,8 @@ function getFiltered() {
     if (!matchQuery(r, q)) return false;
     if (activeTab === "arr" || activeTab === "dep") {
       const wantDir = activeTab === "arr" ? "A" : "D";
+      /* 2027-01-01: 검색어가 가리킨 정적 노선 다리 편명의 실제 방향이 이 탭과 반대면 숨김 (예: 출발 탭 '2180' → KE2180은 도착편이라 숨김) */
+      if (routeQueryTargetsOppositeDir(r, q, wantDir)) return false;
       const lvs = getLiveForRoute(r);
       if (lvs.length) return lvs.some(it => it.d === wantDir);
       return false;
