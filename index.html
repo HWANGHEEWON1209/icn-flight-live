@@ -7452,6 +7452,7 @@
             <li><b>인천 출도착 국내선·내항기</b>(예: KE1404)도 똑같이 링크에 포함</li>
             <li><b>특별편</b>(중정비·장착물하기·AM090 등)은 <code>&amp;manual=편명|방향|시간|기종|AC|메모</code> <b>표 기준</b> 카드 (실시간 잡히면 실시간 우선)</li>
             <li><b>연결은 출발편 AC(기체번호) 기준</b> · 표와 달라도 빼지 않고 확인바람 + <code>&amp;note=편명:확인바람</code> · AC 다르면 자동 ⚠️ 확인바람 배지</li>
+            <li><b>바뀐 연결</b>: 출발편 AC가 표와 다르거나 연결이 바뀌면 실제 직전 도착편(<code>prev</code>)을 무조건 <code>&amp;addsched=</code>에 포함해 선 연결 · 다른 조 도착편이면 <code>&amp;team=</code>·<code>&amp;cars=</code>도 · 바뀐 출발·도착편엔 <code>&amp;note=편명:확인바람</code></li>
             <li><b>KE020 → KE20</b> 앞 0 정리 · 도크·배정표 사진 없으면 해당 파라미터 생략</li>
             <li><b>편명을 누르면</b> 최근 2일 기종·AC 변경 기록 (기록 있는 편명 옆 주황 점)</li>
           </ul>
@@ -8272,7 +8273,7 @@
   }
   function startApp() {
     var s = document.createElement("script");
-    s.src = "app.js?v=20270101zf";
+    s.src = "app.js?v=20270101zg";
     s.async = false;
     document.body.appendChild(s);
   }
