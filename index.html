@@ -6111,7 +6111,8 @@
   }
   .sched-city { font-size: 12.5px; font-weight: 800; color: #E2E8F0; line-height: 1.25; word-break: keep-all; }
   .sched-dur { font-size: 10.5px; font-weight: 700; color: var(--faint); line-height: 1.25; }
-  /* 2027-01-01 추가 지시: 연결쌍 없는 출발편 카드 하단 '직전 도착 · 12/31 18:05 BX332' 작은 한 줄 */
+  /* 2027-01-01 추가 지시: 연결쌍 없는 출발편 카드 하단 '직전 도착 · 12/31 18:05 BX332' 작은 한 줄
+     + 대칭으로 연결쌍 없는 도착편 카드 하단 '다음 출발 · 21:05 KE145' 한 줄(.sched-next-dep, 같은 스타일 공유) */
   .sched-prev-arr { font-size: 10.5px; font-weight: 700; color: #CBD5E1; line-height: 1.3; letter-spacing: -0.01em; white-space: normal; word-break: keep-all; overflow-wrap: anywhere; }
   body.night-dim .sched-prev-arr { color: #C4B0B6; }
   /* AC 넘버 · 기종 한 줄 + 변경 배지 (2026-12-30) */
@@ -8169,7 +8170,7 @@
   }
   function startApp() {
     var s = document.createElement("script");
-    s.src = "app.js?v=20270101za";
+    s.src = "app.js?v=20270101zb";
     s.async = false;
     document.body.appendChild(s);
   }

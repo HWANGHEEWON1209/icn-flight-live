@@ -11373,6 +11373,26 @@ function schedPrevArrLineHtml(it, isArr) {
   if (!mid) return "";
   return `\n    <div class="sched-prev-arr" title="보드에 연결되지 않은 출발편의 직전 도착편">직전 도착 · ${esc(mid)}</div>`;
 }
+/* 2027-01-01 추가 지시: 도착편 카드에 보드 내 연결쌍이 없을 때(!it.pairKey) rec.next 가 있으면 카드 하단에
+   '다음 출발 · 21:05 KE145' / (다른 날이면) '다음 출발 · 01/02 10:05 KE2193' 작은 한 줄을 보여 준다.
+   · 출발편의 '직전 도착'(schedPrevArrLineHtml)과 같은 스타일·배치의 대칭 버전.
+   · pairKey 가 있는 도착편 카드(이미 오른쪽 출발편이 선으로 연결)에는 중복 표시하지 않는다(빈 문자열).
+   · rec.next 가 없거나 편명이 비었으면 빈 라벨·undefined 없이 빈 문자열. */
+function schedNextDepLineHtml(it, isArr) {
+  if (!isArr || !it || it.manual || it.pairKey) return "";
+  const nx = (it.rec && it.rec.next && typeof it.rec.next === "object") ? it.rec.next : null;
+  if (!nx) return "";
+  const nf = normFid(nx.f || "");
+  if (!nf) return "";
+  const nd = schedNormDay(nx.day);
+  const myDay = schedNormDay(it.dateMmdd);
+  const dayTxt = (nd && myDay && nd !== myDay) ? String(nx.day || "").trim() : "";
+  const rawT = (nx.s && /^\d{4}$/.test(String(nx.s))) ? String(nx.s) : ((nx.e && /^\d{4}$/.test(String(nx.e))) ? String(nx.e) : "");
+  const tTxt = rawT ? fmtTime(rawT) : "";
+  const mid = [dayTxt, (tTxt && tTxt !== "-" ? tTxt : ""), fmtFid4(nf)].filter(Boolean).join(" ");
+  if (!mid) return "";
+  return `\n    <div class="sched-prev-arr sched-next-dep" title="보드에 연결되지 않은 도착편의 다음 출발편">다음 출발 · ${esc(mid)}</div>`;
+}
 /* 내일(예정) 미리보기 카드 — 점선 테두리 · 날짜 칩 · 예정 시간 · 편명 · AC 넘버(reg) · 기종(sub) · × 삭제만 깔끔하게
    (+ 연결된 도착편이 있으면 '도착 12/30 20:12' 한 줄 · 120분 미만이면 타이트 배지) */
 function schedUpcomingCardHtml(it, isArr) {
@@ -11407,7 +11427,7 @@ function schedUpcomingCardHtml(it, isArr) {
     <button type="button" class="sched-del" data-sched-del="${esc(it.fid)}" aria-label="${esc(fidDisp)} 삭제">×</button>
     <div class="sched-top"><span class="sched-date-chip is-upcoming">${esc(it.dateMmdd)}</span><span class="sched-time">${esc(timeTxt)}</span><span class="sched-upcoming-tag">예정</span></div>
     ${schedCdHtml(it, isArr)}<div class="sched-fid${chgFidHas(it.fid) ? " has-chg" : ""}" data-fid-chg="${esc(it.fid)}">${esc(fidDisp)}${chgDotHtml(it.fid)}</div>${noteHtml}${pairHtml}
-    <div class="sched-ac-line"><span class="sched-ac-reg">${esc(regDisp || "-")}</span><span class="sched-ac-dot">·</span><span class="sched-ac-sub">${acIconSvg(subDisp)}${esc(subDisp || "-")}</span>${schedCheckBtn}${schedGalBtn}</div>${schedPrevArrLineHtml(it, isArr)}
+    <div class="sched-ac-line"><span class="sched-ac-reg">${esc(regDisp || "-")}</span><span class="sched-ac-dot">·</span><span class="sched-ac-sub">${acIconSvg(subDisp)}${esc(subDisp || "-")}</span>${schedCheckBtn}${schedGalBtn}</div>${schedPrevArrLineHtml(it, isArr)}${schedNextDepLineHtml(it, isArr)}
   </div>`;
 }
 /* 2027-01-01 지시: 실시간 미등재 특별편(중정비·장착물하기·전량하기·AM090 등) '표 기준' 폴백 카드
@@ -11550,7 +11570,7 @@ function schedCardHtml(it, isArr, dayMmdd) {
     ${acHtml}
     <div class="sched-meta">${hagi}${hagi ? " " : ""}<span class="sched-gate">탑승구 ${esc(gate)}</span></div>
     <div class="sched-city">${esc(city)}</div>
-    ${dur ? `<div class="sched-dur">비행 ${esc(dur)}</div>` : ""}${schedPrevArrLineHtml(it, isArr)}
+    ${dur ? `<div class="sched-dur">비행 ${esc(dur)}</div>` : ""}${schedPrevArrLineHtml(it, isArr)}${schedNextDepLineHtml(it, isArr)}
     ${schedWorkRowHtml(it, isArr)}
   </div>`;
 }
