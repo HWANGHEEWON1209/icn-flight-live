@@ -5893,6 +5893,48 @@
     color: #CBD5E1;
     border: 1px dashed rgba(148, 163, 184, 0.5);
   }
+  /* 2027-01-01 지시: 실시간 미등재 특별편(중정비·특별편) '표 기준' 폴백 카드 — 점선·호박색 포인트 */
+  .sched-card-manual {
+    border-style: dashed;
+    border-color: rgba(245, 158, 11, 0.92);
+    box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.22), 0 1px 8px rgba(245, 158, 11, 0.24);
+  }
+  .sched-card-manual .sched-time { color: #FCD34D; }
+  .sched-card-manual .sched-fid { color: #FDE68A; }
+  .sched-date-chip.is-manual { background: rgba(245, 158, 11, 0.22); color: #FDE68A; border: 1px dashed rgba(252, 211, 77, 0.75); }
+  .sched-manual-tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 6px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 900;
+    line-height: 1.3;
+    background: #B45309;
+    color: #FFF7E0;
+    border: 1px solid #FBBF24;
+    white-space: nowrap;
+  }
+  .sched-manual-memos { display: flex; align-items: center; flex-wrap: wrap; gap: 3px 4px; line-height: 1.2; }
+  .sched-manual-memo {
+    display: inline-block;
+    max-width: 100%;
+    padding: 1px 6px;
+    border-radius: 7px;
+    font-size: 10.5px;
+    font-weight: 900;
+    line-height: 1.35;
+    letter-spacing: -0.01em;
+    background: rgba(245, 158, 11, 0.20);
+    color: #FDE68A;
+    border: 1px solid rgba(251, 191, 36, 0.78);
+    white-space: normal;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+  body.night-dim .sched-card-manual { border-color: rgba(251, 191, 36, 0.95); box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.25), 0 0 10px rgba(245, 158, 11, 0.35); }
+  body.night-dim .sched-manual-tag { background: #92400E; color: #FFF7E0; border-color: #FCD34D; }
+  body.night-dim .sched-manual-memo { color: #FDE68A; }
   .sched-time { font-size: 18px; font-weight: 800; letter-spacing: -0.01em; color: #FFFFFF; line-height: 1.1; }
   .sched-delay {
     display: inline-flex;
@@ -6015,6 +6057,9 @@
   }
   .sched-city { font-size: 12.5px; font-weight: 800; color: #E2E8F0; line-height: 1.25; word-break: keep-all; }
   .sched-dur { font-size: 10.5px; font-weight: 700; color: var(--faint); line-height: 1.25; }
+  /* 2027-01-01 추가 지시: 연결쌍 없는 출발편 카드 하단 '직전 도착 · 12/31 18:05 BX332' 작은 한 줄 */
+  .sched-prev-arr { font-size: 10.5px; font-weight: 700; color: #CBD5E1; line-height: 1.3; letter-spacing: -0.01em; white-space: normal; word-break: keep-all; overflow-wrap: anywhere; }
+  body.night-dim .sched-prev-arr { color: #C4B0B6; }
   /* AC 넘버 · 기종 한 줄 + 변경 배지 (2026-12-30) */
   .sched-ac-line { display: flex; align-items: center; flex-wrap: wrap; gap: 3px; font-size: 10.5px; font-weight: 800; color: #CBD5E1; line-height: 1.25; }
   .sched-ac-line .sched-ac-reg { font-family: "JetBrains Mono", Pretendard, monospace; color: #E2E8F0; letter-spacing: -0.01em; }
@@ -7244,6 +7289,7 @@
         <ol class="sched-help-steps">
           <li><span class="st-num">1단계</span><span class="st-txt"><b>피클 채팅창</b>에 <span class="key-note-yellow">오늘 스케쥴표 사진</span>(있으면 <span class="key-note-yellow">조원 배정표·배차표 사진</span>도)과 <span class="key-note-yellow">내 조 번호</span>(예: <code>31조</code>)를 올려요.<span class="sched-help-sub">빨간 숫자 <b>고정 조 명단(1~64조)</b>은 앱에 기본값으로 내장돼 있어서, <b>스케쥴표 사진 1장만 올려도 고정 조 이름이 자동으로</b> 떠요! (<b>&amp;members=</b> 생략 가능)</span></span></li>
           <li><span class="st-num">2단계</span><span class="st-txt">아래 <b>📋 안내 문구 복사</b>를 누르면 <span class="key-note-yellow">안내 문구와 링크 형식이 바로 복사</span>돼요. 그대로 붙여 넣어 보내면 돼요.<span class="sched-help-sub">(앱 코드를 고칠 필요 없이, 사진에서 편명·도크(DOCK)·공동작업 조·배차 차량 번호만 읽고, 방금 올린 사진에 <b>리마크(Remark) 이동 표</b>가 있을 때만 멤버 이름을 읽어 링크 한 줄만 만들어 주는 방식이에요!)<br><b>표에 도착시간(STA)이 빈칸인 편</b>은 오늘 내린 비행기가 아니라서, 출발편 실제 기체 기준으로 전일 도착편을 찾아 짝지어 주고 언제 들어온 비행기인지도 같이 알려 줘요.</span></span></li>
+          <li><span class="st-num">추가</span><span class="st-txt">실시간 데이터에 안 잡히는 <span class="key-note-yellow">특별편(중정비·장착물하기·전량하기·AM090 등)</span>은 누락되지 않도록 스케쥴표에 적힌 정보 그대로 <b>&amp;manual=편명|방향(A/D)|시간(HHMM)|기종|AC번호|메모</b> 형식으로 함께 넣어 <b>표 기준</b> 카드로 띄워 줘요.<span class="sched-help-sub">예: <code>&amp;manual=KE1404|A|0905|739|7726|중정비</code> → 왼쪽 도착 열에 점선·호박색 <b>표 기준</b> 카드(시간·편명·기종·AC번호·중정비 배지·조/차량·도크 배지). 실시간 데이터에 그 편명이 잡히면 자동으로 실시간 카드가 우선이라 중복 카드는 생기지 않아요.</span></span></li>
           <li><span class="st-num">3단계</span><span class="st-txt">만들어진 <b>링크</b>를 <span class="key-note-yellow">크롬이나 삼성 인터넷</span>으로 열면 내 폰 스케쥴 보드에 도착·출발·도크·공동작업 조·멤버 이름·배차 차량이 한 번에 들어가요.<span class="sched-help-sub">고정 조 이름은 <b>&amp;members=</b> 없이도 자동으로 붙고, 방금 올린 사진의 <b>리마크(Remark) 이동 표</b>에 적힌 인원이 있으면 그 인원으로 덮어써요. 표 하단 배차표가 보이면 조별 차량 번호가 작업조 이름 옆에 <b>· 차량 ○호</b>로 함께 붙고, <b>근무코드 ○○</b>도 링크와 함께 알려 줘요.<br>근무코드 뒤에 <b>O</b>가 붙으면 <b>연장 근무자</b>예요(예: <b>A</b>=오전 근무자 / <b>AO</b>=오전+오후 연장 · <b>AAO·CO·DO</b> 등 다른 근무코드도 뒤에 O가 붙으면 연장). 어떤 조에 <b>리마크(Remark)</b>로 다른 사람이 들어오면 그 조의 해당 시간대 비근무자(예: 오후표의 <b>A</b> 단독)는 빼고 <b>리마크 인원으로 교체</b>해 표기해요(예: 23조 고정 송욱호(AO),현준용(A) + 리마크 임종선 23 → 23조 송욱호,임종선).<br><span class="sched-help-warn">⚠️ 카톡 안에서 열면 저장이 안 될 수 있어요!</span></span></span></li>
         </ol>
         <div class="sched-help-tip" id="schedHelpTip">💡 <b>한 번만</b> 이렇게 학습시켜 놓으면, 다음번엔 <span class="sched-help-tip-q">"몇 조 스케쥴 올려줘"</span> 한 마디면 다 올라가요! <span class="sched-help-sub">고정 조 명단은 앱 기본값이라 늘 자동으로 뜨고, 새 사진을 올리면 방금 올린 최신 사진의 리마크 기준으로만 적용하고 이전 사진·이전 리마크 인원과 섞지 않아요.</span></div>
@@ -7261,7 +7307,7 @@
           <summary>복사될 안내 문구 보기</summary>
           <pre class="sched-help-pre" id="schedHelpCopyText"></pre>
         </details>
-        <div class="sched-help-ex">링크 예: <code>?addsched=KE602,KE2021&amp;dock=KE2021:1R&amp;team=KE602:1/2&amp;members=1:홍길동,김철수|2:이영희,박민수&amp;cars=1:5|2:13</code></div>
+        <div class="sched-help-ex">링크 예: <code>?addsched=KE602,KE2021&amp;dock=KE2021:1R&amp;team=KE602:1/2&amp;members=1:홍길동,김철수|2:이영희,박민수&amp;cars=1:5|2:13&amp;manual=KE1404|A|0905|739|7726|중정비</code></div>
       </div>
     </details>
     <div class="sched-panel">
@@ -8048,7 +8094,7 @@
   }
   function startApp() {
     var s = document.createElement("script");
-    s.src = "app.js?v=20270101v";
+    s.src = "app.js?v=20270101w";
     s.async = false;
     document.body.appendChild(s);
   }

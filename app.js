@@ -2212,8 +2212,10 @@ function getSchedAlertFids() {
   return out;
 }
 
-/* 2026-12-31 지시: 🔔 스케쥴 탭 숫자 배지·알림 등록 문구 = 수동 알림(getWatchedFids) + 스케쥴 알림 대상(getSchedAlertFids)을
-   편명 Set으로 합친 목록(중복 제거). 예: CZ339가 스케쥴에만 1편 있으면 배지 1 · "알림 등록 1건". */
+/* 2027-01-01 지시(사용자: "스케쥴엔 왜 9로나와?" → "응 등록된편수로만"): 🔔 스케쥴 탭 숫자 배지·알림 등록 문구는
+   수동 알림(getWatchedFids) + 스케쥴에 실제로 등록된 편명(loadSchedFids)을 편명 Set으로 합친 목록(중복 제거)만 센다.
+   · 알림 감시 대상은 기존대로 getSchedAlertFids()(오늘 운항 중인 미등록 연결 도착편 포함)를 쓰지만,
+     카운트에는 그 연결 도착편까지 더해 8+1=9처럼 부풀리지 않고 실제 등록 편수만 보여 준다. 예: 32조 8편 등록 → 스케쥴 8. */
 function getAllAlertFids() {
   const out = [];
   const seen = {};
@@ -2222,9 +2224,8 @@ function getAllAlertFids() {
     const w = getWatchedFids();
     for (let i = 0; i < w.length; i++) add(w[i]);
   } catch (e1) {}
-  let schedList = null;
-  try { schedList = getSchedAlertFids(); } catch (e2) { schedList = null; }
-  if (!schedList) { try { schedList = loadSchedFids(); } catch (e3) { schedList = []; } }
+  let schedList = [];
+  try { schedList = loadSchedFids(); } catch (e2) { schedList = []; }
   for (let i = 0; i < schedList.length; i++) add(schedList[i]);
   return out;
 }
@@ -2488,7 +2489,8 @@ function updateCounts() {
   if (elMemoCount) elMemoCount.textContent = String(memoN);
 
   const wFids = getWatchedFids();
-  /* 2026-12-31 지시: 🔔 스케쥴 탭 숫자 배지 · '알림 등록 N건' 문구 = 수동 알림 + 스케쥴 알림 대상 합집합(중복 제거) */
+  /* 2026-12-31 지시: 🔔 스케쥴 탭 숫자 배지 · '알림 등록 N건' 문구 = 수동 알림 + 스케쥴에 실제 등록된 편명 합집합(중복 제거)
+     2027-01-01 지시: 미등록 연결 도착편(getSchedAlertFids)은 카운트에 넣지 않는다 — 등록된 편수로만 표시 */
   let alertN = wFids.length;
   try { alertN = getAllAlertFids().length; } catch (eAll) { alertN = wFids.length; }
   updateFilterOptionLabels();
@@ -10150,6 +10152,7 @@ function toggleSchedFidFromCard(fid) {
     saveSchedFids();
     clearSchedDock(nf); /* 2026-12-31: 스케쥴에서 빼면 그 편 도크 배정도 같이 정리 */
     clearSchedTeam(nf); /* 2027-01-01: 스케쥴에서 빼면 그 편 공동작업 조도 같이 정리 */
+    clearSchedManual(nf); /* 2027-01-01 지시: 스케쥴에서 빼면 그 편 표 기준 정보도 같이 정리 */
     showToast(fmtFid4(nf) + " 스케쥴에서 뺐어요");
   } else {
     schedFids.push(nf);
@@ -10457,6 +10460,167 @@ function clearAllSchedTeamCars() {
   schedTeamCars = Object.create(null);
   saveSchedTeamCars();
 }
+/* ───── 2027-01-01 지시: 실시간 미등재 편(중정비·특별편) 표 기준 폴백 카드 (ke_sched_manual_v1 · 당일 스코프)
+   · 스케쥴표에 적힌 정보(편명·방향·시간·기종·AC번호·메모)만으로 카드를 띄운다 —
+     실시간 피드(live_icn·live_past·live_preview)에 그 편명이 있으면 실시간 카드가 항상 우선(중복 카드 금지),
+     어디에도 없을 때만 &manual=(ke_sched_manual_v1)의 정보로 '표 기준' 카드를 표시한다(미운항으로 숨기지 않음).
+   · localStorage["ke_sched_manual_v1"] = 편명→{fid,dir,time,sub,reg,memo} JSON 맵 · ke_sched_manual_v1_day 에 날짜(YYYYMMDD) 저장, 자정 자동 초기화.
+   · &manual=편명|방향(A/D)|시간(HHMM)|기종|AC번호|메모,... 1탭 링크로 저장(주소에서 manual 파라미터 제거). 빈 칸 허용.
+   · AC번호 7726 같은 숫자만 오면 HL7726 으로 정리(HLHL7726 중복 방지). × 삭제 · 전체 지우기 때 함께 정리. */
+const SCHED_MANUAL_LS_KEY = "ke_sched_manual_v1";
+const SCHED_MANUAL_DAY_LS_KEY = "ke_sched_manual_v1_day";
+let schedManual = loadSchedManual();
+function schedManualFidOk(nf) { return /^[A-Z]{2,4}\d{1,4}[A-Z]?$/.test(String(nf || "")); }
+function schedCleanManualDir(v) {
+  const s = String(v == null ? "" : v).trim().toUpperCase();
+  return (s === "D" || s === "출발") ? "D" : "A";
+}
+function schedCleanManualTime(v) {
+  let s = String(v == null ? "" : v).trim().toUpperCase().replace(/[^0-9]/g, "");
+  if (!s) return "";
+  if (s.length === 3) s = "0" + s;
+  if (s.length !== 4) return "";
+  const hh = Number(s.slice(0, 2)), mm = Number(s.slice(2, 4));
+  if (hh > 23 || mm > 59) return "";
+  return s;
+}
+function schedCleanManualSub(v) {
+  let s = String(v == null ? "" : v).trim().toUpperCase().replace(/\s+/g, "");
+  s = s.replace(/[^A-Z0-9]/g, "");
+  if (s.length > 8) s = s.slice(0, 8);
+  return s;
+}
+function schedCleanManualReg(v) {
+  let s = String(v == null ? "" : v).trim().toUpperCase().replace(/[\s\-]+/g, "");
+  s = s.replace(/[^A-Z0-9]/g, "");
+  if (!s) return "";
+  s = s.replace(/^(HL)+/, "HL");                 /* HLHL7726 → HL7726 중복 방지 */
+  if (/^\d{2,5}[A-Z]?$/.test(s)) s = "HL" + s;    /* 7726 → HL7726 */
+  if (!/^[A-Z0-9]{2,12}$/.test(s)) return "";
+  return s;
+}
+function schedCleanManualMemo(v) {
+  let s = String(v == null ? "" : v).replace(/[\u0000-\u001f\u007f]/g, " ").trim();
+  s = s.replace(/\s+/g, " ");
+  if (s.length > 80) s = s.slice(0, 80);
+  return s;
+}
+function schedManualMemoParts(memo) {
+  return String(memo || "").split(/[·,\/+|]/).map(function (x) { return x.trim(); }).filter(Boolean);
+}
+function schedManualSanitize(obj) {
+  const out = Object.create(null);
+  if (!obj || typeof obj !== "object" || Array.isArray(obj)) return out;
+  const ks = Object.keys(obj);
+  for (let i = 0; i < ks.length; i++) {
+    const raw = obj[ks[i]];
+    if (!raw || typeof raw !== "object") continue;
+    const fid = normFid(raw.fid || ks[i]);
+    if (!schedManualFidOk(fid)) continue;
+    const time = schedCleanManualTime(raw.time);
+    if (!time) continue;
+    out[fid] = {
+      fid: fid,
+      dir: schedCleanManualDir(raw.dir),
+      time: time,
+      sub: schedCleanManualSub(raw.sub),
+      reg: schedCleanManualReg(raw.reg),
+      memo: schedCleanManualMemo(raw.memo)
+    };
+  }
+  return out;
+}
+function loadSchedManual() {
+  const out = Object.create(null);
+  try {
+    const raw = localStorage.getItem(SCHED_MANUAL_LS_KEY);
+    if (!raw) return out;
+    const day = localStorage.getItem(SCHED_MANUAL_DAY_LS_KEY) || "";
+    const today = pvDateKey(0);
+    if (day !== today) {
+      /* 자정 날짜 전환 → 전날 표 기준 편 자동 초기화 */
+      try { localStorage.removeItem(SCHED_MANUAL_LS_KEY); localStorage.removeItem(SCHED_MANUAL_DAY_LS_KEY); } catch (e0) {}
+      return out;
+    }
+    return schedManualSanitize(JSON.parse(raw));
+  } catch (e) { return out; }
+}
+function saveSchedManual() {
+  try {
+    const clean = schedManualSanitize(schedManual);
+    if (!Object.keys(clean).length) {
+      localStorage.removeItem(SCHED_MANUAL_LS_KEY);
+      localStorage.removeItem(SCHED_MANUAL_DAY_LS_KEY);
+    } else {
+      localStorage.setItem(SCHED_MANUAL_LS_KEY, JSON.stringify(clean));
+      localStorage.setItem(SCHED_MANUAL_DAY_LS_KEY, pvDateKey(0));
+    }
+  } catch (e) {}
+}
+function schedManualOf(fid) {
+  const nf = normFid(fid);
+  if (!nf || !schedManual || !schedManual[nf]) return null;
+  return schedManual[nf];
+}
+function clearSchedManual(fid) {
+  const nf = normFid(fid);
+  if (!nf || !schedManual || !schedManual[nf]) return false;
+  delete schedManual[nf];
+  saveSchedManual();
+  return true;
+}
+function clearAllSchedManual() {
+  schedManual = Object.create(null);
+  saveSchedManual();
+}
+/* manual 토큰 1개 '편명|방향|시간|기종|AC번호|메모' → {fid,dir,time,sub,reg,memo} · 빈 칸 허용 · 각 칸 decodeURIComponent 안전 처리 */
+function schedParseManualToken(tok) {
+  const tk = String(tok == null ? "" : tok).trim();
+  if (!tk) return null;
+  const parts = tk.split("|");
+  function dec(x) {
+    let s = String(x == null ? "" : x).trim();
+    if (!s) return "";
+    try { s = decodeURIComponent(s); } catch (e) {}
+    return s;
+  }
+  const fid = normFid(dec(parts[0]));
+  if (!schedManualFidOk(fid)) return null;
+  const dir = schedCleanManualDir(dec(parts[1]));
+  const time = schedCleanManualTime(dec(parts[2]));
+  if (!time) return null;
+  const sub = schedCleanManualSub(dec(parts[3]));
+  const reg = schedCleanManualReg(dec(parts[4]));
+  const memo = schedCleanManualMemo(parts.length > 5 ? parts.slice(5).map(dec).join("|") : "");
+  return { fid: fid, dir: dir, time: time, sub: sub, reg: reg, memo: memo };
+}
+function schedParseManualList(raw) {
+  const out = [];
+  const toks = String(raw || "").split(/[,\n]+/).map(function (x) { return x.trim(); }).filter(Boolean);
+  for (let i = 0; i < toks.length; i++) {
+    const it = schedParseManualToken(toks[i]);
+    if (it) out.push(it);
+  }
+  return out;
+}
+function schedMakeManualItem(fid, man, dateMmdd, dayNum, dateKey) {
+  if (!fid || !man) return null;
+  const mins = hhmmToMin(man.time);
+  if (mins == null) return null;
+  const isDep = man.dir === "D";
+  return {
+    fid: fid, dir: isDep ? "D" : "A", rec: {}, dateMmdd: dateMmdd, dayNum: dayNum, dateKey: String(dateKey || ""),
+    mins: mins, absMin: (dayNum != null ? dayNum : 0) * 1440 + mins,
+    changed: false, delayMin: 0, delayed: false,
+    departed: false, departedPair: false,
+    ap: "", nm: "", gate: "",
+    reg: String(man.reg || "").toUpperCase(), sub: String(man.sub || "").toUpperCase(),
+    regChg: null, subChg: null,
+    pairKey: "", pairColor: "", stayMin: null, tight: false,
+    upcoming: false, manual: true,
+    time: String(man.time || ""), memo: String(man.memo || "")
+  };
+}
 /* 원문 조 문자열 → 카드 배지 표시 {text, aria} — 슬래시 앞=앞조 · 3개면 가운데=중간조 · 4개 이상은 가운데 전부=중간조
    2027-01-01 지시 2: membersMap[조번호] 이름이 있으면 '{조번호}조 이름,이름' · 이름 있는 조는 ' / '로 이어 통째로 한 줄 가로 배치(접두어 없음) ·
    2027-01-01 추가: membersMap(오늘 &members= · Remark 반영)에 그 조 이름이 없으면 FIXED_SCHED_TEAM_MEMBERS(빨간 숫자 고정 조 명단) 기본값을 쓴다.
@@ -10651,7 +10815,7 @@ function buildSchedModel(fids) {
      · 내일에도 없으면 기존처럼 미운항(missing) 목록에 유지.
      · 자정(00:00 KST)이 지나 pvDateKey(0)이 내일 날짜가 되고 live_icn에 그 편이 들어오면
        위 1)~4) 경로로 자동으로 실시간 카드(연결선·지연·탑승구·도시·비행시간)가 그려진다. */
-  const upArr = [], upDep = [];
+  const upArr = [], upDep = [], manualArr = [], manualDep = [];
   for (let i = 0; i < fids.length; i++) {
     const fid = fids[i];
     let found = false;
@@ -10669,7 +10833,17 @@ function buildSchedModel(fids) {
       if (pDir === "A") upArr.push(pIt); else upDep.push(pIt);
       model.upcoming.push(fid);
     } else {
-      model.missing.push(fid);
+      /* 2027-01-01 지시: 실시간 피드(오늘 live_icn·어제 live_past·내일 live_preview) 어디에도 없는 편명이
+         &manual=(ke_sched_manual_v1)에 있으면 '미운항'으로 숨기지 않고 스케쥴표에 적힌 정보 그대로
+         해당 방향(왼쪽 도착 A / 오른쪽 출발 D)에 '표 기준' 카드로 띄운다.
+         위에서 found·pIt(실시간 피드에 있음)이면 여기까지 오지 않으므로 실시간 카드가 항상 우선이고 중복 카드도 생기지 않는다. */
+      const man = schedManualOf(fid);
+      const mIt = man ? schedMakeManualItem(fid, man, dayMmdd, dayNum, dayKey) : null;
+      if (mIt) {
+        if (mIt.dir === "A") manualArr.push(mIt); else manualDep.push(mIt);
+      } else {
+        model.missing.push(fid);
+      }
     }
   }
   /* 3) 연결 매칭 — 출발편의 현재 AC 넘버(reg)가 기준(anchor). 후보에 내일 예정 카드도 포함한다.
@@ -10742,10 +10916,12 @@ function buildSchedModel(fids) {
     if (pick && !(pick.dateKey === dayKey && !pick.pairKey && pairedPrevFids[pick.fid])) chosenArr.push(pick);
   }
   chosenArr.sort((a, b) => (a.absMin - b.absMin) || String(a.fid).localeCompare(String(b.fid)));
-  const depAll = deps.concat(upDep);
+  const depAll = deps.concat(upDep).concat(manualDep);
   depAll.sort((a, b) => (a.absMin - b.absMin) || String(a.fid).localeCompare(String(b.fid)));
   upArr.sort((a, b) => (a.absMin - b.absMin) || String(a.fid).localeCompare(String(b.fid)));
-  const arrAll = chosenArr.concat(upArr);
+  manualArr.sort((a, b) => (a.absMin - b.absMin) || String(a.fid).localeCompare(String(b.fid)));
+  /* 표 기준(manual) 도착 카드는 오늘 시간순 자리에 넣고, 내일 예정 카드는 기존처럼 열 끝에 둔다 */
+  const arrAll = chosenArr.concat(manualArr).sort((a, b) => (a.absMin - b.absMin) || String(a.fid).localeCompare(String(b.fid))).concat(upArr);
   /* 5) 연결쌍 색 — 도착 순서대로 6색 순환, 120분 미만(타이트)은 주황 고정(예정 카드 연결쌍도 동일) */
   let pi = 0;
   for (let i = 0; i < arrAll.length; i++) {
@@ -10787,6 +10963,23 @@ function schedArrTimeLabel(arrIt, dayMmdd) {
   const mmdd = String(arrIt.dateMmdd || "");
   return "도착 " + (mmdd && mmdd !== dayMmdd ? mmdd + " " : "") + t;
 }
+/* 2027-01-01 추가 지시: 출발편 카드에 보드 내 연결쌍이 없을 때(!it.pairKey) rec.prev 가 있으면 카드 하단에
+   '직전 도착 · 12/31 18:05 BX332' 작은 한 줄을 보여 준다.
+   · pairKey 가 있는 연결 출발편 카드에는 중복 표시하지 않는다(빈 문자열).
+   · rec.prev 가 없거나 편명이 비었으면 빈 라벨·undefined 없이 빈 문자열. */
+function schedPrevArrLineHtml(it, isArr) {
+  if (isArr || !it || it.manual || it.pairKey) return "";
+  const prev = (it.rec && it.rec.prev && typeof it.rec.prev === "object") ? it.rec.prev : null;
+  if (!prev) return "";
+  const pf = normFid(prev.f || "");
+  if (!pf) return "";
+  const dayTxt = String(prev.day || "").trim();
+  const rawT = (prev.s && /^\d{4}$/.test(String(prev.s))) ? String(prev.s) : ((prev.e && /^\d{4}$/.test(String(prev.e))) ? String(prev.e) : "");
+  const tTxt = rawT ? fmtTime(rawT) : "";
+  const mid = [dayTxt, (tTxt && tTxt !== "-" ? tTxt : ""), fmtFid4(pf)].filter(Boolean).join(" ");
+  if (!mid) return "";
+  return `\n    <div class="sched-prev-arr" title="보드에 연결되지 않은 출발편의 직전 도착편">직전 도착 · ${esc(mid)}</div>`;
+}
 /* 내일(예정) 미리보기 카드 — 점선 테두리 · 날짜 칩 · 예정 시간 · 편명 · AC 넘버(reg) · 기종(sub) · × 삭제만 깔끔하게
    (+ 연결된 도착편이 있으면 '도착 12/30 20:12' 한 줄 · 120분 미만이면 타이트 배지) */
 function schedUpcomingCardHtml(it, isArr) {
@@ -10820,10 +11013,47 @@ function schedUpcomingCardHtml(it, isArr) {
     <button type="button" class="sched-del" data-sched-del="${esc(it.fid)}" aria-label="${esc(fidDisp)} 삭제">×</button>
     <div class="sched-top"><span class="sched-date-chip is-upcoming">${esc(it.dateMmdd)}</span><span class="sched-time">${esc(timeTxt)}</span><span class="sched-upcoming-tag">예정</span></div>
     ${schedCdHtml(it, isArr)}<div class="sched-fid">${esc(fidDisp)}</div>${pairHtml}
-    <div class="sched-ac-line"><span class="sched-ac-reg">${esc(regDisp || "-")}</span><span class="sched-ac-dot">·</span><span class="sched-ac-sub">${acIconSvg(subDisp)}${esc(subDisp || "-")}</span>${schedCheckBtn}${schedGalBtn}</div>
+    <div class="sched-ac-line"><span class="sched-ac-reg">${esc(regDisp || "-")}</span><span class="sched-ac-dot">·</span><span class="sched-ac-sub">${acIconSvg(subDisp)}${esc(subDisp || "-")}</span>${schedCheckBtn}${schedGalBtn}</div>${schedPrevArrLineHtml(it, isArr)}
+  </div>`;
+}
+/* 2027-01-01 지시: 실시간 미등재 특별편(중정비·장착물하기·전량하기·AM090 등) '표 기준' 폴백 카드
+   · 실시간 피드(live_icn·live_past·live_preview) 어디에도 없는 편명만 스케쥴표에 적힌 정보 그대로 그린다.
+   · 날짜 칩(오늘) · 시간 · 편명 · × 삭제 · [표 기준] + 메모 배지(중정비/장착물하기 등) · 기종·AC번호(있는 값만) · 팀 배지(조/이름/차량) · 도크 배지(출발편 D 카드에만). */
+function schedManualCardHtml(it, isArr) {
+  const fidDisp = fmtFid4(it.fid);
+  const cls = ["sched-card", isArr ? "sched-card-arr" : "sched-card-dep", "sched-card-manual"];
+  const idAttr = (isArr ? "schedArrCard-" : "schedDepCard-") + it.fid;
+  const timeTxt = fmtTime(it.time);
+  const regDisp = String(it.reg || "").toUpperCase();
+  const subDisp = String(it.sub || "").toUpperCase();
+  const memoParts = schedManualMemoParts(it.memo);
+  const memoHtml = memoParts.length
+    ? `\n    <div class="sched-manual-memos">${memoParts.map(function (m) { return `<span class="sched-manual-memo">${esc(m)}</span>`; }).join("")}</div>`
+    : "";
+  /* 2026-12-31 지시: 도크 번호는 출발편(D) 카드에만 빨강 배지 '도크1R' — 도착편(A)엔 달지 않는다 */
+  const dockVal = isArr ? "" : schedDockOf(it.fid);
+  const dockHtml = dockVal ? `\n    <div class="sched-dock-line"><span class="sched-dock-badge" title="도크 ${esc(dockVal)}">도크${esc(dockVal)}</span></div>` : "";
+  /* 2027-01-01 지시: 공동작업 조 배지 — 기존 카드와 똑같이 조/고정 조·Remark 이름/배차 차량 표시 */
+  const teamInfo = schedTeamInfo(schedTeamOf(it.fid), schedTeamMembers, schedTeamCars);
+  const teamInner = teamInfo ? (teamInfo.rows ? teamInfo.rows.map(function (r) { return '<span class="sched-team-item">' + esc(r.label) + (r.car ? ' <span class="sched-team-car">' + esc(r.car) + '</span>' : '') + '</span>'; }).join(" / ") : esc(teamInfo.text)) : "";
+  const teamHtml = teamInfo ? `\n    <div class="sched-team-line"><span class="sched-team-badge" title="${esc(teamInfo.aria)}" aria-label="${esc(teamInfo.aria)}">${teamInner}</span></div>` : "";
+  /* 기종 · AC번호 — 있는 값만 깔끔히 (모두 비면 줄 생략) */
+  const acParts = [];
+  if (regDisp) acParts.push(`<span class="sched-ac-reg">${esc(regDisp)}</span>`);
+  if (subDisp) acParts.push(`${regDisp ? '<span class="sched-ac-dot">·</span>' : ""}<span class="sched-ac-sub">${acIconSvg(subDisp)}${esc(subDisp)}</span>`);
+  const acHtml = acParts.length ? `\n    <div class="sched-ac-line">${acParts.join("")}</div>` : "";
+  const aria = fidDisp + " " + (isArr ? "도착" : "출발") + " " + timeTxt + " 표 기준" + (memoParts.length ? " " + memoParts.join(" ") : "") + (teamInfo ? " " + teamInfo.aria : "");
+  return `<div class="${cls.join(" ")}" id="${idAttr}" data-sched-card="1" data-sched-side="${isArr ? "A" : "D"}" data-sched-fid="${esc(it.fid)}" data-sched-date="${esc(it.dateMmdd)}" data-sched-manual="1" role="button" tabindex="0" aria-label="${esc(aria)}" title="스케쥴표 기준 카드 (실시간 데이터 없음)">
+    <button type="button" class="sched-del" data-sched-del="${esc(it.fid)}" aria-label="${esc(fidDisp)} 삭제">×</button>
+    <div class="sched-top"><span class="sched-date-chip is-manual">오늘</span><span class="sched-time">${esc(timeTxt)}</span><span class="sched-manual-tag" title="실시간 데이터에 안 잡혀 스케쥴표 기준으로 표시">표 기준</span></div>
+    <div class="sched-fid">${esc(fidDisp)}</div>${memoHtml}
+    ${dockHtml}
+    ${teamHtml}
+    ${acHtml}
   </div>`;
 }
 function schedCardHtml(it, isArr, dayMmdd) {
+  if (it && it.manual) return schedManualCardHtml(it, isArr);
   if (it && it.upcoming) return schedUpcomingCardHtml(it, isArr);
   const fidDisp = fmtFid4(it.fid);
   const cls = ["sched-card", isArr ? "sched-card-arr" : "sched-card-dep"];
@@ -10902,7 +11132,7 @@ function schedCardHtml(it, isArr, dayMmdd) {
     ${acHtml}
     <div class="sched-meta">${hagi}${hagi ? " " : ""}<span class="sched-gate">탑승구 ${esc(gate)}</span></div>
     <div class="sched-city">${esc(city)}</div>
-    ${dur ? `<div class="sched-dur">비행 ${esc(dur)}</div>` : ""}
+    ${dur ? `<div class="sched-dur">비행 ${esc(dur)}</div>` : ""}${schedPrevArrLineHtml(it, isArr)}
     ${schedWorkRowHtml(it, isArr)}
   </div>`;
 }
@@ -10961,6 +11191,8 @@ function schedApplyAcChanges(model, snap, changes, opts) {
   const list = (model.arr || []).concat(model.dep || []);
   for (let i = 0; i < list.length; i++) {
     const it = list[i];
+    /* 2027-01-01 지시: 표 기준(manual) 카드는 실시간 데이터가 아니라서 AC·기종 변경 판정에서 제외(기준 스냅샷도 안 남김) */
+    if (it.manual) { it.regChg = null; it.subChg = null; continue; }
     const dateKey = schedItemDateKey(it, model);
     const curReg = String(it.reg || "").toUpperCase();
     const curSub = String(it.sub || "").toUpperCase();
@@ -11131,6 +11363,7 @@ function schedProcessLiveChanges(modelArg) {
   if (!staleLive) {
     for (let i = 0; i < model.dep.length; i++) {
       const dep = model.dep[i];
+      if (dep.manual) continue;
       const dateKey = schedItemDateKey(dep, model);
       if (!dateKey) continue;
       const key = "conn:" + dep.fid + "@" + dateKey;
@@ -11170,6 +11403,7 @@ function renderSchedTab() {
   schedTeams = loadSchedTeams(); /* 2027-01-01: 자정 날짜 전환 시 전날 공동작업 조 자동 초기화 반영 */
   schedTeamMembers = loadSchedTeamMembers(); /* 2027-01-01 지시 2: 자정 날짜 전환 시 전날 멤버 이름 자동 초기화 반영 */
   schedTeamCars = loadSchedTeamCars(); /* 2027-01-01 지시: 자정 날짜 전환 시 전날 배차 차량 번호 자동 초기화 반영 */
+  schedManual = loadSchedManual(); /* 2027-01-01 지시: 자정 날짜 전환 시 전날 표 기준 편 자동 초기화 반영 */
   const dayName = "오늘";
   const model = buildSchedModel(schedFids);
   schedLastModel = model;
@@ -11717,12 +11951,17 @@ function drawSchedLines() {
 function removeSchedFid(fid) {
   const nf = normFid(fid);
   const i = schedFids.indexOf(nf);
-  if (i < 0) return false;
+  if (i < 0) {
+    /* 2027-01-01 지시: 표 기준(manual) 편이 스케쥴 목록에 없어도 × 로 지울 수 있게 */
+    if (clearSchedManual(nf)) { showToast(fmtFid4(nf) + " 삭제했어요"); renderSchedTab(); return true; }
+    return false;
+  }
   schedFids.splice(i, 1);
   if (schedSelPair && schedSelPair.split("|").indexOf(nf) >= 0) schedSelPair = "";
   saveSchedFids();
   clearSchedDock(nf); /* 2026-12-31: × 삭제 시 그 편 도크 배정도 같이 정리 */
   clearSchedTeam(nf); /* 2027-01-01: × 삭제 시 그 편 공동작업 조도 같이 정리 */
+  clearSchedManual(nf); /* 2027-01-01 지시: × 삭제 시 그 편 표 기준 정보도 같이 정리 */
   showToast(fmtFid4(nf) + " 삭제했어요");
   renderSchedTab();
   return true;
@@ -11737,7 +11976,7 @@ function toggleSchedPairSel(key) {
    · × 버튼 = 삭제만 / 카드 안 글씨(텍스트 요소) = 도착·출발 탭 점프 / 카드 빈 여백 = 점프 없이
      누른 카드 + 연결된 상대 카드 + 가운데 SVG 연결선을 20초간 빤짝빤짝(@keyframes schedPairBlink 0.5s×40).
    · 연결편 없는 단독 카드는 자기 카드만 빤짝. 20초 안에 다른 카드 빈 곳을 누르면 기존 타이머 clearTimeout 후 새 쌍으로 20초 재시작. */
-const SCHED_CARD_TEXT_SEL = ".sched-fid,.sched-cd,.sched-time,.sched-date-chip,.sched-due,.sched-sched-row,.sched-delay,.sched-dep-status,.sched-upcoming-tag,.sched-arr-status,.sched-city,.sched-gate,.sched-hagi,.sched-dur,.sched-ac-reg,.sched-ac-dot,.sched-ac-sub,.sched-sub,.sched-stay-txt,.sched-tight,.sched-conn-arr,.sched-chg-badge,.sched-dock-badge,.sched-team-badge";
+const SCHED_CARD_TEXT_SEL = ".sched-fid,.sched-cd,.sched-time,.sched-date-chip,.sched-due,.sched-sched-row,.sched-delay,.sched-dep-status,.sched-upcoming-tag,.sched-arr-status,.sched-city,.sched-gate,.sched-hagi,.sched-dur,.sched-ac-reg,.sched-ac-dot,.sched-ac-sub,.sched-sub,.sched-stay-txt,.sched-tight,.sched-conn-arr,.sched-chg-badge,.sched-dock-badge,.sched-team-badge,.sched-prev-arr";
 let schedBlinkTimer = 0;
 let schedBlinkPairKey = "";
 let schedBlinkEls = [];
@@ -11957,6 +12196,7 @@ function clearSchedAll() {
   clearAllSchedTeams(); /* 2027-01-01: 전체 지우기 시 공동작업 조도 전부 초기화 */
   clearAllSchedTeamMembers(); /* 2027-01-01 지시 2: 전체 지우기 시 공동작업 조 멤버 이름도 전부 초기화 */
   clearAllSchedTeamCars(); /* 2027-01-01 지시: 전체 지우기 시 배차 차량 번호도 전부 초기화 */
+  clearAllSchedManual(); /* 2027-01-01 지시: 전체 지우기 시 표 기준 편(ke_sched_manual_v1)도 전부 초기화 */
   showToast(`스케쥴 ${n}편을 모두 지웠어요`);
   renderSchedTab();
   return true;
@@ -11987,7 +12227,7 @@ function stripSchedUrlParams() {
       if (!kv) return false;
       let k = kv.split("=")[0] || "";
       try { k = decodeURIComponent(k); } catch (e) {}
-      return k !== "addsched" && k !== "sday" && k !== "dock" && k !== "team" && k !== "members" && k !== "cars";
+      return k !== "addsched" && k !== "sday" && k !== "dock" && k !== "team" && k !== "members" && k !== "cars" && k !== "manual";
     });
     const clean = String(loc.pathname || "") + (parts.length ? "?" + parts.join("&") : "") + String(loc.hash || "");
     if (window.history && typeof window.history.replaceState === "function") {
@@ -12003,7 +12243,8 @@ function applyAddSchedFromUrl() {
   const teamRaw = schedQueryValue(search, "team");
   const membersRaw = schedQueryValue(search, "members");
   const carsRaw = schedQueryValue(search, "cars");
-  if (!qRaw && !sdayParam && !dockRaw && !teamRaw && !membersRaw && !carsRaw) return null;
+  const manualRaw = schedQueryValue(search, "manual");
+  if (!qRaw && !sdayParam && !dockRaw && !teamRaw && !membersRaw && !carsRaw && !manualRaw) return null;
   const toks = String(qRaw || "").split(/[,\s]+/).map(x => x.trim().toUpperCase()).filter(Boolean);
   const ids = [];
   let added = 0, existed = 0, invalid = 0;
@@ -12116,10 +12357,35 @@ function applyAddSchedFromUrl() {
     }
     if (carsSet > 0) saveSchedTeamCars();
   }
+  /* 2027-01-01 지시: &manual=편명|방향(A/D)|시간(HHMM)|기종|AC번호|메모,... — 실시간에 안 잡히는 특별편(중정비 등)을
+     스케쥴표에 적힌 정보 그대로 '표 기준' 카드로 띄우기 위한 정보를 ke_sched_manual_v1(당일)에 저장.
+     · 빈 칸 허용 · 편명이 스케쥴(schedFids)에 없으면 함께 넣어 카드가 바로 뜨게 한다.
+     · 실시간 피드에 그 편명이 잡히면 실시간 카드가 우선이라 중복 카드가 생기지 않는다. */
+  let manualSet = 0;
+  if (manualRaw) {
+    const manList = schedParseManualList(manualRaw);
+    if (manList.length) {
+      schedManual = loadSchedManual();
+      let manualAddedFid = false;
+      for (let mi = 0; mi < manList.length; mi++) {
+        const m = manList[mi];
+        schedManual[m.fid] = { fid: m.fid, dir: m.dir, time: m.time, sub: m.sub, reg: m.reg, memo: m.memo };
+        manualSet++;
+        if (ids.indexOf(m.fid) < 0) {
+          ids.push(m.fid);
+          if (schedFids.indexOf(m.fid) < 0) { schedFids.push(m.fid); added++; manualAddedFid = true; }
+          else existed++;
+        }
+      }
+      saveSchedManual();
+      if (manualAddedFid) saveSchedFids();
+    }
+  }
   stripSchedUrlParams();
-  if (ids.length || docksSet || teamsSet || membersSet || carsSet || sdayParam) { try { switchTab("sched"); } catch (e3) {} }
+  if (ids.length || docksSet || teamsSet || membersSet || carsSet || sdayParam || manualSet) { try { switchTab("sched"); } catch (e3) {} }
   let msg = "";
   if (added > 0) msg = "스케쥴에 " + added + "편 추가했어요!";
+  else if (manualSet > 0) msg = "표 기준 편 " + manualSet + "편을 저장했어요";
   else if (existed > 0) msg = "이미 스케쥴에 있는 편이에요 (" + existed + "편)";
   else if (sdayParam) msg = "오늘 스케쥴을 열었어요";
   else if (teamsSet > 0) msg = "공동작업 조 " + teamsSet + "편을 저장했어요";
@@ -12128,11 +12394,11 @@ function applyAddSchedFromUrl() {
   else if (carsSet > 0) msg = "배차 차량 " + carsSet + "개를 저장했어요";
   else msg = "편명을 찾지 못했어요";
   try { showToast(msg); } catch (e4) {}
-  return { requested: toks, ids: ids, added: added, existed: existed, invalid: invalid, docksSet: docksSet, teamsSet: teamsSet, membersSet: membersSet, carsSet: carsSet, day: "today", message: msg };
+  return { requested: toks, ids: ids, added: added, existed: existed, invalid: invalid, docksSet: docksSet, teamsSet: teamsSet, membersSet: membersSet, carsSet: carsSet, manualSet: manualSet, day: "today", message: msg };
 }
 
 /* 2026-12-31 지시: 📸 사진 하나로 내 스케쥴 띄우기 — 채팅창에 같이 보낼 안내 문구(복사 버튼) */
-const SCHED_HELP_COPY_TEXT = "이 앱(https://hwangheewon1209.github.io/icn-flight-live/)은 코드 수정 필요 없이 아래 형식의 링크 한 줄만 만들어 주면 돼. 아래 규칙대로 스케쥴표 사진을 읽어서 링크를 만들어 줘. 한 번 등록해 두면 다음부턴 \"OO조 스케쥴 올려줘\" 한마디만 해도 같은 형식으로 만들어 줘.\n[사진 읽는 규칙]\n※ 항상 방금 올린 최신 사진 기준으로만 적용하고, 이전 사진이나 이전 Remark(리마크) 인원과 섞지 말 것.\n1. [OO조] 도착편·출발편 편명과 연결편(C FLT) 읽기 (연결 없는 단독 도착편·단독 출발편도 그대로 포함)\n   - 표에 STA(도착시간)가 빈칸인 도착편은 오늘 내린 비행기가 아님(전일 등 이전 도착) → 표에 적힌 편명 그대로 믿지 말고 출발편의 실시간 기체(prev / live_past)로 실제 전일 도착편을 찾아 링크(&addsched=)에 같이 넣어 짝지어 주기 (앱이 짝 없는 오늘 오후 중복 도착 카드는 자동 숨김)\n   - 전일 도착편은 언제 들어온 비행기인지(예: 12/31 19:23 도착 · HL8248) 링크와 함께 표기해 주기\n2. 도크(DOCK) 번호가 표에 있으면 출발편만 &dock=출발편:도크번호,... (없으면 &dock= 생략)\n3. 공동작업 조는 &team=편명:조,... (예: 2/30, 17/25/24/30, 단독 30 · 슬래시 앞=앞조, 뒤=뒷조, 3조 이상=앞조/중간조/뒷조)\n4. 이름 앞 빨간 숫자 = 고정 조 번호(변하지 않음) · 이 고정 조 명단은 앱에 기본값으로 내장돼 있음 → 스케쥴표 사진 1장만 올려도 고정 조 이름이 자동으로 뜸 (&members= 생략 가능)\n   - 방금 올린 사진에 Remark(리마크) 이동 표가 있을 때만 이동 인원을 반영해 &members=조번호:이름,이름|조번호:이름,이름 로 덮어쓰기 (이전 사진의 리마크와 절대 섞지 말 것!)\n   - Remark(리마크)에 적힌 이름+숫자는 매일 바뀜 → 원래 조에서 빼고 Remark 숫자의 조로 옮겨서 표기\n   - 근무코드 뒤에 O가 붙으면 연장 근무자(예: A=오전 근무자 / AO=오전+오후 연장 · 다른 근무코드 AAO·CO·DO 등도 뒤에 O가 붙으면 연장)\n   - 어떤 조에 Remark(리마크)로 다른 사람이 들어오면, 그 조에서 해당 시간대 비근무자(예: 오후표의 A 단독 등)는 빼고 Remark 인원으로 교체해 표기 (예: 23조 고정 송욱호(AO),현준용(A) + Remark 임종선 23 → 23조 송욱호,임종선)\n5. 표 하단 배차표가 보이면 조별 차량 번호를 &cars=조번호:차량번호|조번호:차량번호 로 넣어 줘 (숫자만 · 예: &cars=29:28|30:13|25:5 → 작업조 이름 옆에 '· 차량 28호'가 자동으로 함께 표시됨)\n   - 380 등 특별차량이나 근무코드(AO·AA 등)는 링크와 함께 '차량 ○호 · 근무코드 ○○'(예: 380 있으면 특별차량 380 추가) 한 줄로 같이 알려 주기\n6. KE020처럼 앞 0이 붙은 편명은 실제 운항 조회용 KE20 형식으로 정리\n7. 도크나 배정표 사진이 없으면 해당 파라미터(&dock=, &members=, &cars=)는 빼고 만들 것 (&members= 는 Remark 이동 표가 있는 사진일 때만)\n8. 인천 출도착 국내선·내항기(예: KE1404 부산→인천 등)도 실시간 데이터에 포함되므로 똑같이 링크에 넣기\n[완성 링크 형식 (한 줄)]\nhttps://hwangheewon1209.github.io/icn-flight-live/?addsched=도착편,출발편,...&dock=출발편:도크번호,...&team=편명:조(예:2/30),...&members=조번호:이름,이름|조번호:이름,이름&cars=조번호:차량번호|조번호:차량번호\n예) ?addsched=KE100,KE101&team=KE100:1/2,KE101:1/2&members=1:홍길동,김철수|2:이영희,박민수&cars=1:5|2:13";
+const SCHED_HELP_COPY_TEXT = "이 앱(https://hwangheewon1209.github.io/icn-flight-live/)은 코드 수정 필요 없이 아래 형식의 링크 한 줄만 만들어 주면 돼. 아래 규칙대로 스케쥴표 사진을 읽어서 링크를 만들어 줘. 한 번 등록해 두면 다음부턴 \"OO조 스케쥴 올려줘\" 한마디만 해도 같은 형식으로 만들어 줘.\n[사진 읽는 규칙]\n※ 항상 방금 올린 최신 사진 기준으로만 적용하고, 이전 사진이나 이전 Remark(리마크) 인원과 섞지 말 것.\n1. [OO조] 도착편·출발편 편명과 연결편(C FLT) 읽기 (연결 없는 단독 도착편·단독 출발편도 그대로 포함)\n   - 표에 STA(도착시간)가 빈칸인 도착편은 오늘 내린 비행기가 아님(전일 등 이전 도착) → 표에 적힌 편명 그대로 믿지 말고 출발편의 실시간 기체(prev / live_past)로 실제 전일 도착편을 찾아 링크(&addsched=)에 같이 넣어 짝지어 주기 (앱이 짝 없는 오늘 오후 중복 도착 카드는 자동 숨김)\n   - 전일 도착편은 언제 들어온 비행기인지(예: 12/31 19:23 도착 · HL8248) 링크와 함께 표기해 주기\n2. 도크(DOCK) 번호가 표에 있으면 출발편만 &dock=출발편:도크번호,... (없으면 &dock= 생략)\n3. 공동작업 조는 &team=편명:조,... (예: 2/30, 17/25/24/30, 단독 30 · 슬래시 앞=앞조, 뒤=뒷조, 3조 이상=앞조/중간조/뒷조)\n4. 이름 앞 빨간 숫자 = 고정 조 번호(변하지 않음) · 이 고정 조 명단은 앱에 기본값으로 내장돼 있음 → 스케쥴표 사진 1장만 올려도 고정 조 이름이 자동으로 뜸 (&members= 생략 가능)\n   - 방금 올린 사진에 Remark(리마크) 이동 표가 있을 때만 이동 인원을 반영해 &members=조번호:이름,이름|조번호:이름,이름 로 덮어쓰기 (이전 사진의 리마크와 절대 섞지 말 것!)\n   - Remark(리마크)에 적힌 이름+숫자는 매일 바뀜 → 원래 조에서 빼고 Remark 숫자의 조로 옮겨서 표기\n   - 근무코드 뒤에 O가 붙으면 연장 근무자(예: A=오전 근무자 / AO=오전+오후 연장 · 다른 근무코드 AAO·CO·DO 등도 뒤에 O가 붙으면 연장)\n   - 어떤 조에 Remark(리마크)로 다른 사람이 들어오면, 그 조에서 해당 시간대 비근무자(예: 오후표의 A 단독 등)는 빼고 Remark 인원으로 교체해 표기 (예: 23조 고정 송욱호(AO),현준용(A) + Remark 임종선 23 → 23조 송욱호,임종선)\n5. 표 하단 배차표가 보이면 조별 차량 번호를 &cars=조번호:차량번호|조번호:차량번호 로 넣어 줘 (숫자만 · 예: &cars=29:28|30:13|25:5 → 작업조 이름 옆에 '· 차량 28호'가 자동으로 함께 표시됨)\n   - 380 등 특별차량이나 근무코드(AO·AA 등)는 링크와 함께 '차량 ○호 · 근무코드 ○○'(예: 380 있으면 특별차량 380 추가) 한 줄로 같이 알려 주기\n6. KE020처럼 앞 0이 붙은 편명은 실제 운항 조회용 KE20 형식으로 정리\n7. 도크나 배정표 사진이 없으면 해당 파라미터(&dock=, &members=, &cars=)는 빼고 만들 것 (&members= 는 Remark 이동 표가 있는 사진일 때만)\n8. 인천 출도착 국내선·내항기(예: KE1404 부산→인천 등)도 실시간 데이터에 포함되므로 똑같이 링크에 넣기\n9. 실시간 데이터에 안 잡히는 특별편(중정비·장착물하기·전량하기·AM090 등)도 누락되지 않도록 &manual=편명|방향(A/D)|시간(HHMM)|기종|AC번호|메모 형식(예: &manual=KE1404|A|0905|739|7726|중정비)으로 표에 적힌 정보 그대로 함께 넣기 (실시간 데이터가 잡히면 자동으로 실시간 카드 우선)\n[완성 링크 형식 (한 줄)]\nhttps://hwangheewon1209.github.io/icn-flight-live/?addsched=도착편,출발편,...&dock=출발편:도크번호,...&team=편명:조(예:2/30),...&members=조번호:이름,이름|조번호:이름,이름&cars=조번호:차량번호|조번호:차량번호(&manual=편명|방향(A/D)|시간(HHMM)|기종|AC번호|메모,... 선택)\n예) ?addsched=KE100,KE101&team=KE100:1/2,KE101:1/2&members=1:홍길동,김철수|2:이영희,박민수&cars=1:5|2:13";
 (function initSchedHelp() {
   const pre = document.getElementById("schedHelpCopyText");
   if (pre) pre.textContent = SCHED_HELP_COPY_TEXT;
@@ -12221,7 +12487,9 @@ const SCHED_HELP_COPY_TEXT = "이 앱(https://hwangheewon1209.github.io/icn-flig
         if (e.stopPropagation) e.stopPropagation();
         const textEl = (t && t.closest) ? t.closest(SCHED_CARD_TEXT_SEL) : null;
         const inCard = !!(textEl && (!card.contains || card.contains(textEl) || textEl === card));
-        if (textEl && inCard && textEl !== card) {
+        /* 2027-01-01 지시: 표 기준(manual) 카드는 실시간 탭에 없는 편이라 글씨를 눌러도 점프하지 않고 빤짝임만 */
+        const isManualCard = !!((card.dataset && card.dataset.schedManual === "1") || (card.getAttribute && card.getAttribute("data-sched-manual") === "1"));
+        if (textEl && inCard && textEl !== card && !isManualCard) {
           const jfid = (card.dataset && (card.dataset.schedJump || card.dataset.schedFid)) || (card.getAttribute ? (card.getAttribute("data-sched-jump") || card.getAttribute("data-sched-fid")) : "") || "";
           const jside = (card.dataset && card.dataset.schedSide) || (card.getAttribute ? card.getAttribute("data-sched-side") : "") || "";
           const jdate = (card.dataset && card.dataset.schedDate) || (card.getAttribute ? card.getAttribute("data-sched-date") : "") || "";
@@ -12246,7 +12514,7 @@ const SCHED_HELP_COPY_TEXT = "이 앱(https://hwangheewon1209.github.io/icn-flig
 (function initAddSchedFromUrl() {
   try {
     const res = applyAddSchedFromUrl();
-    if (res && res.day && res.added === 0 && res.existed === 0) { try { renderSchedTab(); } catch (e) {} }
+    if (res && res.day && res.added === 0 && res.existed === 0 && res.manualSet === 0) { try { renderSchedTab(); } catch (e) {} }
   } catch (e) {}
 })();
 /* 시작 시 스케쥴 AC·기종·연결 스냅샷 기준값 기록(초기 관측은 변동 알림 없음) */
