@@ -1597,6 +1597,14 @@
     color: var(--ke-text);
   }
 
+  /* 2027-01-01: 국내선(KE1404 등) 단일편 카드 구분 배지 */
+  .badge-dom {
+    background: #DCFCE7;
+    border: 1px solid #86EFAC;
+    color: #166534;
+    font-weight: 800;
+  }
+
   .badge-hagi-ggk {
     background: #16A34A;
     border: 1px solid #22C55E;
@@ -7384,6 +7392,7 @@
             <option value="k:LIVE">오늘 인천 실시간 282</option>
             <option value="k:OZ">구 OZ 변경 90</option>
             <option value="k:KE">기존 KE 148</option>
+            <option value="k:DOM">국내선 0</option>
             <option value="k:CZ">중국남방항공 CZ 40</option>
             <option value="k:AM">아에로멕시코 AM 2</option>
             <option value="k:BX">에어부산 BX 19</option>
@@ -7397,6 +7406,7 @@
           </optgroup>
           <optgroup label="지역">
             <option value="r:ALL">전 지역</option>
+            <option value="r:국내선">국내선</option>
             <option value="r:미주">미주</option>
             <option value="r:유럽">유럽</option>
             <option value="r:대양주·괌">대양주·괌</option>
@@ -8038,7 +8048,7 @@
   }
   function startApp() {
     var s = document.createElement("script");
-    s.src = "app.js?v=20270101s";
+    s.src = "app.js?v=20270101t";
     s.async = false;
     document.body.appendChild(s);
   }

@@ -169,8 +169,58 @@ function getOtherAirlineRoutes() {
   return list;
 }
 
+/* 2027-01-01: 국내선(KE1404 등)·노선표에 없는 실시간 편(예: KE9953 CAI)을 출도착 탭에 단일편 카드로 자동 노출.
+   · ROUTES(국제선 노선표)와 getOtherAirlineRoutes(OTHER_AIRLINES)가 이미 덮는 편명은 제외 → fid 중복 0.
+   · x === "국내선"이면 kind "DOM" · badge "국내선" · region "국내선"으로 구분한다. */
+function getLiveOnlyRoutes() {
+  if (!liveData || !liveData.flights) return [];
+  const covered = {};
+  for (const r of ROUTES) {
+    const legs = splitFlightPair(r && r.flight);
+    for (const leg of legs) { const nf = normFid(leg); if (nf) covered[nf] = 1; }
+  }
+  const out = [];
+  const seen = {};
+  for (const it of Object.values(liveData.flights)) {
+    if (!it) continue;
+    const fid = normFid(it.f);
+    const m = String(fid).match(/^([A-Z]+)(\d+)$/);
+    if (!fid || !m) continue;
+    const pfx = m[1];
+    if (OTHER_AIRLINES[pfx]) continue; // getOtherAirlineRoutes가 이미 단일편 카드를 만든다
+    if (covered[fid] || seen[fid]) continue;
+    seen[fid] = 1;
+    const isDom = String(it.x || "").trim() === "국내선";
+    const ap = String(it.ap || "").trim().toUpperCase();
+    const num = m[2].replace(/^0+/, "") || "0";
+    out.push({
+      id: "ICN-" + fid,
+      airline: pfx,
+      airlineName: (pfx === "KE" ? "대한항공" : ""),
+      kind: isDom ? "DOM" : pfx,
+      region: isDom ? "국내선" : (REGION_BY_IATA[ap] || "기타"),
+      section: (isDom ? "국내선" : (pfx === "KE" ? "대한항공" : pfx)) + " · " + (it.d === "A" ? "인천 도착" : "인천 출발"),
+      origin: "인천",
+      dest: (it.nm || it.ap || "").replace(/\s+\/\s+/, "/"),
+      iata: ap,
+      flight: fid,
+      oldFlight: "",
+      note: "",
+      nums: num ? [num, m[2]] : [],
+      x: String(it.x || ""),
+      _live: [it]
+    });
+  }
+  out.sort((a, b) => {
+    const sa = (a._live[0].s || "9999");
+    const sb = (b._live[0].s || "9999");
+    return sa.localeCompare(sb) || a.flight.localeCompare(b.flight);
+  });
+  return out;
+}
+
 function getAllRoutes() {
-  return ROUTES.concat(getOtherAirlineRoutes());
+  return ROUTES.concat(getOtherAirlineRoutes(), getLiveOnlyRoutes());
 }
 
 /* ================= 체크리스트 상태 (Loading Checklist, VER 1222) ================= */
@@ -519,7 +569,7 @@ function getArrCardCls(fid, isArr, ap, region) {
 }
 
 function getCardHagiRowHtml(r, dispFlight, side) {
-  if (OTHER_AIRLINES[r.kind]) return "";
+  if (OTHER_AIRLINES[r.kind] || r.kind === "DOM" || String(r.x || "").trim() === "국내선") return "";
   if (side && side.flight) {
     const b = getHagiBadgeHtml(side.flight, "", r.iata, r.region);
     return b ? `<div class="hagi-row">${b}</div>` : "";
@@ -3059,13 +3109,15 @@ function updateFilterOptionLabels() {
   if (!sel) return;
   const hasLive = !!(liveData && liveData.flights);
   const others = hasLive ? getOtherAirlineRoutes() : [];
+  const liveOnly = hasLive ? getLiveOnlyRoutes() : [];
   const routeN = (typeof ROUTES !== "undefined" && ROUTES) ? ROUTES.length : 0;
   const keMatched = (hasLive && routeN) ? ROUTES.filter(r => getLiveForRoute(r).length > 0).length : 0;
-  setFilterOptionText(sel, "k:ALL", `전체 ${routeN + others.length}`);
+  setFilterOptionText(sel, "k:ALL", `전체 ${routeN + others.length + liveOnly.length}`);
   setFilterOptionText(sel, "k:WATCH", `관심편 ${getWatchedFids().length}`);
-  setFilterOptionText(sel, "k:LIVE", `오늘 인천 실시간 ${keMatched + others.length}`);
+  setFilterOptionText(sel, "k:LIVE", `오늘 인천 실시간 ${keMatched + others.length + liveOnly.length}`);
+  setFilterOptionText(sel, "k:DOM", `국내선 ${liveOnly.filter(r => r.kind === "DOM").length}`);
   for (const kind of ["OZ", "KE"]) {
-    const n = routeN ? ROUTES.filter(r => r.kind === kind).length : 0;
+    const n = (routeN ? ROUTES.filter(r => r.kind === kind).length : 0) + liveOnly.filter(r => r.kind === kind).length;
     setFilterOptionText(sel, "k:" + kind, `${kind === "OZ" ? "구 OZ 변경" : "기존 KE"} ${n}`);
   }
   for (const code of Object.keys(OTHER_AIRLINES)) {
@@ -4218,7 +4270,8 @@ function buildCopyLine(it) {
   const sub = String(it.sub || "").trim();
   if (reg || sub) rest.push(reg && sub ? reg + "(" + sub + ")" : (reg || sub));
   const isKE = !!normKeFid(fidRaw);
-  if (isKE) rest.push(isGgkFlight(fidRaw, ap, "") ? "GGK 하기" : "KE 하기");
+  const isDom = String(it.x || "").trim() === "국내선";
+  if (isKE && !isDom) rest.push(isGgkFlight(fidRaw, ap, "") ? "GGK 하기" : "KE 하기");
   const r = String(it.r || "").trim();
   if (r) rest.push(r);
   return front.join(" ") + (rest.length ? " · " + rest.join(" · ") : "");
@@ -4402,11 +4455,14 @@ function renderCard(r) {
   const galleyFirst = liveItems[0] || null;
   const galleyBtn = galleyJumpBtnHtml({ fid: (galleyFirst && galleyFirst.f) || dispFlight, reg: (galleyFirst && galleyFirst.reg) || "", sub: (galleyFirst && galleyFirst.sub) || "", cls: "card-galley-jump" });
   const otherMeta = OTHER_AIRLINES[r.kind];
+  const isDomRoute = (r.kind === "DOM" || String(r.x || "").trim() === "국내선");
   const badgeHtml = otherMeta
     ? `<span class="badge ${otherMeta.cls}">${esc(otherMeta.name)}</span>`
-    : (r.kind === "OZ"
-        ? '<span class="badge badge-oz">구 OZ 변경</span>'
-        : '<span class="badge badge-ke">기존 KE</span>');
+    : (isDomRoute
+        ? '<span class="badge badge-dom">국내선</span>'
+        : (r.kind === "OZ"
+            ? '<span class="badge badge-oz">구 OZ 변경</span>'
+            : '<span class="badge badge-ke">기존 KE</span>'));
   const oldHtml = dispOld
     ? `<div class="old-route"><span>${esc(fmtRouteFid4(dispOld))}</span><svg class="glyph glyph-sm" aria-hidden="true"><use href="#glyph-arrow-right"></use></svg><span>${esc(fmtRouteFid4(dispFlight))}</span></div>`
     : "";
