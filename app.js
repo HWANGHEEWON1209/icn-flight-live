@@ -1427,6 +1427,150 @@ function arrBlinkTick(nowMs) {
   }
   return cleared;
 }
+/* ───── 2027-01-02 지시: 출도착 탭 '도착' 방향 카드의 착륙·도착 배지 화려한 번쩍임 ─────
+   · 착륙 배지(.land-flash) — 상태 r이 '착륙'인 동안 계속(도착으로 바뀌면 OFF)
+   · 도착 배지(.arr-flash) — 상태 r이 '도착'이고 실제 공항 데이터 e(실제/추정 도착시각 HHMM) 기준
+       경과 0~5분일 때만. 자정 wrap(±12시간) 보정 · e 없으면 actual/actualTime → s 폴백
+       e가 미래 시각이면 도착 상태여도 0분 경과로 보고 최초 감지부터 최대 5분(ke_arr_flash_start)
+   · 15초 주기 arrFlashTick()이 화면에 떠 있는 .arr-flash[data-arr-flash-until] 배지의
+     만료 여부만 확인해 5분이 지나면 딱 클래스를 제거한다
+   · 출도착 탭(activeTab === "arr")의 도착편 카드에만 적용 — 출발·스케쥴·알림·노선 탭 무변경 */
+const ARR_BADGE_FLASH_MS = 300000;
+const ARR_BADGE_FLASH_TICK_MS = 15000;
+const ARR_BADGE_LAND_CLS = "land-flash";
+const ARR_BADGE_ARR_CLS = "arr-flash";
+const ARR_FLASH_START_LS_KEY = "ke_arr_flash_start";
+let __arrFlashStartRaw = null;
+let __arrFlashStartMap = {};
+function arrFlashStartLoad() {
+  try {
+    const raw = localStorage.getItem(ARR_FLASH_START_LS_KEY) || "";
+    if (raw !== __arrFlashStartRaw) {
+      __arrFlashStartRaw = raw;
+      let o = {};
+      if (raw) { try { const p = JSON.parse(raw); if (p && typeof p === "object" && !Array.isArray(p)) o = p; } catch (e1) { o = {}; } }
+      __arrFlashStartMap = o;
+    }
+  } catch (e2) {}
+  return __arrFlashStartMap || (__arrFlashStartMap = {});
+}
+function arrFlashStartSave(map) {
+  __arrFlashStartMap = map || {};
+  try { __arrFlashStartRaw = JSON.stringify(__arrFlashStartMap); localStorage.setItem(ARR_FLASH_START_LS_KEY, __arrFlashStartRaw); } catch (e) {}
+}
+/* 'MM/DD' + 오늘 키 → 그 날짜의 YYYYMMDD (전날 연결편 _isPrevDay용 · 연말연시는 해 넘김 보정) */
+function arrFlashPrevDayKey(dayRaw, todayKey) {
+  const m = String(dayRaw || "").trim().match(/^(\d{1,2})\/(\d{1,2})$/);
+  if (!m) return "";
+  let y = Number(String(todayKey || "").slice(0, 4)) || new Date().getFullYear();
+  const curMo = Number(String(todayKey || "").slice(4, 6)) || 0;
+  if (Number(m[1]) > curMo) y -= 1;
+  return String(y) + String(m[1]).padStart(2, "0") + String(m[2]).padStart(2, "0");
+}
+/* 도착 시각 후보 ms — e(HHMM) 우선 → actual/actualTime → s(HHMM), 자정 wrap 보정 포함. 없으면 null */
+function arrBadgeArriveMs(it, dayKey, nowMs, allowWrap) {
+  if (!it) return null;
+  const dk = String(dayKey || pvDateKey(0));
+  const now = (nowMs != null && isFinite(nowMs)) ? Number(nowMs) : Date.now();
+  const tryMs = (raw) => {
+    const d = String(raw == null ? "" : raw).replace(/[^0-9]/g, "");
+    if (!d) return null;
+    if (d.length === 4) return { ms: arrParseKstActualMs(d, dk), hm: true };
+    if (d.length === 12 || d.length === 14) return { ms: arrParseKstActualMs(d, dk), hm: false };
+    return null;
+  };
+  let got = tryMs(it.e);
+  if (!got || got.ms == null) {
+    const actRaw = (it.actual != null) ? it.actual : it.actualTime;
+    got = tryMs(actRaw);
+  }
+  if (!got || got.ms == null) got = tryMs(it.s);
+  if (!got || got.ms == null) return null;
+  let ms = got.ms;
+  if (got.hm && allowWrap !== false) {
+    const DAY = 24 * 3600 * 1000;
+    if (ms - now > 12 * 3600 * 1000) ms -= DAY;         /* 예: 23:58 도착 → 00:02 현재(자정 넘김) */
+    else if (now - ms > 12 * 3600 * 1000) ms += DAY;
+  }
+  return ms;
+}
+/* e가 없거나 미래 시각일 때 — 최초로 도착 배지 번쩍임을 본 시각을 기억해 최대 5분만 */
+function arrFlashStartPeek(fid, dk) {
+  if (!fid) return 0;
+  const map = arrFlashStartLoad();
+  const v = Number(map[String(fid) + "@" + String(dk)]);
+  return (v > 0 && isFinite(v)) ? v : 0;
+}
+function arrFlashClampUntil(fid, dk, now) {
+  const map = arrFlashStartLoad();
+  const key = fid ? (String(fid) + "@" + String(dk)) : "";
+  let start = key ? Number(map[key]) : NaN;
+  if (!(start > 0) || !isFinite(start)) {
+    start = now;
+    if (key) {
+      map[key] = start;
+      const todayKey = pvDateKey(0);
+      const ks = Object.keys(map);
+      for (let i = 0; i < ks.length; i++) {
+        const at = ks[i].lastIndexOf("@");
+        const kd = at >= 0 ? ks[i].slice(at + 1) : "";
+        if (kd && kd < todayKey) { try { delete map[ks[i]]; } catch (e) {} }
+      }
+      arrFlashStartSave(map);
+    }
+  }
+  return start + ARR_BADGE_FLASH_MS;
+}
+/* 도착편 1건의 착륙·도착 '배지' 번쩍임 판정 — 없으면 null.
+   반환 { kind: "land"|"arr", cls: "land-flash"|"arr-flash", until(0=착륙 무한) } */
+function arrBadgeFlashStateFor(it, dayKey, nowMs) {
+  if (!it) return null;
+  const todayKey = pvDateKey(0);
+  const dk = String(dayKey || todayKey);
+  if (dk !== todayKey) return null;
+  const kind = arrStatusKind(it.r != null ? it.r : it.remark);
+  if (!kind) return null;
+  const now = (nowMs != null && isFinite(nowMs)) ? Number(nowMs) : Date.now();
+  if (kind === "land") return { kind: "land", cls: ARR_BADGE_LAND_CLS, until: 0 };
+  const fid = normFid(it.f != null ? it.f : (it.fid != null ? it.fid : ""));
+  let anchorKey = dk;
+  let allowWrap = true;
+  if (it._isPrevDay) {
+    const pk = arrFlashPrevDayKey(it.day, todayKey);
+    if (pk) { anchorKey = pk; allowWrap = false; }
+  }
+  const arrMs = arrBadgeArriveMs(it, anchorKey, now, allowWrap);
+  let until = 0;
+  if (arrMs != null && now - arrMs >= 0) {
+    until = arrMs + ARR_BADGE_FLASH_MS;
+    const seenStart = arrFlashStartPeek(fid, dk);
+    if (seenStart > 0 && seenStart + ARR_BADGE_FLASH_MS < until) until = seenStart + ARR_BADGE_FLASH_MS;   /* 최초 감지부터 최대 5분 */
+  } else {
+    until = arrFlashClampUntil(fid, dk, now);
+  }
+  if (!(until > 0) || now > until) return null;   /* 0~5분 경과(딱 5분 포함)까지 ON, 5분 1초부터 OFF */
+  return { kind: "arr", cls: ARR_BADGE_ARR_CLS, until: until };
+}
+/* 15초 주기 — 화면에 떠 있는 .arr-flash 배지 중 만료된 것만 클래스·data 제거(착륙 land-flash는 대상 아님) */
+function arrFlashTick(nowMs) {
+  const now = (nowMs != null && isFinite(nowMs)) ? Number(nowMs) : Date.now();
+  if (typeof document === "undefined" || !document.querySelectorAll) return 0;
+  let nodes;
+  try { nodes = document.querySelectorAll(".arr-flash[data-arr-flash-until]") || []; } catch (e) { return 0; }
+  let cleared = 0;
+  for (let i = 0; i < nodes.length; i++) {
+    const el = nodes[i];
+    let until = 0;
+    try { until = Number(el.getAttribute("data-arr-flash-until") || "0"); } catch (e1) { until = 0; }
+    if (!(until > 0) || now <= until) continue;
+    try {
+      el.classList.remove(ARR_BADGE_ARR_CLS);
+      el.removeAttribute("data-arr-flash-until");
+    } catch (e2) {}
+    cleared++;
+  }
+  return cleared;
+}
 /* 도착 탭 카드 빈 여백 20초 빤짝 — 누른 카드의 도착편(.live-row)에 arr-blink-tap(0.5s × 40) */
 let arrTapBlinkTimer = 0;
 let arrTapBlinkEls = [];
@@ -1492,6 +1636,8 @@ function renderLiveBlock(items) {
     const dirCls = isArr
       ? (dirLabel === "도착" ? "live-dir-arr" : (dirLabel === "착륙" ? "live-dir-land" : "live-dir-arr"))
       : "live-dir-dep";
+    /* 2027-01-02: 출도착 탭(도착 방향)의 착륙·도착 배지만 화려한 번쩍임(land-flash / arr-flash) */
+    const badgeFlash = (isArr && activeTab === "arr") ? arrBadgeFlashStateFor(it, pvDateKey(0), Date.now()) : null;
     let stCls = "";
     if (/지연/.test(st)) stCls = "warn";
     else if (/결항|회항/.test(st)) stCls = "bad";
@@ -1618,7 +1764,7 @@ function renderLiveBlock(items) {
     return `<div class="live-row ${getArrCardCls(it.f, isArr, it.ap, "")}${arrBlk ? " " + arrBlk.cls : ""}" data-live-fid="${esc(it.f)}"${arrBlk ? ` data-arr-blink="${arrBlk.kind}" data-arr-blink-until="${arrBlk.until}"` : ""}${arrBlk && arrBlk.kind === "arr" ? ` style="--arr-blink-n:${arrBlk.iter}"` : ""}>
       <div class="live-head">
         <div class="live-left">
-          ${dirLabel ? `<span class="live-dir ${dirCls}">${dirLabel}</span>` : ""}
+          ${dirLabel ? `<span class="live-dir ${dirCls}${badgeFlash ? " " + badgeFlash.cls : ""}"${badgeFlash && badgeFlash.until > 0 ? ` data-arr-flash-until="${badgeFlash.until}"` : ""}>${dirLabel}</span>` : ""}
           <span class="live-fid ${getArrFidCls(it.f, isArr, it.ap, "")}${chgFidHas(it.f) ? " has-chg" : ""}" data-fid-chg="${esc(it.f)}" role="button" tabindex="0" aria-label="${esc(fmtFid4(it.f))} 기종·AC 변경 기록 보기">${esc(fmtFid4(it.f))}${chgDotHtml(it.f)}</span>
           ${prevDayBadge}
           ${getHagiBadgeHtml(it.f, "", it.ap, "")}
@@ -13840,6 +13986,8 @@ function schedCdTick(nowMs) {
   return nodes.length;
 }
 setInterval(function () { try { schedCdTick(); } catch (e) {} }, 30000);
+/* 2027-01-02: 출도착 도착 배지(arr-flash) 5분 만료 — 15초마다 화면에 떠 있는 배지만 확인 */
+setInterval(function () { try { arrFlashTick(); } catch (e) {} }, ARR_BADGE_FLASH_TICK_MS);
 /* ==== SCHED-COUNTDOWN-BLOCK-END ==== */
 
 

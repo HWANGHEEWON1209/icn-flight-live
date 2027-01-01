@@ -2108,6 +2108,86 @@
   .live-dir-arr { background: #DC2626; color: #FFFFFF; font-weight: 800; }
   .live-dir-land { background: #FACC15; color: #111827; font-weight: 800; }
   .live-dir-dep { background: rgba(96, 165, 250, 0.2); color: #93C5FD; }
+  /* ===== ✨ 2027-01-02 지시: 출도착 탭 '도착' 방향 카드의 착륙·도착 배지 화려한 번쩍임 =====
+     · 착륙 배지(.live-dir-land.land-flash): 상태가 '착륙'인 동안 계속(도착 전환 시 OFF) — 노랑/골드 네온
+     · 도착 배지(.live-dir-arr.arr-flash): 도착 시각(e) 기준 5분 이내에만 — 초록 네온
+     · 네온 글로우(box-shadow) + 은은한 scale + 대각선 쉬머(::after)가 반짝임 */
+  .live-dir.land-flash,
+  .live-dir.arr-flash {
+    position: relative;
+    overflow: hidden;
+    height: 21px;
+    font-size: 11.5px;
+    font-weight: 900;
+    letter-spacing: 0.01em;
+    will-change: transform, box-shadow, background-color;
+  }
+  .live-dir.land-flash::after,
+  .live-dir.arr-flash::after {
+    content: "";
+    position: absolute;
+    top: -2px; bottom: -2px; left: 0;
+    width: 42%;
+    background: linear-gradient(105deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.92) 50%, rgba(255,255,255,0) 100%);
+    transform: translateX(-160%) skewX(-18deg);
+    animation: badgeShimmerSweep 1.05s linear infinite;
+    pointer-events: none;
+  }
+  @keyframes badgeShimmerSweep {
+    0% { transform: translateX(-160%) skewX(-18deg); }
+    100% { transform: translateX(330%) skewX(-18deg); }
+  }
+  @keyframes landBadgeFlash {
+    0%, 100% {
+      background-color: #FACC15; color: #111827;
+      box-shadow: 0 0 0 1.5px #FEF08A, 0 0 8px 1px #FACC15, 0 0 15px 3px rgba(245, 158, 11, 0.85);
+      transform: scale(1.05); filter: brightness(1.1);
+    }
+    22% {
+      background-color: #FFFBEB; color: #92400E;
+      box-shadow: 0 0 0 2.5px #FFFFFF, 0 0 14px 4px #FEF08A, 0 0 26px 9px rgba(250, 204, 21, 0.98);
+      transform: scale(1.15); filter: brightness(1.45);
+    }
+    46% {
+      background-color: #F59E0B; color: #FFFFFF;
+      box-shadow: 0 0 0 2px #FDE047, 0 0 12px 3px #F59E0B, 0 0 22px 7px rgba(245, 158, 11, 0.95);
+      transform: scale(1.04); filter: brightness(1.18);
+    }
+    70% {
+      background-color: #FEF08A; color: #713F12;
+      box-shadow: 0 0 0 2px #FACC15, 0 0 16px 4px #FDE047, 0 0 28px 8px rgba(254, 240, 138, 0.95);
+      transform: scale(1.11); filter: brightness(1.32);
+    }
+  }
+  .live-dir.land-flash { animation: landBadgeFlash 0.85s ease-in-out infinite; }
+  @keyframes arrBadgeFlash {
+    0%, 100% {
+      background-color: #22C55E; color: #FFFFFF;
+      box-shadow: 0 0 0 1.5px #86EFAC, 0 0 8px 1px #22C55E, 0 0 15px 3px rgba(34, 197, 94, 0.85);
+      transform: scale(1.05); filter: brightness(1.1);
+    }
+    22% {
+      background-color: #DCFCE7; color: #14532D;
+      box-shadow: 0 0 0 2.5px #FFFFFF, 0 0 14px 4px #86EFAC, 0 0 26px 9px rgba(74, 222, 128, 0.98);
+      transform: scale(1.15); filter: brightness(1.45);
+    }
+    46% {
+      background-color: #16A34A; color: #FFFFFF;
+      box-shadow: 0 0 0 2px #4ADE80, 0 0 12px 3px #22C55E, 0 0 22px 7px rgba(34, 197, 94, 0.95);
+      transform: scale(1.04); filter: brightness(1.18);
+    }
+    70% {
+      background-color: #86EFAC; color: #052E16;
+      box-shadow: 0 0 0 2px #4ADE80, 0 0 16px 4px #86EFAC, 0 0 28px 8px rgba(134, 239, 172, 0.95);
+      transform: scale(1.11); filter: brightness(1.32);
+    }
+  }
+  .live-dir.arr-flash { animation: arrBadgeFlash 0.85s ease-in-out infinite; }
+  @media (prefers-reduced-motion: reduce) {
+    .live-dir.land-flash { animation: none; background-color: #FACC15; color: #111827; box-shadow: 0 0 0 2px #FEF08A, 0 0 10px 2px #FACC15; transform: none; filter: none; }
+    .live-dir.arr-flash { animation: none; background-color: #22C55E; color: #FFFFFF; box-shadow: 0 0 0 2px #86EFAC, 0 0 10px 2px #22C55E; transform: none; filter: none; }
+    .live-dir.land-flash::after, .live-dir.arr-flash::after { animation: none; display: none; }
+  }
   .live-fid {
     font-family: "JetBrains Mono", Pretendard, monospace;
     font-weight: 800;
@@ -8322,7 +8402,7 @@
   }
   function startApp() {
     var s = document.createElement("script");
-    s.src = "app.js?v=20270101zl";
+    s.src = "app.js?v=20270102a";
     s.async = false;
     document.body.appendChild(s);
   }
