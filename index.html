@@ -5860,8 +5860,7 @@
   .sched-help-rules-list code {
     font-family: "JetBrains Mono", Pretendard, monospace;
     font-size: 10.5px; font-weight: 800;
-    padding: 0 4px; border-radius: 4px;
-    background: #0B1220; border: 1px solid rgba(148, 163, 184, 0.3); color: #FEF08A;
+    padding: 0; border: 0; background: transparent; color: #FDE047;
     word-break: break-all;
   }
   .sched-help-body .sched-help-tip { margin: 10px 0 0; }
@@ -7389,7 +7388,7 @@
           <li><span class="st-num">1단계</span><span class="st-txt">아래 <b>📋 안내 문구 복사</b> 버튼 누르기</span></li>
           <li><span class="st-num">2단계</span><span class="st-txt"><b>피클</b> 대화창에 붙여넣기</span></li>
           <li><span class="st-num">3단계</span><span class="st-txt"><b>스케쥴표 사진</b> 올리고 <span class="sched-help-steps-q">"내 ○조 스케쥴 올려줘"</span> 보내기<span class="sched-help-sub">배정표·도크 사진이 있으면 같이 올려요</span></span></li>
-          <li><span class="st-num">4단계</span><span class="st-txt">답장으로 온 <b>링크 한 번 탭</b> → <b>자동 등록 완료!</b></span></li>
+          <li><span class="st-num">4단계</span><span class="st-txt">답장 <b>링크 한 번 탭</b> → <b>자동 등록 완료!</b></span></li>
         </ol>
         <button class="sched-help-copy" id="schedHelpCopyBtn" type="button" data-label="📋 안내 문구 복사">📋 안내 문구 복사</button>
         <details class="sched-help-full">
@@ -7400,19 +7399,19 @@
         <div class="sched-help-rules" id="schedHelpRules">
           <div class="sched-help-rules-t"><span aria-hidden="true">📌</span> 적용 규칙</div>
           <ul class="sched-help-rules-list">
-            <li><b>최신 사진 1장</b>만 적용 · 이전 사진·이전 리마크 인원과 안 섞음</li>
-            <li><b>도크(DOCK)</b>는 출발편만 <code>&amp;dock=출발편:도크</code> (표에 있을 때만)</li>
-            <li><b>공동작업 조</b> <code>&amp;team=편명:조</code> (예: <code>2/30</code>, <code>17/25/24/30</code> · 앞=앞조, 뒤=뒷조)</li>
-            <li><b>고정 조 63개</b>(1~64조, 28조 제외)는 앱 기본값 → 사진 1장만으로 조 이름 자동 (<code>&amp;members=</code> 생략)</li>
-            <li><b>리마크(Remark) 교체</b>: 새 사진에 리마크 표가 있을 때만 반영 · 이름 옆 숫자 조로 옮기고, 그 조의 해당 시간대 비근무자는 빼고 교체</li>
-            <li><b>배차 차량</b> <code>&amp;cars=조번호:차량번호</code> · 링크와 함께 <b>차량 ○호 · 근무코드 ○○</b> 안내 (380 등 특별차량 포함)</li>
-            <li><b>근무코드 뒤 O = 연장 근무</b> (예: A=오전 / AO=오전+오후 연장)</li>
-            <li><b>STA 빈칸(전일 도착)</b>은 출발편 실제 기체로 전일 도착편을 찾아 짝짓고, 언제 들어온 비행기인지 함께 안내</li>
+            <li><b>최신 사진 1장</b>만 적용 · 이전 사진·리마크 인원과 안 섞음</li>
+            <li><b>도크</b>는 출발편만 <code>&amp;dock=출발편:도크</code> (표에 있을 때)</li>
+            <li><b>공동작업 조</b> <code>&amp;team=편명:조</code> (예: <code>2/30</code> · 앞=앞조, 뒤=뒷조)</li>
+            <li><b>고정 조 63개</b>(1~64조, 28조 제외) 앱 내장 → <code>&amp;members=</code> 없이 조 이름 자동</li>
+            <li><b>리마크(Remark)</b>는 새 사진에 표가 있을 때만 · 이름 옆 숫자 조로 이동, 그 조의 해당 시간대 비근무자는 교체</li>
+            <li><b>배차 차량</b> <code>&amp;cars=조번호:차량번호</code> · 함께 <b>차량 ○호 · 근무코드 ○○</b> 안내 (380 등 특별차량 포함)</li>
+            <li><b>근무코드 뒤 O = 연장 근무</b> (예: A=오전 / AO=오전+오후)</li>
+            <li><b>STA 빈칸(전일 도착)</b>은 출발편 기체로 전일 도착편을 찾아 짝짓고 도착 시각 안내</li>
             <li><b>인천 출도착 국내선·내항기</b>(예: KE1404)도 똑같이 링크에 포함</li>
-            <li><b>특별편</b>(중정비·장착물하기·전량하기·AM090 등)은 <code>&amp;manual=편명|방향|시간|기종|AC|메모</code>로 <b>표 기준</b> 카드 표시 (실시간에 잡히면 실시간 우선)</li>
-            <li><b>연결은 출발편 AC(기체번호) 기준</b> · 표와 달라도 빼지 않고 <b>확인바람</b> 표시 · <code>&amp;note=편명:확인바람</code> · 출도착 AC가 다르면 자동 <b>⚠️ 확인바람</b> 배지</li>
-            <li><b>KE020 → KE20</b> 앞 0 정리 · 도크·배정표 사진이 없으면 해당 파라미터는 생략</li>
-            <li><b>편명을 누르면</b> 최근 2일 기종·AC 변경 기록 표시 (기록 있는 편명 옆 주황 점)</li>
+            <li><b>특별편</b>(중정비·장착물하기·AM090 등)은 <code>&amp;manual=편명|방향|시간|기종|AC|메모</code> <b>표 기준</b> 카드 (실시간 잡히면 실시간 우선)</li>
+            <li><b>연결은 출발편 AC(기체번호) 기준</b> · 표와 달라도 빼지 않고 확인바람 + <code>&amp;note=편명:확인바람</code> · AC 다르면 자동 ⚠️ 확인바람 배지</li>
+            <li><b>KE020 → KE20</b> 앞 0 정리 · 도크·배정표 사진 없으면 해당 파라미터 생략</li>
+            <li><b>편명을 누르면</b> 최근 2일 기종·AC 변경 기록 (기록 있는 편명 옆 주황 점)</li>
           </ul>
         </div>
         <div class="sched-help-caution" id="schedHelpCaution">
