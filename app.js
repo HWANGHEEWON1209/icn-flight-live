@@ -10306,10 +10306,78 @@ function clearAllSchedTeamMembers() {
   schedTeamMembers = Object.create(null);
   saveSchedTeamMembers();
 }
+/* ───── 2027-01-01 지시: 작업조별 배차 차량 번호 (ke_sched_team_cars · 당일 스코프)
+   · 작업조 이름 옆에 '· 차량 28호'를 함께 표시한다.
+   · localStorage["ke_sched_team_cars"] = 조번호→차량번호 JSON 맵 (예: {"29":"28","30":"13"})
+   · ke_sched_team_cars_day 에 그 날짜(YYYYMMDD)를 함께 저장하고 자정에 자동 초기화(배차는 매일 바뀜).
+   · ?cars=29:28|30:13|25:5 1탭 링크로 저장(주소에서 cars 파라미터 제거).
+   · 값에 '차량'이나 '호'가 이미 붙어 와도 숫자만 남겨 저장하므로 '호호' 중복이 없다.
+   · 전체 지우기 때 함께 정리(× 삭제는 편별 조만 지우고 조 번호→차량 맵은 유지). */
+const SCHED_TEAM_CARS_LS_KEY = "ke_sched_team_cars";
+const SCHED_TEAM_CARS_DAY_LS_KEY = "ke_sched_team_cars_day";
+let schedTeamCars = loadSchedTeamCars();
+function schedCleanCarVal(v) {
+  let s = String(v == null ? "" : v).replace(/[\u0000-\u001f\u007f]/g, " ").trim();
+  s = s.replace(/\s+/g, " ");
+  s = s.replace(/^차량\s*/, "").replace(/\s*호$/, "").trim();
+  if (!/^\d{1,4}$/.test(s)) return "";
+  return s;
+}
+function schedCarLabel(v) {
+  const c = schedCleanCarVal(v);
+  return c ? ("차량 " + c + "호") : "";
+}
+function loadSchedTeamCars() {
+  const out = Object.create(null);
+  try {
+    const raw = localStorage.getItem(SCHED_TEAM_CARS_LS_KEY);
+    if (!raw) return out;
+    const day = localStorage.getItem(SCHED_TEAM_CARS_DAY_LS_KEY) || "";
+    const today = pvDateKey(0);
+    if (day !== today) {
+      /* 자정 날짜 전환 → 전날 배차 차량 자동 초기화 */
+      try { localStorage.removeItem(SCHED_TEAM_CARS_LS_KEY); localStorage.removeItem(SCHED_TEAM_CARS_DAY_LS_KEY); } catch (e0) {}
+      return out;
+    }
+    const obj = JSON.parse(raw);
+    if (!obj || typeof obj !== "object" || Array.isArray(obj)) return out;
+    const ks = Object.keys(obj);
+    for (let i = 0; i < ks.length; i++) {
+      const key = String(ks[i] == null ? "" : ks[i]).trim();
+      const val = schedCleanCarVal(obj[ks[i]]);
+      if (/^\d{1,4}$/.test(key) && val) out[key] = val;
+    }
+  } catch (e) {}
+  return out;
+}
+function saveSchedTeamCars() {
+  try {
+    const clean = {};
+    const ks = Object.keys(schedTeamCars || {});
+    for (let i = 0; i < ks.length; i++) {
+      const key = String(ks[i] == null ? "" : ks[i]).trim();
+      const val = schedCleanCarVal(schedTeamCars[ks[i]]);
+      if (/^\d{1,4}$/.test(key) && val) clean[key] = val;
+    }
+    if (!Object.keys(clean).length) {
+      localStorage.removeItem(SCHED_TEAM_CARS_LS_KEY);
+      localStorage.removeItem(SCHED_TEAM_CARS_DAY_LS_KEY);
+    } else {
+      localStorage.setItem(SCHED_TEAM_CARS_LS_KEY, JSON.stringify(clean));
+      localStorage.setItem(SCHED_TEAM_CARS_DAY_LS_KEY, pvDateKey(0));
+    }
+  } catch (e) {}
+}
+function clearAllSchedTeamCars() {
+  schedTeamCars = Object.create(null);
+  saveSchedTeamCars();
+}
 /* 원문 조 문자열 → 카드 배지 표시 {text, aria} — 슬래시 앞=앞조 · 3개면 가운데=중간조 · 4개 이상은 가운데 전부=중간조
    2027-01-01 지시 2: membersMap[조번호] 이름이 있으면 '{조번호}조 이름,이름' · 이름 있는 조는 ' / '로 이어 통째로 한 줄 가로 배치(접두어 없음) ·
-   이름이 하나도 없으면 기존 숫자 조 폴백('30조' · '앞2 · 뒤30' · '앞1 · 중2 · 뒤3') 그대로 유지. */
-function schedTeamInfo(raw, membersMap) {
+   이름이 하나도 없으면 기존 숫자 조 폴백('30조' · '앞2 · 뒤30' · '앞1 · 중2 · 뒤3') 그대로 유지.
+   2027-01-01 지시: carsMap[조번호] 배차 차량이 있으면 이름 뒤에 ' · 차량 28호'를 함께 붙인다(이름 없이 차량만 있으면 '30조 · 차량 13호').
+   rows[{label, car}] — label='29조 장순철,이준민', car='· 차량 28호' · items[]는 차량까지 합친 한 줄 표시 문자열. */
+function schedTeamInfo(raw, membersMap, carsMap) {
   const orig = schedCleanTeamVal(raw);
   if (!orig) return null;
   const parts = orig.split("/").map(function (x) { return x.trim(); }).filter(Boolean);
@@ -10325,25 +10393,34 @@ function schedTeamInfo(raw, membersMap) {
   }
   const n = parts.length;
   const mm = membersMap || (typeof schedTeamMembers !== "undefined" ? schedTeamMembers : null);
+  const cm = carsMap || (typeof schedTeamCars !== "undefined" ? schedTeamCars : null);
   const names = [];
+  const cars = [];
   let anyName = false;
+  let anyCar = false;
   for (let i = 0; i < n; i++) {
     const nm = (mm && mm[parts[i]]) ? schedCleanMemberVal(mm[parts[i]]) : "";
+    const car = (cm && cm[parts[i]]) ? schedCleanCarVal(cm[parts[i]]) : "";
     names.push(nm);
+    cars.push(car);
     if (nm) anyName = true;
+    if (car) anyCar = true;
   }
-  if (anyName) {
+  if (anyName || anyCar) {
     const items = [];
+    const rows = [];
     const ariaParts = [];
     for (let i = 0; i < n; i++) {
       const label = parts[i] + "조" + (names[i] ? " " + names[i] : "");
-      items.push(label);
+      const carTxt = cars[i] ? schedCarLabel(cars[i]) : "";
+      items.push(label + (carTxt ? " · " + carTxt : ""));
+      rows.push({ label: label, car: carTxt ? ("· " + carTxt) : "" });
       let role = "";
       if (n === 2) role = (i === 0) ? "앞조 " : "뒷조 ";
       else if (n >= 3) role = (i === 0) ? "앞조 " : (i === n - 1 ? "뒷조 " : "중간조 ");
-      ariaParts.push(role + label);
+      ariaParts.push(role + label + (carTxt ? " · " + carTxt : ""));
     }
-    return { text: items.join(" / "), aria: "공동작업: " + ariaParts.join(" · "), raw: false, items: items };
+    return { text: items.join(" / "), aria: "공동작업: " + ariaParts.join(" · "), raw: false, items: items, rows: rows };
   }
   if (n === 1) return { text: parts[0] + "조", aria: "공동작업: " + parts[0] + "조", raw: false };
   if (n === 2) return { text: "앞" + parts[0] + " · 뒤" + parts[1], aria: "공동작업: 앞조 " + parts[0] + "조 · 뒷조 " + parts[1] + "조", raw: false };
@@ -10698,8 +10775,8 @@ function schedCardHtml(it, isArr, dayMmdd) {
   const dockVal = isArr ? "" : schedDockOf(it.fid);
   const dockHtml = dockVal ? `\n    <div class="sched-dock-line"><span class="sched-dock-badge" title="도크 ${esc(dockVal)}">도크${esc(dockVal)}</span></div>` : "";
   /* 2027-01-01 지시: 공동작업 조 배지 — 도착편·출발편 카드 모두, sched-ac-line 바로 위에 작게 */
-  const teamInfo = schedTeamInfo(schedTeamOf(it.fid), schedTeamMembers);
-  const teamInner = teamInfo ? (teamInfo.items ? teamInfo.items.map(function (t) { return '<span class="sched-team-item">' + esc(t) + '</span>'; }).join(" / ") : esc(teamInfo.text)) : "";
+  const teamInfo = schedTeamInfo(schedTeamOf(it.fid), schedTeamMembers, schedTeamCars);
+  const teamInner = teamInfo ? (teamInfo.rows ? teamInfo.rows.map(function (r) { return '<span class="sched-team-item">' + esc(r.label) + (r.car ? ' <span class="sched-team-car">' + esc(r.car) + '</span>' : '') + '</span>'; }).join(" / ") : esc(teamInfo.text)) : "";
   const teamHtml = teamInfo ? `\n    <div class="sched-team-line"><span class="sched-team-badge" title="${esc(teamInfo.aria)}" aria-label="${esc(teamInfo.aria)}">${teamInner}</span></div>` : "";
   const gate = it.gate || "-";
   const city = it.nm || it.ap || "-";
@@ -10994,6 +11071,7 @@ function renderSchedTab() {
   schedDocks = loadSchedDocks(); /* 2026-12-31: 자정 날짜 전환 시 전날 도크 자동 초기화 반영 */
   schedTeams = loadSchedTeams(); /* 2027-01-01: 자정 날짜 전환 시 전날 공동작업 조 자동 초기화 반영 */
   schedTeamMembers = loadSchedTeamMembers(); /* 2027-01-01 지시 2: 자정 날짜 전환 시 전날 멤버 이름 자동 초기화 반영 */
+  schedTeamCars = loadSchedTeamCars(); /* 2027-01-01 지시: 자정 날짜 전환 시 전날 배차 차량 번호 자동 초기화 반영 */
   const dayName = "오늘";
   const model = buildSchedModel(schedFids);
   schedLastModel = model;
@@ -11780,6 +11858,7 @@ function clearSchedAll() {
   clearAllSchedDocks(); /* 2026-12-31: 전체 지우기 시 도크 배정도 전부 초기화 */
   clearAllSchedTeams(); /* 2027-01-01: 전체 지우기 시 공동작업 조도 전부 초기화 */
   clearAllSchedTeamMembers(); /* 2027-01-01 지시 2: 전체 지우기 시 공동작업 조 멤버 이름도 전부 초기화 */
+  clearAllSchedTeamCars(); /* 2027-01-01 지시: 전체 지우기 시 배차 차량 번호도 전부 초기화 */
   showToast(`스케쥴 ${n}편을 모두 지웠어요`);
   renderSchedTab();
   return true;
@@ -11810,7 +11889,7 @@ function stripSchedUrlParams() {
       if (!kv) return false;
       let k = kv.split("=")[0] || "";
       try { k = decodeURIComponent(k); } catch (e) {}
-      return k !== "addsched" && k !== "sday" && k !== "dock" && k !== "team" && k !== "members";
+      return k !== "addsched" && k !== "sday" && k !== "dock" && k !== "team" && k !== "members" && k !== "cars";
     });
     const clean = String(loc.pathname || "") + (parts.length ? "?" + parts.join("&") : "") + String(loc.hash || "");
     if (window.history && typeof window.history.replaceState === "function") {
@@ -11825,7 +11904,8 @@ function applyAddSchedFromUrl() {
   const dockRaw = schedQueryValue(search, "dock");
   const teamRaw = schedQueryValue(search, "team");
   const membersRaw = schedQueryValue(search, "members");
-  if (!qRaw && !sdayParam && !dockRaw && !teamRaw && !membersRaw) return null;
+  const carsRaw = schedQueryValue(search, "cars");
+  if (!qRaw && !sdayParam && !dockRaw && !teamRaw && !membersRaw && !carsRaw) return null;
   const toks = String(qRaw || "").split(/[,\s]+/).map(x => x.trim().toUpperCase()).filter(Boolean);
   const ids = [];
   let added = 0, existed = 0, invalid = 0;
@@ -11915,21 +11995,46 @@ function applyAddSchedFromUrl() {
     }
     if (membersSet > 0) saveSchedTeamMembers();
   }
+  /* 2027-01-01 지시: &cars=29:28|30:13|25:5 — 조 번호→배차 차량 번호를 ke_sched_team_cars(당일)에 저장
+     파이프(|)로 조 구분 · 콜론(:)/등호(=)로 조번호:차량번호 분리 · '차량'·'호'가 붙어 와도 숫자만 저장 · 빈 값·잘못된 값 무시 */
+  const carToks = String(carsRaw || "").split(/[|\n]+/).map(x => x.trim()).filter(Boolean);
+  let carsSet = 0;
+  if (carToks.length) {
+    schedTeamCars = loadSchedTeamCars();
+    for (let ci = 0; ci < carToks.length; ci++) {
+      let tk = carToks[ci];
+      let cut = tk.indexOf(":");
+      if (cut < 0) cut = tk.indexOf("=");
+      if (cut <= 0) continue;
+      let ck = tk.slice(0, cut).trim();
+      let cv = tk.slice(cut + 1).trim();
+      try { ck = decodeURIComponent(ck); } catch (eC1) {}
+      try { cv = decodeURIComponent(cv); } catch (eC2) {}
+      ck = String(ck || "").trim();
+      const cvClean = schedCleanCarVal(cv);
+      if (!/^\d{1,4}$/.test(ck) || !cvClean) continue;
+      schedTeamCars[ck] = cvClean;
+      carsSet++;
+    }
+    if (carsSet > 0) saveSchedTeamCars();
+  }
   stripSchedUrlParams();
-  if (ids.length || docksSet || teamsSet || membersSet || sdayParam) { try { switchTab("sched"); } catch (e3) {} }
+  if (ids.length || docksSet || teamsSet || membersSet || carsSet || sdayParam) { try { switchTab("sched"); } catch (e3) {} }
   let msg = "";
   if (added > 0) msg = "스케쥴에 " + added + "편 추가했어요!";
   else if (existed > 0) msg = "이미 스케쥴에 있는 편이에요 (" + existed + "편)";
   else if (sdayParam) msg = "오늘 스케쥴을 열었어요";
   else if (teamsSet > 0) msg = "공동작업 조 " + teamsSet + "편을 저장했어요";
+  else if (membersSet > 0 && carsSet > 0) msg = "공동작업 조 이름 " + membersSet + "개 · 배차 차량 " + carsSet + "개를 저장했어요";
   else if (membersSet > 0) msg = "공동작업 조 이름 " + membersSet + "개를 저장했어요";
+  else if (carsSet > 0) msg = "배차 차량 " + carsSet + "개를 저장했어요";
   else msg = "편명을 찾지 못했어요";
   try { showToast(msg); } catch (e4) {}
-  return { requested: toks, ids: ids, added: added, existed: existed, invalid: invalid, docksSet: docksSet, teamsSet: teamsSet, membersSet: membersSet, day: "today", message: msg };
+  return { requested: toks, ids: ids, added: added, existed: existed, invalid: invalid, docksSet: docksSet, teamsSet: teamsSet, membersSet: membersSet, carsSet: carsSet, day: "today", message: msg };
 }
 
 /* 2026-12-31 지시: 📸 사진 하나로 내 스케쥴 띄우기 — 채팅창에 같이 보낼 안내 문구(복사 버튼) */
-const SCHED_HELP_COPY_TEXT = "이 앱(https://hwangheewon1209.github.io/icn-flight-live/)은 코드 수정 필요 없이 아래 형식의 링크 한 줄만 만들어 주면 돼. 아래 규칙대로 스케쥴표 사진을 읽어서 링크를 만들어 줘. 한 번 등록해 두면 다음부턴 \"OO조 스케쥴 올려줘\" 한마디만 해도 같은 형식으로 만들어 줘.\n[사진 읽는 규칙]\n※ 항상 방금 올린 최신 사진 기준으로만 적용하고, 이전 사진이나 이전 Remark(리마크) 인원과 섞지 말 것.\n1. [OO조] 도착편·출발편 편명과 연결편(C FLT) 읽기 (연결 없는 단독 도착편·단독 출발편도 그대로 포함)\n2. 도크(DOCK) 번호가 표에 있으면 출발편만 &dock=출발편:도크번호,... (없으면 &dock= 생략)\n3. 공동작업 조는 &team=편명:조,... (예: 2/30, 17/25/24/30, 단독 30 · 슬래시 앞=앞조, 뒤=뒷조, 3조 이상=앞조/중간조/뒷조)\n4. 조원 배정표 사진이 함께 있으면 &members=조번호:이름,이름|조번호:이름,이름\n   - 이름 앞 빨간 숫자 = 고정 조 번호(변하지 않음)\n   - Remark(리마크)에 적힌 이름+숫자는 매일 바뀜 → 원래 조에서 빼고 Remark 숫자의 조로 옮겨서 표기\n5. 표 하단 배차표가 보이면 링크와 함께 '차량 ○호 · 근무코드 ○○'(예: 380 있으면 특별차량 380 추가) 한 줄로 같이 알려 주기\n6. KE020처럼 앞 0이 붙은 편명은 실제 운항 조회용 KE20 형식으로 정리\n7. 도크나 배정표 사진이 없으면 해당 파라미터(&dock=, &members=)는 빼고 만들 것\n[완성 링크 형식 (한 줄)]\nhttps://hwangheewon1209.github.io/icn-flight-live/?addsched=도착편,출발편,...&dock=출발편:도크번호,...&team=편명:조(예:2/30),...&members=조번호:이름,이름|조번호:이름,이름\n예) ?addsched=KE100,KE101&team=KE100:1/2,KE101:1/2&members=1:홍길동,김철수|2:이영희,박민수";
+const SCHED_HELP_COPY_TEXT = "이 앱(https://hwangheewon1209.github.io/icn-flight-live/)은 코드 수정 필요 없이 아래 형식의 링크 한 줄만 만들어 주면 돼. 아래 규칙대로 스케쥴표 사진을 읽어서 링크를 만들어 줘. 한 번 등록해 두면 다음부턴 \"OO조 스케쥴 올려줘\" 한마디만 해도 같은 형식으로 만들어 줘.\n[사진 읽는 규칙]\n※ 항상 방금 올린 최신 사진 기준으로만 적용하고, 이전 사진이나 이전 Remark(리마크) 인원과 섞지 말 것.\n1. [OO조] 도착편·출발편 편명과 연결편(C FLT) 읽기 (연결 없는 단독 도착편·단독 출발편도 그대로 포함)\n2. 도크(DOCK) 번호가 표에 있으면 출발편만 &dock=출발편:도크번호,... (없으면 &dock= 생략)\n3. 공동작업 조는 &team=편명:조,... (예: 2/30, 17/25/24/30, 단독 30 · 슬래시 앞=앞조, 뒤=뒷조, 3조 이상=앞조/중간조/뒷조)\n4. 조원 배정표 사진이 함께 있으면 &members=조번호:이름,이름|조번호:이름,이름\n   - 이름 앞 빨간 숫자 = 고정 조 번호(변하지 않음)\n   - Remark(리마크)에 적힌 이름+숫자는 매일 바뀜 → 원래 조에서 빼고 Remark 숫자의 조로 옮겨서 표기\n5. 표 하단 배차표가 보이면 조별 차량 번호를 &cars=조번호:차량번호|조번호:차량번호 로 넣어 줘 (숫자만 · 예: &cars=29:28|30:13|25:5 → 작업조 이름 옆에 '· 차량 28호'가 자동으로 함께 표시됨)\n   - 380 등 특별차량이나 근무코드(AO·AA 등)는 링크와 함께 '차량 ○호 · 근무코드 ○○'(예: 380 있으면 특별차량 380 추가) 한 줄로 같이 알려 주기\n6. KE020처럼 앞 0이 붙은 편명은 실제 운항 조회용 KE20 형식으로 정리\n7. 도크나 배정표 사진이 없으면 해당 파라미터(&dock=, &members=, &cars=)는 빼고 만들 것\n[완성 링크 형식 (한 줄)]\nhttps://hwangheewon1209.github.io/icn-flight-live/?addsched=도착편,출발편,...&dock=출발편:도크번호,...&team=편명:조(예:2/30),...&members=조번호:이름,이름|조번호:이름,이름&cars=조번호:차량번호|조번호:차량번호\n예) ?addsched=KE100,KE101&team=KE100:1/2,KE101:1/2&members=1:홍길동,김철수|2:이영희,박민수&cars=1:5|2:13";
 (function initSchedHelp() {
   const pre = document.getElementById("schedHelpCopyText");
   if (pre) pre.textContent = SCHED_HELP_COPY_TEXT;
