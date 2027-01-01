@@ -6113,6 +6113,45 @@
   body.night-dim .sched-chg-badge.chg-type { background: rgba(167, 139, 250, 0.16); border-color: rgba(196, 181, 253, 0.5); color: #DDD6FE; }
   body.night-dim .sched-line { opacity: 0.82; }
 
+  /* ===== 🛫 2027-01-01 지시: 출발 완료된 출발편 — '출발' 배지 + 연결 도착편·연결선까지 흑백 =====
+     · 오늘 출발 완료(r에 '출발', 결항·회항 제외)한 출발편은 자정(00:00 KST) 전까지 오늘 출발 열 자리에 그대로
+       (익일 롤포워드 폐지) · 출발편 카드 .sched-top 에 '출발' 배지
+     · 출발편 카드 + 그와 연결된 도착편 카드 = is-departed(grayscale) · 연결쌍은 is-departed-pair
+     · 가운데 SVG 연결선 .sched-line · 양 끝 점 .sched-dot 도 is-departed 무채색 회색
+     · 출발 전(빈 r·탑승중·탑승마감·지연·결항·회항) 편과 그 연결은 기존 컬러 그대로 */
+  .sched-dep-status {
+    display: inline-flex; align-items: center; flex: none;
+    padding: 1px 6px;
+    border-radius: 6px;
+    font-size: 10.5px; font-weight: 900; line-height: 1.3; letter-spacing: -0.01em;
+    color: #FFFFFF; background: #0E0E12;
+    border: 1.5px solid #E5E7EB;
+    box-shadow: 0 0 6px rgba(255, 255, 255, 0.30);
+    white-space: nowrap;
+  }
+  html[data-theme="light"] .sched-dep-status { color: #FFFFFF; background: #111114; border-color: #D1D5DB; }
+  body.night-dim .sched-dep-status { color: #FFFFFF; background: #050507; border-color: #F3F4F6; box-shadow: 0 0 7px rgba(255, 255, 255, 0.34); }
+  .sched-card.is-departed {
+    filter: grayscale(1) brightness(0.86);
+    opacity: 0.86;
+    border-color: #7C7C82;
+  }
+  .sched-line.is-departed { stroke: #8E8E93; opacity: 0.5; }
+  .sched-dot.is-departed { fill: #8E8E93; opacity: 0.5; }
+  .sched-line.is-departed.is-sel { opacity: 0.85; }
+  .sched-dot.is-departed.is-sel { opacity: 0.9; }
+  body.night-dim .sched-line.is-departed { opacity: 0.5; }
+  body.night-dim .sched-dot.is-departed { opacity: 0.5; }
+  /* 출발 완료 쌍: 도착편의 착륙/도착 상태 빤짝임은 억제해 차분한 흑백 유지 — 빈 여백 20초 빤짝임은 흑백 그대로 동작 */
+  .sched-card.is-departed.arr-blink-land,
+  .sched-card.is-departed.arr-blink-done { animation: none; }
+  @keyframes schedPairBlinkDep {
+    0%, 100% { border-color: #7C7C82; box-shadow: 0 0 0 0 rgba(255, 255, 255, 0); opacity: 1; filter: grayscale(1) brightness(0.86); }
+    12%, 44%, 78% { border-color: #E5E7EB; box-shadow: 0 0 0 3px #E5E7EB, 0 0 24px rgba(255, 255, 255, 0.85); opacity: 1; filter: grayscale(1) brightness(2.0) drop-shadow(0 0 6px rgba(255, 255, 255, 0.9)); }
+    28%, 60% { border-color: #BFC2C6; box-shadow: 0 0 0 3px #D1D5DB, 0 0 24px rgba(255, 255, 255, 0.75); opacity: 1; filter: grayscale(1) brightness(1.7) drop-shadow(0 0 6px rgba(255, 255, 255, 0.85)); }
+  }
+  .sched-card.is-departed.sched-pair-blink { animation: schedPairBlinkDep 0.5s ease-in-out 40; }
+
   /* ==== 🎨 2026-12-31: 테마 스킨 4종 (html[data-skin="..."]) ====
      · default = data-skin 속성 없음 → 아래 규칙이 하나도 적용되지 않아 기존 색 100% 그대로.
      · ke_sky(KE 스카이블루) · tower_neon(관제탑 네온) · oled_black(올블랙)만 표면/변수 색을 바꾼다.
@@ -7753,7 +7792,7 @@
   }
   function startApp() {
     var s = document.createElement("script");
-    s.src = "app.js?v=20270101e";
+    s.src = "app.js?v=20270101f";
     s.async = false;
     document.body.appendChild(s);
   }

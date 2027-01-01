@@ -10035,6 +10035,8 @@ const SCHED_TIGHT_MIN = 120;
 /* 2026-12-31 지시: 연결쌍마다 전부 다른 진한 색 — 테두리·SVG 연결선·편명 글자색이 1:1 일치. 타이트(<120분)는 진한 주황/빨강 */
 const SCHED_PAIR_COLORS = ["#00E5FF", "#FFC400", "#00E676", "#FF4D8D", "#C084FC", "#C6FF00"];
 const SCHED_TIGHT_COLOR = "#FF4D00";
+/* 2027-01-01: 출발 완료된 출발편과 연결된 연결선·점의 무채색 회색(흑백 처리) */
+const SCHED_DEPARTED_COLOR = "#8E8E93";
 let schedFids = loadSchedFids();
 let schedSelPair = "";
 let schedLastModel = null;
@@ -10201,11 +10203,16 @@ function makeSchedItem(fid, rec, dir, dateMmdd, dayNum, dateKey) {
   const eM = hhmmToMin(rec.e);
   const delayMin = (typeof calcDelayMinutes === "function") ? calcDelayMinutes(rec) : 0;
   const delayed = /지연/.test(String(rec.r || "")) || delayMin >= 5;
+  /* 2027-01-01 지시: 출발편(!isArr)의 rec.r에 '출발'이 있고 결항·회항이 아니면 departed = true
+     → 오늘 자리 유지(익일 롤포워드 폐지) + '출발' 배지 + 연결 도착편·연결선까지 흑백 처리 */
+  const rTxt = String(rec.r || "");
+  const departed = (dir === "D") && /출발/.test(rTxt) && !/결항|회항/.test(rTxt);
   return {
     fid: fid, dir: dir, rec: rec, dateMmdd: dateMmdd, dayNum: dayNum, dateKey: String(dateKey || ""),
     mins: mins, absMin: (dayNum != null ? dayNum : 0) * 1440 + mins,
     changed: (sM != null && eM != null && sM !== eM),
     delayMin: delayMin, delayed: delayed,
+    departed: departed, departedPair: false,
     ap: String(rec.ap || "").trim().toUpperCase(),
     nm: String(rec.nm || "").trim(),
     gate: String(rec.g || "").trim(),
@@ -10264,23 +10271,18 @@ function buildSchedModel(fids) {
   const nextMmdd = schedMmddFromKey(nextKey);
   const nextDayNum = (dayNum != null) ? dayNum + 1 : gtDayNum(nextMmdd);
   const nextMap = schedPreviewMapFor(nextKey);
-  /* 2-0) 익일 롤포워드 판정 — 오늘 출발편이 이미 출발 완료(r에 '출발')됐고
-     내일 미리보기(live_preview[내일])에 같은 편명의 출발편이 있으면 오늘 카드 대신 '내일 예정'으로 넘긴다.
-     · 아직 출발 전(r이 비어 있음·탑승중·탑승마감·지연 등)인 오늘 편은 절대 넘기지 않는다.
-     · 도착편에는 쓰지 않는다 — 오늘 도착편은 내일 출발편과 reg로 연결되므로 그대로 오늘 카드로 둔다. */
-  const rollDeps = Object.create(null);
-  /* 1) 출발편 — 오늘(live_icn) 출발하는 편(단, 이미 출발 끝난 편이 내일에도 있으면 2-0으로 넘김) */
+  /* 2-0) 2027-01-01 지시: 익일 롤포워드 폐지 — 오늘 출발 완료(r에 '출발')한 출발편을 '내일 예정'으로 넘기지 않는다.
+     · 오늘 출발한 편은 자정(00:00 KST) 전까지 오늘 출발 열 자리에 그대로 남고 기존 연결(pairKey)도 유지한다.
+       대신 출발편 카드에 '출발' 배지 + 연결된 도착편·연결선까지 흑백(departed)으로 표시한다.
+     · 자정이 지나 pvDateKey(0)이 다음 날로 넘어가면 buildSchedModel 이 새 날의 실시간 카드로 자동 전환된다.
+     · 오늘(live_icn)·어제(live_past)에 아예 없는 편명이 내일 미리보기(live_preview[내일])에만 있으면
+       기존대로 아래 2-1)에서 점선 '예정' 카드로 보여 준다. */
+  /* 1) 출발편 — 오늘(live_icn) 출발하는 편 전부(출발 완료 포함 · 오늘 자리 유지) */
   const deps = [];
   for (let i = 0; i < fids.length; i++) {
     const fid = fids[i];
     const rec = todayMap[fid];
     if (!rec || rec.d !== "D") continue;
-    const nRec = nextMap[fid];
-    const rDone = String(rec.r || "").trim();
-    if (/출발/.test(rDone) && !/결항|회항/.test(rDone) && nRec && String(nRec.d || "").trim().toUpperCase() === "D") {
-      rollDeps[fid] = true;
-      continue;
-    }
     const it = makeSchedItem(fid, rec, "D", dayMmdd, dayNum, dayKey);
     if (it) deps.push(it);
   }
@@ -10305,10 +10307,8 @@ function buildSchedModel(fids) {
   for (let i = 0; i < fids.length; i++) {
     const fid = fids[i];
     let found = false;
-    if (!rollDeps[fid]) {
-      for (let j = 0; j < arrCands.length; j++) { if (arrCands[j].fid === fid) { found = true; break; } }
-      if (!found) for (let j = 0; j < deps.length; j++) { if (deps[j].fid === fid) { found = true; break; } }
-    }
+    for (let j = 0; j < arrCands.length; j++) { if (arrCands[j].fid === fid) { found = true; break; } }
+    if (!found) for (let j = 0; j < deps.length; j++) { if (deps[j].fid === fid) { found = true; break; } }
     if (found) continue;
     const pRec = nextMap[fid];
     const pDir = (pRec && String(pRec.d || "").toUpperCase() === "D") ? "D" : "A";
@@ -10316,6 +10316,7 @@ function buildSchedModel(fids) {
     if (pIt) {
       pIt.upcoming = true;
       pIt.delayed = false; pIt.delayMin = 0; pIt.changed = false;
+      pIt.departed = false; pIt.departedPair = false;
       pIt.pairKey = ""; pIt.pairColor = ""; pIt.stayMin = null; pIt.tight = false;
       if (pDir === "A") upArr.push(pIt); else upDep.push(pIt);
       model.upcoming.push(fid);
@@ -10365,6 +10366,8 @@ function buildSchedModel(fids) {
     L.arr.tight = L.stay < SCHED_TIGHT_MIN; L.dep.tight = L.arr.tight;
     /* 2026-12-30 지시: 스케쥴 출발 카드에 '체류' 대신 연결 도착편 도착 시간('도착 HH:MM')을 표시 — 출발편이 연결된 도착편을 참조 */
     L.dep.pairArr = L.arr;
+    /* 2027-01-01 지시: 연결된 출발편이 이미 출발 완료면 연결쌍 전체(도착편 카드 + 출발편 카드 + SVG 연결선·점)를 흑백으로 */
+    if (L.dep.departed) { L.dep.departedPair = true; L.arr.departed = true; L.arr.departedPair = true; }
   }
   /* 4) 표시할 도착 카드 — 오늘/어제 편명당 1장(짝이 생긴 후보 → 선택한 날 도착 → 전날 밤 도착 순) + 내일 예정 카드는 열 끝에 */
   const chosenArr = [];
@@ -10393,7 +10396,7 @@ function buildSchedModel(fids) {
     const color = a.tight ? SCHED_TIGHT_COLOR : SCHED_PAIR_COLORS[pi % SCHED_PAIR_COLORS.length];
     a.pairColor = color;
     for (let j = 0; j < depAll.length; j++) { if (depAll[j].pairKey === a.pairKey) { depAll[j].pairColor = color; break; } }
-    model.pairs.push({ key: a.pairKey, arrFid: a.fid, depFid: a.pairKey.split("|")[1] || "", stayMin: a.stayMin, tight: a.tight, color: color });
+    model.pairs.push({ key: a.pairKey, arrFid: a.fid, depFid: a.pairKey.split("|")[1] || "", stayMin: a.stayMin, tight: a.tight, color: color, departed: !!a.departed });
     pi++;
   }
   model.arr = arrAll;
@@ -10469,6 +10472,9 @@ function schedCardHtml(it, isArr, dayMmdd) {
   if (it.pairKey) cls.push("has-pair");
   if (it.tight) cls.push("is-tight");
   if (it.pairKey && it.pairKey === schedSelPair) cls.push("is-sel");
+  /* 2027-01-01 지시: 출발 완료 출발편(및 그와 연결된 도착편)은 카드 전체 흑백(is-departed) · 연결쌍은 is-departed-pair */
+  if (it.departed) cls.push("is-departed");
+  if (it.departed && it.departedPair) cls.push("is-departed-pair");
   const idAttr = (isArr ? "schedArrCard-" : "schedDepCard-") + it.fid;
   const rec = it.rec || {};
   /* 2026-12-31 지시: 스케쥴 도착편 카드에도 착륙/도착 배지 + 같은 자동 빤짝임(착륙=무한 / 도착=3분)
@@ -10477,7 +10483,10 @@ function schedCardHtml(it, isArr, dayMmdd) {
   const arrStHtml = arrStKind === "arr"
     ? `<span class="sched-arr-status live-dir live-dir-arr" title="도착">도착</span>`
     : (arrStKind === "land" ? `<span class="sched-arr-status live-dir live-dir-land" title="착륙">착륙</span>` : "");
-  const arrBlk = isArr ? arrBlinkStateFor({ f: it.fid, r: rec.r, e: rec.e, actual: rec.actual, actualTime: rec.actualTime }, it.dateKey) : null;
+  /* 2027-01-01 지시: 연결된 출발편이 이미 출발 완료면 도착편의 착륙/도착 깜빡임은 억제하고 차분한 흑백으로만 보인다 */
+  const arrBlk = (isArr && !it.departed) ? arrBlinkStateFor({ f: it.fid, r: rec.r, e: rec.e, actual: rec.actual, actualTime: rec.actualTime }, it.dateKey) : null;
+  /* 2027-01-01 지시: 출발편이 출발 완료면 .sched-top 에 '출발' 배지 — 흑백 카드에서도 또렷한 짙은 차콜 + 흰 글씨 */
+  const depStatusHtml = (!isArr && it.departed) ? `<span class="sched-dep-status" title="출발">출발</span>` : "";
   if (arrBlk) cls.push(arrBlk.cls);
   const styleParts = [];
   if (it.pairColor) styleParts.push("--sc:" + esc(it.pairColor));
@@ -10522,7 +10531,7 @@ function schedCardHtml(it, isArr, dayMmdd) {
   /* 2026-12-30 지시: 편명 버튼 대신 카드 전체(× 제외) 클릭 → 해당 탭 카드로 점프 — data-sched-jump·date를 카드 루트에 */
   return `<div class="${cls.join(" ")}" id="${idAttr}" data-sched-card="1" data-sched-side="${isArr ? "A" : "D"}" data-sched-fid="${esc(it.fid)}" data-sched-jump="${esc(it.fid)}" data-sched-date="${esc(it.dateMmdd)}" data-sched-pair="${esc(it.pairKey)}"${arrBlk ? ` data-arr-blink="${arrBlk.kind}" data-arr-blink-until="${arrBlk.until}"` : ""}${styleAttr} role="button" tabindex="0" aria-label="${esc(aria + " · " + jumpLabel)}" title="${esc(jumpLabel)}">
     <button type="button" class="sched-del" data-sched-del="${esc(it.fid)}" aria-label="${esc(fidDisp)} 삭제">×</button>
-    <div class="sched-top">${dateHtml}<span class="sched-time">${esc(timeTxt)}</span>${delayHtml}${arrStHtml}</div>
+    <div class="sched-top">${dateHtml}<span class="sched-time">${esc(timeTxt)}</span>${delayHtml}${arrStHtml}${depStatusHtml}</div>
     ${schedCdHtml(it, isArr)}${schedRow}
     <div class="sched-fid">${esc(fidDisp)}</div>
     ${dockHtml}
@@ -10909,9 +10918,14 @@ function drawSchedLines() {
     const dx = Math.max(10, Math.round((D.x - A.x) * 0.52));
     const sel = (p.key === schedSelPair);
     const blink = (schedBlinkPairKey && p.key === schedBlinkPairKey);
-    parts.push(`<path class="sched-line${p.tight ? " is-tight" : ""}${sel ? " is-sel" : ""}${blink ? " is-blink" : ""}" data-sched-line="${esc(p.key)}" d="M ${A.x} ${A.y} C ${A.x + dx} ${A.y}, ${D.x - dx} ${D.y}, ${D.x} ${D.y}" fill="none" stroke="${esc(p.color)}" stroke-linecap="round"/>`);
-    parts.push(`<circle class="sched-dot${sel ? " is-sel" : ""}${blink ? " is-blink" : ""}" cx="${A.x}" cy="${A.y}" r="3" fill="${esc(p.color)}"/>`);
-    parts.push(`<circle class="sched-dot${sel ? " is-sel" : ""}${blink ? " is-blink" : ""}" cx="${D.x}" cy="${D.y}" r="3" fill="${esc(p.color)}"/>`);
+    /* 2027-01-01 지시: 연결된 출발편이 출발 완료면 그 연결선·양 끝 점도 무채색 회색(is-departed) */
+    const depGray = !!p.departed;
+    const lineCls = `sched-line${p.tight ? " is-tight" : ""}${sel ? " is-sel" : ""}${blink ? " is-blink" : ""}${depGray ? " is-departed" : ""}`;
+    const dotCls = `sched-dot${sel ? " is-sel" : ""}${blink ? " is-blink" : ""}${depGray ? " is-departed" : ""}`;
+    const lineColor = depGray ? SCHED_DEPARTED_COLOR : p.color;
+    parts.push(`<path class="${lineCls}" data-sched-line="${esc(p.key)}" d="M ${A.x} ${A.y} C ${A.x + dx} ${A.y}, ${D.x - dx} ${D.y}, ${D.x} ${D.y}" fill="none" stroke="${esc(lineColor)}" stroke-linecap="round"/>`);
+    parts.push(`<circle class="${dotCls}" cx="${A.x}" cy="${A.y}" r="3" fill="${esc(lineColor)}"/>`);
+    parts.push(`<circle class="${dotCls}" cx="${D.x}" cy="${D.y}" r="3" fill="${esc(lineColor)}"/>`);
   }
   let H = br.height || 0;
   if (!hasLayout) {
@@ -10945,7 +10959,7 @@ function toggleSchedPairSel(key) {
    · × 버튼 = 삭제만 / 카드 안 글씨(텍스트 요소) = 도착·출발 탭 점프 / 카드 빈 여백 = 점프 없이
      누른 카드 + 연결된 상대 카드 + 가운데 SVG 연결선을 20초간 빤짝빤짝(@keyframes schedPairBlink 0.5s×40).
    · 연결편 없는 단독 카드는 자기 카드만 빤짝. 20초 안에 다른 카드 빈 곳을 누르면 기존 타이머 clearTimeout 후 새 쌍으로 20초 재시작. */
-const SCHED_CARD_TEXT_SEL = ".sched-fid,.sched-cd,.sched-time,.sched-date-chip,.sched-due,.sched-sched-row,.sched-delay,.sched-upcoming-tag,.sched-arr-status,.sched-city,.sched-gate,.sched-hagi,.sched-dur,.sched-ac-reg,.sched-ac-dot,.sched-ac-sub,.sched-sub,.sched-stay-txt,.sched-tight,.sched-conn-arr,.sched-chg-badge,.sched-dock-badge";
+const SCHED_CARD_TEXT_SEL = ".sched-fid,.sched-cd,.sched-time,.sched-date-chip,.sched-due,.sched-sched-row,.sched-delay,.sched-dep-status,.sched-upcoming-tag,.sched-arr-status,.sched-city,.sched-gate,.sched-hagi,.sched-dur,.sched-ac-reg,.sched-ac-dot,.sched-ac-sub,.sched-sub,.sched-stay-txt,.sched-tight,.sched-conn-arr,.sched-chg-badge,.sched-dock-badge";
 let schedBlinkTimer = 0;
 let schedBlinkPairKey = "";
 let schedBlinkEls = [];
