@@ -10653,6 +10653,15 @@ function buildSchedModel(fids) {
     /* 2027-01-01 지시: 연결된 출발편이 이미 출발 완료면 연결쌍 전체(도착편 카드 + 출발편 카드 + SVG 연결선·점)를 흑백으로 */
     if (L.dep.departed) { L.dep.departedPair = true; L.arr.departed = true; L.arr.departedPair = true; }
   }
+  /* 3-1) 2027-01-01 지시: 전일(어제) 도착편이 이미 오늘 출발편과 연결쌍(pairKey)을 이룬 편명(fid)은
+     짝 없는 오늘(dayKey) 오후 중복 도착 카드를 자동으로 숨긴다.
+     예) 12/31 KE118 ↔ 01/01 KE117 연결 시 짝 없는 01/01 KE118 숨김 · 12/31 KE2194 ↔ 01/01 KE851 · 12/31 KE2180 ↔ 01/01 KE139 동일.
+     오늘 도착편이 다른 출발편과 연결쌍(pairKey)을 이루면 그대로 유지한다(예: 23조 01/01 KE2194 ↔ KE891). */
+  const pairedPrevFids = Object.create(null);
+  for (let i = 0; i < arrCands.length; i++) {
+    const a = arrCands[i];
+    if (a && a.dateKey === prevKey && a.pairKey) pairedPrevFids[a.fid] = true;
+  }
   /* 4) 표시할 도착 카드 — 오늘/어제 편명당 1장(짝이 생긴 후보 → 선택한 날 도착 → 전날 밤 도착 순) + 내일 예정 카드는 열 끝에 */
   const chosenArr = [];
   for (let i = 0; i < fids.length; i++) {
@@ -10665,7 +10674,8 @@ function buildSchedModel(fids) {
       if (!pick) pick = a;
       else if (pick.dateMmdd !== dayMmdd && a.dateMmdd === dayMmdd) pick = a;
     }
-    if (pick) chosenArr.push(pick);
+    /* 3-1) 전일 연결쌍이 있는 편명의 짝 없는 오늘 도착 카드는 숨김 */
+    if (pick && !(pick.dateKey === dayKey && !pick.pairKey && pairedPrevFids[pick.fid])) chosenArr.push(pick);
   }
   chosenArr.sort((a, b) => (a.absMin - b.absMin) || String(a.fid).localeCompare(String(b.fid)));
   const depAll = deps.concat(upDep);
