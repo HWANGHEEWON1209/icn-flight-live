@@ -37,7 +37,7 @@ DOW_SCAN_ROWS = 2000                   # 2000건/페이지 허용 확인(12/30) 
 CACHE_TTL_SECONDS = 25 * 60            # 운영계정(100,000건/일) 기준 D-3~D+3 캐시 25분 TTL
 PREVIEW_PATH = os.path.join(DATA_DIR, "live_preview.json")   # 1일후(D+1)·2일후(D+2) 예정편 요약
 PAST_PATH = os.path.join(DATA_DIR, "live_past.json")         # 1일전(D-1)·2일전(D-2) 도착·출발 요약
-CACHE_FLIGHTS_V = 2                    # compact flights 스키마 버전(v2: 상태 r·수취대 c 포함)
+CACHE_FLIGHTS_V = 3                    # compact flights 스키마 버전(v3: 국제선 I + 국내선 D 포함 — 이전 캐시 무효화)
 CHANGE_KEYS = ("g", "st", "e", "r", "c", "x")  # 변경 로그 대상 필드
 CHANGE_MAX = 120
 _CACHED_FLIGHTS = {}                   # date_str -> 간결 예정편 목록(TTL 캐시에서 읽거나 새로 받을 때 채움)
@@ -880,7 +880,8 @@ def fetch_all(service_key: str, endpoint: str, is_arr: bool, target_date: str, c
         items = body.get("items", []) or []
         total = int(body.get("totalCount") or 0)
         for x in items:
-            if (x.get("typeOfFlight") or "") != "I":
+            # 2027-01-01: 국제선(I) + 국내선(D) 출도착 모두 수집(예: KE1404 부산→인천 T2)
+            if (x.get("typeOfFlight") or "") not in ("I", "D"):
                 continue
             if (x.get("codeshare") or "").strip() == "Slave":
                 continue
@@ -1183,7 +1184,8 @@ def _dow_fetch_day(service_key: str, day: str, endpoint: str) -> dict:
         total = int(body.get("totalCount") or 0)
         seen_raw += len(items)
         for x in items:
-            if (x.get("typeOfFlight") or "") != "I":
+            # 국제선(I) + 국내선(D) 모두 포함해 운항요일 스캔
+            if (x.get("typeOfFlight") or "") not in ("I", "D"):
                 continue
             if (x.get("codeshare") or "").strip() == "Slave":
                 continue
