@@ -1957,7 +1957,7 @@ function lvSumHtml(it, r, opts) {
         : `<button class="live-prev-btn" type="button" data-jump-fid="${esc(p.f)}" aria-label="${esc(fmtFid4(p.f))} 편명 검색">${esc(fmtFid4(p.f))}</button>`;
       const pGt = calcTurnaroundMin(p, it);
       const pGtS = calcTurnaroundMinSched(p, it);
-      connHtml = `<span class="lv-conn-lbl">직전</span>${pFid}<span>(${pTime})</span>${lvGroundPill(pGt, it.sub || "", pGtS)}`;
+      connHtml = `<span class="lv-conn-lbl">직전</span>${pFid}<span class="lv-conn-time">(${pTime})</span>${lvGroundPill(pGt, it.sub || "", pGtS)}`;
     } else if (isArr && it.next && it.next.f) {
       const nx = it.next;
       const nSched = fmtTime(nx.s), nEst = fmtTime(nx.e);
@@ -1966,7 +1966,7 @@ function lvSumHtml(it, r, opts) {
       const nFid = `<button class="live-prev-btn" type="button" data-jump-fid="${esc(nx.f)}" aria-label="${esc(fmtFid4(nx.f))} 편명 검색">${esc(fmtFid4(nx.f))}</button>`;
       const nGt = calcTurnaroundMin(it, nx);
       const nGtS = calcTurnaroundMinSched(it, nx);
-      connHtml = `<span class="lv-conn-lbl lv-conn-next">다음</span>${nFid}<span>(${nTime})</span>${lvGroundPill(nGt, it.sub || "", nGtS)}`;
+      connHtml = `<span class="lv-conn-lbl lv-conn-next">다음</span>${nFid}<span class="lv-conn-time">(${nTime})</span>${lvGroundPill(nGt, it.sub || "", nGtS)}`;
     } else if (isArr) {
       connHtml = `<span class="live-prev-lbl none">연결편 예정없음</span>`;
     }
@@ -2021,6 +2021,14 @@ function lvTodayRowHtml(r) {
       cls += " " + arrBlk.cls;
       extra += ` data-arr-blink="${esc(arrBlk.kind)}" data-arr-blink-until="${arrBlk.until}"`;
       if (arrBlk.kind === "arr") extra += ` style="--arr-blink-n:${arrBlk.iter}"`;
+    }
+    /* 2027-01-02 지시: 리스트형 요약 카드도 접힌 상태 그대로 화려하게 번쩍임 —
+       arrBadgeFlashStateFor() 판정(착륙=도착시까지 무한 / 도착=도착 후 5분)과 arrFlashTick 만료 타이머를 그대로 재사용.
+       카드(cls)에 land-flash / arr-flash + data-arr-flash-until 을 붙이고 CSS(.lv-item.land-flash/.arr-flash)가 테두리·배경 쉬머·네온 글로우를 그린다. */
+    const cardFlash = (it.d === "A" && activeTab === "arr") ? arrBadgeFlashStateFor(it, pvDateKey(0), Date.now()) : null;
+    if (cardFlash) {
+      cls += " " + cardFlash.cls;
+      if (cardFlash.until > 0) extra += ` data-arr-flash-until="${cardFlash.until}"`;
     }
   }
   const sum = it ? lvSumHtml(it, r, { dayKey: pvDateKey(0), open: open }) : lvNoLiveSumHtml(r, { open: open });
