@@ -14403,7 +14403,7 @@ setInterval(function () { try { arrFlashTick(); } catch (e) {} }, ARR_BADGE_FLAS
     var out = "";
     for (var i = 0; i < total; i++) {
       var d = i - offset + 1;
-      if (d < 1 || d > n) { out += '<div class="mr-cell empty" aria-hidden="true"></div>'; continue; }
+      if (d < 1 || d > n) { out += '<div class="mr-cell mr-blank" aria-hidden="true"></div>'; continue; }
       var dow = i % 7;
       var code = row.days[d - 1], k = kindOf(code);
       var cls = "mr-cell" + ((inM && t.d === d) ? " today" : "") + (MR.selDay === d ? " sel" : "");
