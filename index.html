@@ -192,13 +192,13 @@
   }
   body.night-dim .oz-jet-banner { filter: brightness(0.45) contrast(1.05); }
 
-  /* Bottom tabs: 1-row 8-column slim bar (32px) — 8 tabs all visible on one line on a 360px phone, no sideways scroll */
-  /* 2027-01-02 지시: 상단 메뉴탭을 미리보기처럼 '진짜 1줄 초슬림(32px)' 8칸으로 — 3번째 '스케쥴' 칸만 살짝 넓게(등록 편수 배지 자리) · A380 헤더는 그대로 보존 */
+  /* Bottom tabs: 2-row 4-column grid — 8 tabs all visible at once on a 360px phone, no sideways scroll */
+  /* 2027-01-02 지시: 상단 메뉴탭을 원래의 2줄(4×2) 44px 편한 터치 크기로 복구 (A380 헤더는 그대로 보존) */
   .tabs {
     display: grid;
-    grid-template-columns: 1fr 1.06fr 1.36fr 1fr 1fr 1fr 1fr 1fr;
-    gap: 2px;
-    margin-bottom: 10px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+    margin-bottom: 14px;
     overflow-x: visible;
     min-width: 0;
   }
@@ -208,26 +208,20 @@
     border: 1px solid var(--border);
     background: var(--card);
     color: var(--quiet);
-    border-radius: 10px;
-    height: 32px;
-    min-height: 32px;
+    border-radius: var(--radius-ctrl);
+    min-height: 44px;
     min-width: 0;
-    padding: 0 2px;
+    padding: 0 3px;
     font: inherit;
-    font-size: 10.5px;
+    font-size: 12px;
     font-weight: 700;
-    letter-spacing: -0.03em;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 1px;
+    gap: 2px;
     cursor: pointer;
     white-space: nowrap;
     transition: transform 120ms ease-out, background 150ms ease-out, color 150ms ease-out;
-  }
-  @media (max-width: 359px) {
-    .tabs { gap: 1px; }
-    .tab-btn { font-size: 9.5px; padding: 0 1px; }
   }
 
   /* Incheon weather / snow alert banner */
@@ -1132,13 +1126,8 @@
   .glyph-sm { width: 15px; height: 15px; }
   /* 스케쥴 탭 종 아이콘 (2026-12-30) — 이모지 대신 인라인 SVG #glyph-bell · currentColor로 야간 모드도 선명 */
   .tab-btn .tab-bell { width: 12px; height: 12px; stroke-width: 2; }
-  /* 2027-01-02: 1줄 초슬림 탭에서는 벨 아이콘을 접어 '스케쥴 + 등록 편수'만 한 줄에 — 깜빡임 4종은 배경·테두리·글로우·배지·토스트로 그대로 표시 */
-  .tab-btn#tabSched { gap: 1px; padding: 0 2px; position: relative; overflow: visible; }
-  .tab-btn#tabSched .tab-bell { display: none; }
-  .tab-btn#tabSched .watch-badge-cnt { min-width: 13px; height: 14px; padding: 0 2px; font-size: 9px; line-height: 1; }
-  @media (max-width: 359px) {
-    .tab-btn#tabSched .watch-badge-cnt { min-width: 11px; height: 13px; padding: 0 1px; font-size: 8px; }
-  }
+  .tab-btn#tabSched { gap: 2px; padding: 0 2px; position: relative; overflow: visible; }
+  .tab-btn#tabSched .watch-badge-cnt { min-width: 15px; height: 16px; padding: 0 3px; font-size: 10px; }
   /* ==== 2026-12-31 지시: 스케쥴 도착편 착륙·지연·도착 전환 → 하단 '스케쥴' 탭(#tabSched) 1분 화려한 깜빡임 ====
      · 상태 색: 착륙=노랑(glow-land) · 도착=초록(glow-arr) · 지연=강렬한 빨강·주황(glow-delay) · 출발=파랑·하늘(glow-dep, 2027-01-01)
      · 배경·테두리·글로우·확대를 0.55초 주기로 번갈아 펄스 + 종 아이콘 흔들림 + 탭 위 작은 상태 배지(착륙/도착/지연) */
@@ -1159,18 +1148,14 @@
   .tab-glow-badge {
     display: none;
     position: absolute;
-    top: -6px;
-    left: 0;
-    right: 0;
-    width: max-content;
-    max-width: 150px;
-    margin: 0 auto;
-    padding: 0 4px;
+    top: -7px;
+    right: -4px;
+    padding: 1px 5px;
     border-radius: 999px;
     background: #0B1020;
     border: 1.5px solid var(--tab-glow, #FACC15);
     color: var(--tab-glow, #FACC15);
-    font-size: 8px;
+    font-size: 9.5px;
     font-weight: 900;
     line-height: 1.25;
     letter-spacing: -0.2px;
@@ -7532,8 +7517,8 @@
     <button class="tab-btn" id="tabHagi" role="tab" aria-selected="false" type="button">
       <span>하기</span>
     </button>
-    <button class="tab-btn" id="tabMove" role="tab" aria-selected="false" type="button" title="이동·위치" aria-label="이동·위치">
-      <span>이동</span>
+    <button class="tab-btn" id="tabMove" role="tab" aria-selected="false" type="button">
+      <span>이동·위치</span>
     </button>
     <button class="tab-btn" id="tabRoute" role="tab" aria-selected="false" type="button">
       <span>노선</span>
@@ -7541,8 +7526,8 @@
     <button class="tab-btn" id="tabChecklist" role="tab" aria-selected="false" type="button">
       <span>체크</span>
     </button>
-    <button class="tab-btn" id="tabAc" role="tab" aria-selected="false" type="button" title="기종·갤리" aria-label="기종·갤리">
-      <span>기종</span>
+    <button class="tab-btn" id="tabAc" role="tab" aria-selected="false" type="button">
+      <span>기종·갤리</span>
     </button>
   </nav>
 
@@ -8438,7 +8423,7 @@
   }
   function startApp() {
     var s = document.createElement("script");
-    s.src = "app.js?v=20270102i";
+    s.src = "app.js?v=20270102j";
     s.async = false;
     document.body.appendChild(s);
   }
