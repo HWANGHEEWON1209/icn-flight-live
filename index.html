@@ -7622,6 +7622,7 @@
   .mr-pn.me { background: rgba(250, 204, 21, 0.22); border-color: rgba(250, 204, 21, 0.72); color: #FEF08A; font-weight: 900; box-shadow: 0 0 0 1px rgba(250, 204, 21, 0.22); }
   .mr-pn.me .mr-pn-t { color: #FDE047; }
   .mr-dt-empty { font-size: 10px; color: #94A3B8; }
+  .mr-dt-note { margin-top: 4px; font-size: 9.5px; font-weight: 700; color: #94A3B8; }
   /* 2027-01-02 v 지시: 하단 범례는 긴 설명을 다 지우고 4색 칩 + 한 단어(오전·연장·오후·휴무)만 한 줄 4칸으로 */
   .mr-legend { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin-top: 8px; font-size: 11px; color: #CBD5E1; }
   .mr-lg { display: flex; align-items: center; justify-content: center; gap: 4px; min-width: 0; padding: 5px 4px; border-radius: 6px; background: #0B101B; border: 1px solid rgba(148, 163, 184, 0.20); line-height: 1.2; white-space: nowrap; }
@@ -7692,6 +7693,7 @@
   html[data-theme="light"] .mr-pn.me { background: #FEF3C7; border-color: #D97706; color: #78350F; }
   html[data-theme="light"] .mr-pn.me .mr-pn-t { color: #92400E; }
   html[data-theme="light"] .mr-dt-empty { color: #64748B; }
+  html[data-theme="light"] .mr-dt-note { color: #64748B; }
   html[data-theme="light"] .mr-legend { color: #334155; }
   html[data-theme="light"] .mr-lg { background: #F8FAFC; border-color: rgba(15, 23, 42, 0.14); }
   html[data-theme="light"] .mr-lg .c-am { color: #15803D; }
@@ -8741,7 +8743,7 @@
   }
   function startApp() {
     var s = document.createElement("script");
-    s.src = "app.js?v=20270102x";
+    s.src = "app.js?v=20270102y";
     s.async = false;
     document.body.appendChild(s);
   }

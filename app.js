@@ -14247,15 +14247,16 @@ setInterval(function () { try { arrFlashTick(); } catch (e) {} }, ARR_BADGE_FLAS
 
 /* ==== MONTHLY-ROSTER-START (2027-01-02) ====
    📅 1월 월간 근무표(2027-01 · 1~4파트 105명 · 사번 완전 제외 · 이름·근무코드만)
-   · 데이터: data/monthly_roster_202701.json (캐시버스터 ?v=20270102x)
+   · 데이터: data/monthly_roster_202701.json (캐시버스터 ?v=20270102y)
    · 선택(파트·조·이름)은 localStorage["ke_monthly_roster_fav_v1"]에 저장 → 다음 방문에 내 근무표 바로 표시
    · 열림 상태는 localStorage["ke_monthly_roster_open_v1"] · 오늘 날짜·요약은 KST(UTC+9) 기준 자동 계산
    · 달력 칸을 누르면 아래 상세 박스에 그날 같은 조 전원 + 모든 파트 같은 근무자(AA/AAO 2줄 그룹) 표시
    · 2027-01-02 재지시 색상 4분류: 빨강 X·연·주(휴무·연차) / 노랑 끝 O 연장 / 초록 12시 이전 오전 / 파랑 12:30 이후 오후
    · 2027-01-02 v: 모든 파트 같은 근무자 칩은 조 번호 없이 이름만 표시(같은 조 동료 근무 박스는 그대로) · AA는 AA끼리 / AAO는 AAO끼리 구분 유지
-   · 2027-01-02 x: 오후·야간(F·G·H·I·J·K, 연장 없음) 선택 시 연장(FO·GO·HO·IO·JO·KO) 블록을 아예 표시하지 않음 — 오전(A~E)은 기존처럼 기본 위 · 연장(O) 아래 2블록 유지 */
+   · 2027-01-02 x: 오후·야간(F·G·H·I·J·K, 연장 없음) 선택 시 연장(FO·GO·HO·IO·JO·KO) 블록을 아예 표시하지 않음 — 오전(A~E)은 기존처럼 기본 위 · 연장(O) 아래 2블록 유지
+   · 2027-01-02 y: 연·주·X 선택 시 3근 1휴 정기 주휴(주)는 빼고 연·X만 한 섹션에 나란히 묶음(연 블록 → X 블록, 0명 블록은 생략, 둘 다 없으면 해당 없음) */
 (function () {
-  var MR_URL = "data/monthly_roster_202701.json?v=20270102x";
+  var MR_URL = "data/monthly_roster_202701.json?v=20270102y";
   var MR_LS_FAV = "ke_monthly_roster_fav_v1";
   var MR_LS_OPEN = "ke_monthly_roster_open_v1";
   var DOW_KR = ["일", "월", "화", "수", "목", "금", "토"];
@@ -14457,7 +14458,8 @@ setInterval(function () { try { arrFlashTick(); } catch (e) {} }, ARR_BADGE_FLAS
 
   /* 선택한 직원의 그날 근무코드에서 끝 O를 뗀 기본 코드(base) 기준으로 모든 파트 같은 근무자 모아보기
      · 내가 AA든 AAO든 위 = AA(기본) 근무자 전원, 아래 = AAO(연장) 근무자 전원 (순서 고정)
-     · A/AO · C/CO · D/DO · E/EO 등 오전 근무는 모두 같은 규칙 · X·연·주·공·유급은 같은 휴무 코드끼리 한 블록
+     · A/AO · C/CO · D/DO · E/EO 등 오전 근무는 모두 같은 규칙 · 공·유급은 같은 휴무 코드끼리 한 블록
+     · 2027-01-02 y 지시: 연·주·X 선택 시 정기 주휴(주)는 제외하고 연 블록 + X 블록만 표시
      · 2027-01-02 x 지시: 오후·야간(F·G·H·I·J·K, 연장 없음)은 연장(O) 블록을 아예 표시하지 않고 기본 1블록만 표시
      · 조 번호(1조~44조) 순 → 파트 내 원래 순서
      · 2027-01-02 v 지시: 같은 근무자 칩에는 조 번호를 쓰지 않고 이름만 표시 */
@@ -14465,7 +14467,7 @@ setInterval(function () { try { arrFlashTick(); } catch (e) {} }, ARR_BADGE_FLAS
     var n = parseInt(String(team == null ? "" : team).replace(/[^0-9]/g, ""), 10);
     return isNaN(n) ? 999 : n;
   }
-  function sameCodeBlock(groupCode, labelCode, sd) {
+  function codeRows(groupCode, sd) {
     var list = [];
     for (var i = 0; i < MR.rows.length; i++) {
       if (MR.rows[i].days[sd - 1] === groupCode) list.push(MR.rows[i]);
@@ -14476,6 +14478,9 @@ setInterval(function () { try { arrFlashTick(); } catch (e) {} }, ARR_BADGE_FLAS
       if (a.part !== b.part) return a.part - b.part;
       return (a.__mrIdx || 0) - (b.__mrIdx || 0);
     });
+    return list;
+  }
+  function listBlockHtml(list, labelCode) {
     var sel = MR.row.r;
     var k = kindOf(labelCode);
     var head = '<div class="mr-dt-gh"><span class="mr-tag ' + k.cls + '">' + escMr(labelCode) + '</span><span>· ' + list.length + '명</span></div>';
@@ -14488,6 +14493,9 @@ setInterval(function () { try { arrFlashTick(); } catch (e) {} }, ARR_BADGE_FLAS
     }
     return '<div class="mr-dt-grp">' + head + '<div class="mr-dt-names">' + names + "</div></div>";
   }
+  function sameCodeBlock(groupCode, labelCode, sd) {
+    return listBlockHtml(codeRows(groupCode, sd), labelCode);
+  }
   /* 2027-01-02 x: 오후·야간(F·G·H·I·J·K — F0 포함)은 연장(O) 근무가 없는 코드 */
   function isPmNoOtBase(base) {
     var s = String(base == null ? "" : base);
@@ -14498,8 +14506,18 @@ setInterval(function () { try { arrFlashTick(); } catch (e) {} }, ARR_BADGE_FLAS
     var sc = sel.days[sd - 1];
     if (sc === undefined || sc === null || sc === "") return "";
     var out = '<div class="mr-dt-sec">모든 파트 같은 근무자</div>';
-    if (Object.prototype.hasOwnProperty.call(OFF_TXT, sc)) {
-      /* X·연·주·공·유급 → 같은 휴무 코드끼리 그대로 한 블록 */
+    if (sc === "연" || sc === "주" || sc === "X") {
+      /* 2027-01-02 y 지시: 연·주·X는 같은 휴무로 묶되, 3근 1휴 정기 주휴(주)는 빼고 연·X만 나란히 표시 */
+      var yl = codeRows("연", sd), xl = codeRows("X", sd);
+      if (yl.length || xl.length) {
+        if (yl.length) out += listBlockHtml(yl, "연");
+        if (xl.length) out += listBlockHtml(xl, "X");
+      } else {
+        out += '<div class="mr-dt-grp"><div class="mr-dt-empty">해당 없음</div></div>';
+      }
+      out += '<div class="mr-dt-note">※ 3근 1휴 정기 주휴(주) 제외</div>';
+    } else if (Object.prototype.hasOwnProperty.call(OFF_TXT, sc)) {
+      /* 공·유급 등 기타 휴무 코드 → 같은 휴무 코드끼리 그대로 한 블록 */
       out += sameCodeBlock(sc, sc, sd);
     } else {
       var base = isOtCode(sc) ? sc.slice(0, -1) : sc;
