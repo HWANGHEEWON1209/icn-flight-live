@@ -1629,6 +1629,42 @@ function arrTapBlinkFromEvent(e) {
   return arrTapBlinkCard(card);
 }
 
+/* ===== 2027-01-02: 중국남방항공(CZ) AC넘버별 오븐 팬 수 배지 (28팬 / 32팬 / 48팬) =====
+   · 희원님 제공 사진 3장의 CZ 등록기호 목록을 정규화(대소문자·하이픈·마침표·공백 무시, 중복 제거).
+   · 실시간 데이터 reg는 'B32LL'·'B8990'처럼 하이픈 없는 형식이고, B-32P0 같은 자리는 0↔O·1↔I 표기 흔들림을 함께 흡수한다.
+   · 다른 항공사 같은 등록기호 오탐을 막기 위해 편명이 CZ로 시작할 때만 배지를 단다. */
+const CZ_PAN_REGS = {
+  "28": ["B-6271", "B-6306"],
+  "32": ["B-8966", "B-8641", "B-309J", "B-6553", "B-6342", "B-6581", "B-301A", "B-8990", "B-6897", "B-6318J", "B-1803", "B-1847", "B-301J", "B-306H", "B-306J", "B-1652", "B-6683", "B-9952", "B-8546", "B-8548", "B-8996", "B-301V", "B-8997", "B-6578", "B-6628", "B-6679", "B-1092"],
+  "48": ["B-324P", "B-30EX", "B-323F", "B-30EW", "B-30FX", "B-32CS", "B-329Z", "B-326L", "B-323S", "B-30EZ", "B-1400", "B-6775", "B-324Q", "B-309X", "B-327H", "B-32L7", "B-32L3", "B-1412", "B-309L", "B-1401", "B-32JL", "B-322A", "B-32L2", "B-32L6", "B-30E5", "B-30MQ", "B-32P0", "B-32P2", "B-32LL", "B-32LN"]
+};
+function czPanNormReg(reg) {
+  return String(reg == null ? "" : reg).toUpperCase().replace(/[^A-Z0-9]/g, "").replace(/O/g, "0").replace(/I/g, "1");
+}
+const CZ_PAN_BY_REG = (function () {
+  const m = Object.create(null);
+  Object.keys(CZ_PAN_REGS).forEach(function (pan) {
+    CZ_PAN_REGS[pan].forEach(function (r) {
+      const k = czPanNormReg(r);
+      if (k && !m[k]) m[k] = pan;
+    });
+  });
+  return m;
+})();
+function czPanOf(reg, fid) {
+  const rk = czPanNormReg(reg);
+  if (!rk) return "";
+  const f = String(fid == null ? "" : fid).trim();
+  if (!/^CZ\d/i.test(f)) return "";
+  return CZ_PAN_BY_REG[rk] || "";
+}
+function czPanBadgeHtml(reg, fid) {
+  const pan = czPanOf(reg, fid);
+  if (!pan) return "";
+  const lbl = pan + "팬";
+  const aria = "중국남방항공 오븐 " + lbl;
+  return `<span class="cz-pan-badge is-${esc(pan)}" title="${esc(aria)}" aria-label="${esc(aria)}">${esc(lbl)}</span>`;
+}
 function renderLiveBlock(items) {
   if (!items.length) return "";
   return `<div class="live-box">` + items.map(it => {
@@ -1694,7 +1730,7 @@ function renderLiveBlock(items) {
         : "";
       const subPill = (!acMatch && it.sub) ? `<span class="live-sub-pill">${acIco}${esc(it.sub)}</span>` : "";
       const galleyBtn = galleyJumpBtnHtml({ fid: it.f, reg: it.reg || "", sub: it.sub || "", cls: "live-galley-jump" });
-      acRowHtml = `<div class="live-ac-row">${regBtn}${subPill}${gPill}${ttlPill}${galleyBtn}</div>`;
+      acRowHtml = `<div class="live-ac-row">${regBtn}${czPanBadgeHtml(it.reg, it.f)}${subPill}${gPill}${ttlPill}${galleyBtn}</div>`;
     }
     let prevHtml = "";
     if (!isArr && it.prev && it.prev.f) {
@@ -1921,6 +1957,7 @@ function lvSumHtml(it, r, opts) {
   if (reg || sub) {
     let ac = `<span class="lv-ac">`;
     if (reg) ac += `<span class="lv-reg" data-reg-open="${esc(reg)}" role="button" tabindex="0" aria-label="${esc(reg)} 기체 운항 동선 보기">${esc(reg)}</span>`;
+    if (reg) ac += czPanBadgeHtml(reg, fid);
     if (reg && sub) ac += `<span class="lv-ac-sep">·</span>`;
     if (sub) ac += `<span class="lv-sub">${esc(sub)}</span>`;
     ac += `</span>`;
@@ -11971,7 +12008,7 @@ function schedUpcomingCardHtml(it, isArr) {
     <button type="button" class="sched-del" data-sched-del="${esc(it.fid)}" aria-label="${esc(fidDisp)} 삭제">×</button>
     <div class="sched-top"><span class="sched-date-chip is-upcoming">${esc(it.dateMmdd)}</span><span class="sched-time">${esc(timeTxt)}</span><span class="sched-upcoming-tag">예정</span></div>
     ${schedCdHtml(it, isArr)}<div class="sched-fid${chgFidHas(it.fid) ? " has-chg" : ""}" data-fid-chg="${esc(it.fid)}">${esc(fidDisp)}${chgDotHtml(it.fid)}</div>${depChgLine}${noteHtml}${pairHtml}
-    <div class="sched-ac-line"><span class="sched-ac-reg">${esc(regDisp || "-")}</span><span class="sched-ac-dot">·</span><span class="sched-ac-sub">${acIconSvg(subDisp)}${esc(subDisp || "-")}</span>${schedCheckBtn}${schedGalBtn}</div>${schedPrevArrLineHtml(it, isArr)}${schedNextDepLineHtml(it, isArr)}
+    <div class="sched-ac-line"><span class="sched-ac-reg">${esc(regDisp || "-")}</span>${czPanBadgeHtml(it.reg, it.fid)}<span class="sched-ac-dot">·</span><span class="sched-ac-sub">${acIconSvg(subDisp)}${esc(subDisp || "-")}</span>${schedCheckBtn}${schedGalBtn}</div>${schedPrevArrLineHtml(it, isArr)}${schedNextDepLineHtml(it, isArr)}
   </div>`;
 }
 /* 2027-01-01 지시: 실시간 미등재 특별편(중정비·장착물하기·전량하기·AM090 등) '표 기준' 폴백 카드
@@ -11997,7 +12034,7 @@ function schedManualCardHtml(it, isArr) {
   const teamHtml = teamInfo ? `\n    <div class="sched-team-line"><span class="sched-team-badge${teamInfo.rows && teamInfo.rows.length > 1 ? " is-multi" : ""}" title="${esc(teamInfo.aria)}" aria-label="${esc(teamInfo.aria)}">${teamInner}</span></div>` : "";
   /* 기종 · AC번호 — 있는 값만 깔끔히 (모두 비면 줄 생략) */
   const acParts = [];
-  if (regDisp) acParts.push(`<span class="sched-ac-reg">${esc(regDisp)}</span>`);
+  if (regDisp) acParts.push(`<span class="sched-ac-reg">${esc(regDisp)}</span>${czPanBadgeHtml(it.reg, it.fid)}`);
   if (subDisp) acParts.push(`${regDisp ? '<span class="sched-ac-dot">·</span>' : ""}<span class="sched-ac-sub">${acIconSvg(subDisp)}${esc(subDisp)}</span>`);
   const acHtml = acParts.length ? `\n    <div class="sched-ac-line">${acParts.join("")}</div>` : "";
   const aria = fidDisp + " " + (isArr ? "도착" : "출발") + " " + timeTxt + " 표 기준" + (memoParts.length ? " " + memoParts.join(" ") : "") + (teamInfo ? " " + teamInfo.aria : "") + schedNoteAriaText(it.fid);
@@ -12102,7 +12139,7 @@ function schedCardHtml(it, isArr, dayMmdd) {
   let acChgHtml = "";
   if (regChg) acChgHtml += `<span class="sched-chg-badge chg-ac" title="AC변경 ${esc(regChg.from)} → ${esc(regChg.to)}" aria-label="AC변경 ${esc(regChg.from)} → ${esc(regChg.to)}">AC변경</span>`;
   if (subChg) acChgHtml += `<span class="sched-chg-badge chg-type" title="기종변경 ${esc(subChg.from)} → ${esc(subChg.to)}" aria-label="기종변경 ${esc(subChg.from)} → ${esc(subChg.to)}">기종변경</span>`;
-  const acHtml = `<div class="sched-ac-line"><span class="sched-ac-reg">${esc(regDisp || "-")}</span><span class="sched-ac-dot">·</span><span class="sched-ac-sub">${acIconSvg(subDisp)}${esc(subDisp || "-")}</span>${schedCheckBadgeHtml(it, isArr)}${acChgHtml}${galleyJumpBtnHtml({ fid: it.fid, reg: it.reg || "", sub: it.sub || "", cls: "sched-galley-jump" })}</div>`;
+  const acHtml = `<div class="sched-ac-line"><span class="sched-ac-reg">${esc(regDisp || "-")}</span>${czPanBadgeHtml(it.reg, it.fid)}<span class="sched-ac-dot">·</span><span class="sched-ac-sub">${acIconSvg(subDisp)}${esc(subDisp || "-")}</span>${schedCheckBadgeHtml(it, isArr)}${acChgHtml}${galleyJumpBtnHtml({ fid: it.fid, reg: it.reg || "", sub: it.sub || "", cls: "sched-galley-jump" })}</div>`;
   const aria = fidDisp + " " + (isArr ? "도착" : "출발") + " " + timeTxt + (dockVal ? " 도크 " + dockVal : "") + (teamInfo ? " " + teamInfo.aria : "") + schedNoteAriaText(it.fid);
   const noteHtml = schedNoteBadgeHtml(it.fid);
   /* 2027-01-02 지시: 출발편(오른쪽) 카드에 전날 밤 21:00~당일 AC·기종 변경 빨강 배지 — 출발 완료 흑백이어도 배지는 빨갛게 */
