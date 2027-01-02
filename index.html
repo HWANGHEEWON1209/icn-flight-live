@@ -7607,7 +7607,7 @@
   .mr-detail b.mr-pm  { color: #93C5FD; }
   .mr-detail .mr-dt-row { margin-top: 2px; }
   .mr-detail-empty { color: #94A3B8; }
-  /* 모든 파트 같은 근무자 — AA(기본) 위 · AAO(연장) 아래 2줄 그룹 */
+  /* 모든 파트 같은 근무자 — AA(기본) 위 · AAO(연장) 아래 2줄 그룹 (오후·야간 F~K는 연장 없음 → 기본 1줄만) */
   .mr-dt-sec { margin-top: 7px; padding-top: 6px; border-top: 1px dashed rgba(250, 204, 21, 0.32); font-size: 11px; font-weight: 900; color: #FDE047; }
   .mr-dt-grp { margin-top: 5px; }
   .mr-dt-gh { display: flex; align-items: center; gap: 5px; margin-bottom: 3px; font-size: 10.5px; font-weight: 800; color: #CBD5E1; }
@@ -8741,7 +8741,7 @@
   }
   function startApp() {
     var s = document.createElement("script");
-    s.src = "app.js?v=20270102w";
+    s.src = "app.js?v=20270102x";
     s.async = false;
     document.body.appendChild(s);
   }
