@@ -193,11 +193,12 @@
   body.night-dim .oz-jet-banner { filter: brightness(0.45) contrast(1.05); }
 
   /* Bottom tabs: 2-row 4-column grid — 8 tabs all visible at once on a 360px phone, no sideways scroll */
+  /* 2027-01-02 지시: 상단 메뉴탭만 슬림화(높이 44→34px·아래 여백 14→10px) — A380 헤더는 그대로 보존 */
   .tabs {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 4px;
-    margin-bottom: 14px;
+    margin-bottom: 10px;
     overflow-x: visible;
     min-width: 0;
   }
@@ -208,7 +209,7 @@
     background: var(--card);
     color: var(--quiet);
     border-radius: var(--radius-ctrl);
-    min-height: 44px;
+    min-height: 34px;
     min-width: 0;
     padding: 0 3px;
     font: inherit;
@@ -1149,14 +1150,14 @@
     position: absolute;
     top: -7px;
     right: -4px;
-    padding: 1px 5px;
+    padding: 0 5px;
     border-radius: 999px;
     background: #0B1020;
     border: 1.5px solid var(--tab-glow, #FACC15);
     color: var(--tab-glow, #FACC15);
     font-size: 9.5px;
     font-weight: 900;
-    line-height: 1.25;
+    line-height: 1.2;
     letter-spacing: -0.2px;
     white-space: nowrap;
     box-shadow: 0 0 8px var(--tab-glow, #FACC15);
@@ -7799,9 +7800,9 @@
       </label>
     </div>
 
-    <div class="view-switch" id="arrdepViewSwitch" role="group" aria-label="출도착 보기 방식 (카드형 · 리스트형)">
-      <button class="view-switch-btn" id="viewModeCardBtn" type="button" data-view-mode="card" aria-pressed="false">카드형 보기</button>
+    <div class="view-switch" id="arrdepViewSwitch" role="group" aria-label="출도착 보기 방식 (리스트형 · 카드형)">
       <button class="view-switch-btn active" id="viewModeListBtn" type="button" data-view-mode="list" aria-pressed="true">리스트형 보기</button>
+      <button class="view-switch-btn" id="viewModeCardBtn" type="button" data-view-mode="card" aria-pressed="false">카드형 보기</button>
     </div>
 
   </section>
@@ -8427,7 +8428,7 @@
   }
   function startApp() {
     var s = document.createElement("script");
-    s.src = "app.js?v=20270102g";
+    s.src = "app.js?v=20270102h";
     s.async = false;
     document.body.appendChild(s);
   }
