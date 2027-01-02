@@ -5044,6 +5044,8 @@ function switchTab(tab, arg) {
     if (topJump && topJump.targetTab !== tab) keClearTabJumpHistory();
   }
   activeTab = tab;
+  /* 2027-01-02 지시: 스케쥴 탭일 때만 상단 고정 헤더(히어로·배너·시계·날씨·라이브바) 숨김 → 세로 공간 확보. 다른 탭은 즉시 복원, 탭 메뉴는 그대로 */
+  try { document.body.classList.toggle("is-sched-tab", tab === "sched"); } catch (eSchedHdr) {}
   keSaveActiveTab(tab);
   /* 도착·출발 탭은 저마다 고른 날짜(ke_arr_day / ke_dep_day)로 — 새 세션이면 둘 다 '오늘' 기본 */
   if (typeof pvSyncActiveDayForTab === "function") pvSyncActiveDayForTab(tab);
@@ -14245,12 +14247,12 @@ setInterval(function () { try { arrFlashTick(); } catch (e) {} }, ARR_BADGE_FLAS
 
 /* ==== MONTHLY-ROSTER-START (2027-01-02) ====
    📅 1월 월간 근무표(2027-01 · 1~4파트 105명 · 사번 완전 제외 · 이름·근무코드만)
-   · 데이터: data/monthly_roster_202701.json (캐시버스터 ?v=20270102s)
+   · 데이터: data/monthly_roster_202701.json (캐시버스터 ?v=20270102t)
    · 선택(파트·조·이름)은 localStorage["ke_monthly_roster_fav_v1"]에 저장 → 다음 방문에 내 근무표 바로 표시
    · 열림 상태는 localStorage["ke_monthly_roster_open_v1"] · 오늘 날짜·요약은 KST(UTC+9) 기준 자동 계산
    · 달력 칸을 누르면 아래 상세 박스에 그날 같은 조 전원의 근무코드 표시 */
 (function () {
-  var MR_URL = "data/monthly_roster_202701.json?v=20270102s";
+  var MR_URL = "data/monthly_roster_202701.json?v=20270102t";
   var MR_LS_FAV = "ke_monthly_roster_fav_v1";
   var MR_LS_OPEN = "ke_monthly_roster_open_v1";
   var DOW_KR = ["일", "월", "화", "수", "목", "금", "토"];
@@ -14336,7 +14338,9 @@ setInterval(function () { try { arrFlashTick(); } catch (e) {} }, ARR_BADGE_FLAS
         html += '<optgroup label="' + g.part + '파트">';
         lastPart = g.part; opened = true;
       }
-      html += '<option value="' + escMr(g.key) + '">' + escMr(g.part + "파트 · " + g.team) + "</option>";
+      /* 2027-01-02 지시: 파트는 <optgroup label="N파트"> 맨 위에만 표시하고, 각 옵션은 '조번호 (파트원 이름)'만 표시 */
+      var memNames = g.rows.map(function (x) { return x.r.name; }).join(", ");
+      html += '<option value="' + escMr(g.key) + '" title="' + escMr(g.part + "파트 " + g.team + " (" + memNames + ")") + '">' + escMr(g.team + " (" + memNames + ")") + "</option>";
     });
     if (opened) html += "</optgroup>";
     elTeam.innerHTML = html;
