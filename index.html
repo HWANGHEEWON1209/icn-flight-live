@@ -7627,6 +7627,8 @@
             <li><b>국내선·중정비 표 기준</b> · 국내선 포함 · 특별편은 표 기준(실시간 우선)</li>
             <li><b>전일 도착·중복 숨김</b> · STA 빈칸은 전일 도착편 짝짓기</li>
             <li><b>최근 2일 변경 기록</b> · 편명을 누르면 기종·AC 변경 기록</li>
+            <li><b>구분 기호</b> · &amp;team= 조 사이 <code>/</code>(+ 금지) · &amp;members=·&amp;cars= 조 사이 <code>|</code> · &amp;note= 편 사이 <code>,</code> · &amp;addsched= 표준(<code>sched=</code> 호환)</li>
+            <li><b>지연 역전·중복 연결 방지</b> · 도착 지연으로 추정 시각이 역전돼도 같은 주기장·계획 시각 원래 짝 유지 · 어제 같은 편명 도착편은 끌어오지 않음</li>
           </ul>
         </details>
         <details class="sched-help-caution" id="schedHelpCaution">
@@ -8425,7 +8427,7 @@
   }
   function startApp() {
     var s = document.createElement("script");
-    s.src = "app.js?v=20270102m";
+    s.src = "app.js?v=20270102n";
     s.async = false;
     document.body.appendChild(s);
   }

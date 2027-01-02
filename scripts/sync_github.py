@@ -1008,6 +1008,7 @@ def load_cached_by_reg(service_key: str, date_str: str, is_arr: bool) -> dict:
                 if reg and eff:
                     by_reg.setdefault(reg, []).append({
                         "f": rec["f"],
+                        "date": date_str,
                         "dt": eff,
                         "ap": rec["ap"],
                         "nm": rec["nm"],
@@ -1549,6 +1550,7 @@ def _dep_by_reg_from_items(items: list, day: str) -> dict:
             continue
         by_reg.setdefault(reg, []).append({
             "f": rec.get("f", ""),
+            "date": day,
             "dt": f"{day}{hhmm}",
             "ap": rec.get("ap", ""),
             "nm": rec.get("nm", ""),
@@ -1869,6 +1871,134 @@ def sync_cafeteria(now, force: bool = False) -> dict:
         return {"state": f"error(keep prev; {safe_err(exc, 140)})", "written": False}
 
 
+# ── 연결편(prev/next) 1:1 매칭 ───────────────────────────────────────────────
+# 2027-01-02 수정: 기존에는 오늘 도착편의 next와 오늘 출발편의 prev를 각각 따로(추정 시각 dt의 최소/최대)
+# 골랐다. 그래서 도착편 지연만 먼저 반영돼 추정 시각이 잠시 역전되면(RS382 21:25 ↔ RS95 20:55),
+# 이미 다른 출발편(RS381)과 짝지어진 도착편(RS248)이 후속 출발편(RS95)의 prev로 중복 연결되고
+# RS382의 next는 내일 출발편(RS259)으로 엇갈렸다.
+# 이제 같은 reg(기체) 안에서 도착(A)·출발(D)을 '계획 시각(date+s)' 순으로 세우고, 각 출발편은
+# 바로 앞의 아직 짝이 없는 도착편 1개와만 짝짓는다(stack). → 도착편 1개·출발편 1개는 1:1로만 연결된다.
+#   · 정상: RS248(14:05)→RS381(15:20), RS382(20:05)→RS95(20:55) — 추정 시각 역전과 무관하게 계획 순서
+#   · 같은 reg에서 출발편이 도착편보다 연달아 2개 오면 앞의 1개만 짝지어지고 뒤의 1개는 prev 없음(중복 0)
+#   · 계획 시각이 같으면 도착을 먼저 둔다(내려서 바로 출발하는 경우)
+#   · 계획 시각(s)이 비어 있으면 dt(추정 시각)로 대체한다.
+def _link_date(it: dict) -> str:
+    d = str(it.get("date") or "").strip()
+    if len(d) == 8 and d.isdigit():
+        return d
+    dt = str(it.get("dt") or "")
+    return dt[:8] if len(dt) >= 8 and dt[:8].isdigit() else ""
+
+
+def _link_sched_key(it: dict, date_str: str) -> str:
+    """계획 시각 키: YYYYMMDD + 예정 HHMM(s). s가 없으면 dt(추정) 시각으로 대체."""
+    hhmm = str(it.get("s") or "").strip()
+    if len(hhmm) != 4 or not hhmm.isdigit():
+        dt = str(it.get("dt") or "")
+        hhmm = dt[8:12] if len(dt) >= 12 else ""
+    if not date_str or len(hhmm) != 4:
+        return ""
+    return f"{date_str}{hhmm}"
+
+
+def match_prev_next(all_arr_by_reg: dict, dep_by_reg: dict, today: str):
+    """오늘 편의 연결편(prev/next)을 같은 reg 안에서 1:1로 배정한다.
+    returns (next_of_arr, prev_of_dep):
+      next_of_arr[(fid, s)] = 오늘 도착편 뒤에 이어지는 출발편 item (오늘 도착편만)
+      prev_of_dep[(fid, s)] = 오늘 출발편 앞에 도착하는 도착편 item (오늘 출발편만)
+    """
+    next_of_arr = {}
+    prev_of_dep = {}
+    for reg in set(all_arr_by_reg) | set(dep_by_reg):
+        events = []
+        for a in all_arr_by_reg.get(reg, []) or []:
+            if not isinstance(a, dict):
+                continue
+            ad = _link_date(a)
+            sk = _link_sched_key(a, ad)
+            if sk:
+                events.append((sk, 0, "A", ad, a))
+        for dp in dep_by_reg.get(reg, []) or []:
+            if not isinstance(dp, dict):
+                continue
+            dd = _link_date(dp)
+            sk = _link_sched_key(dp, dd)
+            if sk:
+                events.append((sk, 1, "D", dd, dp))
+        events.sort(key=lambda e: (e[0], e[1]))
+        waiting = []
+        for _sk, _ord, typ, date_str, it in events:
+            if typ == "A":
+                waiting.append(it)
+            elif waiting:
+                a = waiting.pop()
+                if _link_date(a) == today:
+                    next_of_arr.setdefault((a.get("f", ""), a.get("s", "")), it)
+                if date_str == today:
+                    prev_of_dep.setdefault((it.get("f", ""), it.get("s", "")), a)
+    return next_of_arr, prev_of_dep
+
+
+def build_flights_with_links(arr: dict, dep: dict, all_arr_by_reg: dict, dep_by_reg: dict, today: str):
+    """오늘 도착(arr)·출발(dep) 레코드에 연결편(prev/next)을 붙여 flights 사전을 만든다.
+    연결은 match_prev_next의 1:1 매칭 결과만 사용한다(중복 연결 0).
+    returns (flights, prev_count, next_count)
+    """
+    next_of_arr, prev_of_dep = match_prev_next(all_arr_by_reg, dep_by_reg, today)
+    flights = {}
+    next_count = 0
+    for k, v in arr.items():
+        rec = dict(v[0] if len(v) == 1 else sorted(v, key=lambda i: i["s"])[0])
+        rec.pop("_eff", "")
+        best = next_of_arr.get((rec.get("f", k), rec.get("s", "")))
+        if best is not None:
+            nx = {
+                "f": best["f"],
+                "ap": best["ap"],
+                "nm": best["nm"],
+                "s": best["s"],
+                "e": best["e"],
+            }
+            if best.get("g"):
+                nx["g"] = best["g"]
+            if best.get("st") and best["st"] != best.get("g"):
+                nx["st"] = best["st"]
+            if best.get("t"):
+                nx["t"] = best["t"]
+            if best.get("dt") and len(best["dt"]) >= 8:
+                d_str = best["dt"]
+                nx["day"] = f"{d_str[4:6]}/{d_str[6:8]}"
+            rec["next"] = nx
+            next_count += 1
+        flights[k] = rec
+    prev_count = 0
+    for k, v in dep.items():
+        rec = dict(v[0] if len(v) == 1 else sorted(v, key=lambda i: i["s"])[0])
+        rec.pop("_eff", "")
+        best = prev_of_dep.get((rec.get("f", k), rec.get("s", "")))
+        if best is not None:
+            p = {
+                "f": best["f"],
+                "ap": best["ap"],
+                "nm": best["nm"],
+                "s": best["s"],
+                "e": best["e"],
+            }
+            if best.get("g"):
+                p["g"] = best["g"]
+            if best.get("st") and best["st"] != best.get("g"):
+                p["st"] = best["st"]
+            if best.get("t"):
+                p["t"] = best["t"]
+            bdate = _link_date(best)
+            if bdate and bdate != today:
+                p["day"] = f"{bdate[4:6]}/{bdate[6:8]}"
+            rec["prev"] = p
+            prev_count += 1
+        flights[k] = rec
+    return flights, prev_count, next_count
+
+
 def main() -> int:
     if "--cafe-only" in sys.argv[1:]:
         # 로컬 단독 테스트·수동 갱신용(운항 API 키 없이 구내식당만)
@@ -2027,8 +2157,12 @@ def main() -> int:
 
     # Build departure lookup by reg for D + D+1 + D+2 + D+3 linking
     dep_by_reg = {}
-    for src in (dep_p1, dep_p2, dep_p3):
+    for src, src_day in ((dep_p1, d_plus_1), (dep_p2, d_plus_2), (dep_p3, d_plus_3)):
         for reg, items in src.items():
+            for it in items:
+                # 계획 시각(date+s) 매칭용 날짜 — 예전 캐시 파일처럼 date가 없으면 받은 날짜로 채운다
+                if isinstance(it, dict) and not it.get("date"):
+                    it["date"] = src_day
             dep_by_reg.setdefault(reg, []).extend(items)
     for k, v in dep.items():
         for rec in v:
@@ -2037,6 +2171,7 @@ def main() -> int:
             if reg and eff:
                 dep_by_reg.setdefault(reg, []).append({
                     "f": rec["f"],
+                    "date": today,
                     "dt": eff,
                     "ap": rec["ap"],
                     "nm": rec["nm"],
@@ -2047,63 +2182,8 @@ def main() -> int:
                     "t": rec.get("t", ""),
                 })
 
-    flights = {}
-    next_count = 0
-    for k, v in arr.items():
-        rec = dict(v[0] if len(v) == 1 else sorted(v, key=lambda i: i["s"])[0])
-        arr_eff = rec.pop("_eff", "")
-        reg = rec.get("reg")
-        if reg and arr_eff:
-            cands = [dp for dp in dep_by_reg.get(reg, []) if dp.get("dt", "") and dp["dt"] > arr_eff]
-            if cands:
-                best = min(cands, key=lambda dp: dp["dt"])
-                nx = {
-                    "f": best["f"],
-                    "ap": best["ap"],
-                    "nm": best["nm"],
-                    "s": best["s"],
-                    "e": best["e"],
-                }
-                if best.get("g"):
-                    nx["g"] = best["g"]
-                if best.get("st") and best["st"] != best.get("g"):
-                    nx["st"] = best["st"]
-                if best.get("t"):
-                    nx["t"] = best["t"]
-                if best.get("dt") and len(best["dt"]) >= 8:
-                    d_str = best["dt"]
-                    nx["day"] = f"{d_str[4:6]}/{d_str[6:8]}"
-                rec["next"] = nx
-                next_count += 1
-        flights[k] = rec
-    prev_count = 0
-    for k, v in dep.items():
-        rec = dict(v[0] if len(v) == 1 else sorted(v, key=lambda i: i["s"])[0])
-        dep_eff = rec.pop("_eff", "")
-        reg = rec.get("reg")
-        if reg and dep_eff:
-            cands = [a for a in all_arr_by_reg.get(reg, []) if a.get("dt", "") and a["dt"] < dep_eff]
-            if cands:
-                best = max(cands, key=lambda a: a["dt"])
-                p = {
-                    "f": best["f"],
-                    "ap": best["ap"],
-                    "nm": best["nm"],
-                    "s": best["s"],
-                    "e": best["e"],
-                }
-                if best.get("g"):
-                    p["g"] = best["g"]
-                if best.get("st") and best["st"] != best.get("g"):
-                    p["st"] = best["st"]
-                if best.get("t"):
-                    p["t"] = best["t"]
-                if best.get("date") != today:
-                    d_str = best["date"]
-                    p["day"] = f"{d_str[4:6]}/{d_str[6:8]}"
-                rec["prev"] = p
-                prev_count += 1
-        flights[k] = rec
+    # 오늘 도착·출발편의 연결편(prev/next) — 같은 reg 안에서 계획 시각 순 1:1 매칭(중복 연결 0)
+    flights, prev_count, next_count = build_flights_with_links(arr, dep, all_arr_by_reg, dep_by_reg, today)
 
     with_reg = sum(1 for v in flights.values() if v.get("reg"))
     counts = {}
