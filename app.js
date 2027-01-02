@@ -14247,12 +14247,13 @@ setInterval(function () { try { arrFlashTick(); } catch (e) {} }, ARR_BADGE_FLAS
 
 /* ==== MONTHLY-ROSTER-START (2027-01-02) ====
    📅 1월 월간 근무표(2027-01 · 1~4파트 105명 · 사번 완전 제외 · 이름·근무코드만)
-   · 데이터: data/monthly_roster_202701.json (캐시버스터 ?v=20270102t)
+   · 데이터: data/monthly_roster_202701.json (캐시버스터 ?v=20270102u)
    · 선택(파트·조·이름)은 localStorage["ke_monthly_roster_fav_v1"]에 저장 → 다음 방문에 내 근무표 바로 표시
    · 열림 상태는 localStorage["ke_monthly_roster_open_v1"] · 오늘 날짜·요약은 KST(UTC+9) 기준 자동 계산
-   · 달력 칸을 누르면 아래 상세 박스에 그날 같은 조 전원의 근무코드 표시 */
+   · 달력 칸을 누르면 아래 상세 박스에 그날 같은 조 전원 + 모든 파트 같은 근무자(AA/AAO 2줄 그룹) 표시
+   · 2027-01-02 재지시 색상 4분류: 빨강 X·연·주(휴무·연차) / 노랑 끝 O 연장 / 초록 12시 이전 오전 / 파랑 12:30 이후 오후 */
 (function () {
-  var MR_URL = "data/monthly_roster_202701.json?v=20270102t";
+  var MR_URL = "data/monthly_roster_202701.json?v=20270102u";
   var MR_LS_FAV = "ke_monthly_roster_fav_v1";
   var MR_LS_OPEN = "ke_monthly_roster_open_v1";
   var DOW_KR = ["일", "월", "화", "수", "목", "금", "토"];
@@ -14293,24 +14294,38 @@ setInterval(function () { try { arrFlashTick(); } catch (e) {} }, ARR_BADGE_FLAS
     try { localStorage.setItem(MR_LS_FAV, JSON.stringify(MR.fav)); } catch (e) {}
   }
 
-  /* 근무코드 → 색 구분 · 작은 시간 문구 · 상세 문구 */
+  /* 2027-01-02 재지시: 근무코드 색상 4분류
+     · mr-off (빨강): X·연·주·공·유급 등 휴무
+     · mr-ot  (노랑): 끝이 O 인 연장근무 (AAO·AO·BO·CO·DO·EO …)
+     · mr-am  (초록): 12:00 이전 출근 오전근무 (A4·AA·A·C·D·E …)
+     · mr-pm  (파랑): 12:30 이후 출근 오후·야간근무 (F0·F·G·H·I·J·K) */
+  function isOtCode(code) {
+    return typeof code === "string" && /O$/.test(code) && code.length > 1 && Object.prototype.hasOwnProperty.call(TIMES, code.slice(0, -1));
+  }
+  function minutesOf(hhmm) {
+    var p = String(hhmm).split(":");
+    return parseInt(p[0], 10) * 60 + parseInt(p[1], 10);
+  }
   function kindOf(code) {
     if (Object.prototype.hasOwnProperty.call(OFF_TXT, code)) {
-      return { cls: code === "연" ? "t-vac" : "t-off", small: OFF_TXT[code], detail: OFF_TXT[code] };
+      return { cls: "mr-off", small: OFF_TXT[code], detail: OFF_TXT[code] };
     }
-    var base = null;
-    if (/O$/.test(code) && Object.prototype.hasOwnProperty.call(TIMES, code.slice(0, -1))) base = code.slice(0, -1);
-    if (base) {
-      var bt = TIMES[base];
+    if (isOtCode(code)) {
+      var bt = TIMES[code.slice(0, -1)];
       var lab = /:00$/.test(bt) ? bt.slice(0, 2) + "~연" : bt.replace(":", "") + "연";
-      return { cls: "t-ot", small: lab, detail: bt + " 연장" };
+      return { cls: "mr-ot", small: lab, detail: bt + " 연장" };
     }
     if (Object.prototype.hasOwnProperty.call(TIMES, code)) {
-      var f = code.charAt(0);
-      var cls = f === "A" ? "t-early" : ("CDBE".indexOf(f) >= 0 ? "t-mid" : "t-late");
-      return { cls: cls, small: TIMES[code], detail: TIMES[code] };
+      var mm = minutesOf(TIMES[code]);
+      /* 12:00 이전 출근 = 초록(오전) · 12:30 이후 출근 = 파랑(오후) */
+      return { cls: mm <= 12 * 60 ? "mr-am" : "mr-pm", small: TIMES[code], detail: TIMES[code] };
     }
-    return { cls: "t-off", small: code, detail: code };
+    /* 예비·미등록 코드: 끝 O → 노랑, A~E → 초록(오전), F~K → 파랑(오후), 그 외 → 빨강 */
+    if (typeof code === "string" && /O$/.test(code) && code.length > 1) return { cls: "mr-ot", small: code, detail: code };
+    var f0 = String(code == null ? "" : code).charAt(0);
+    if ("ABCDE".indexOf(f0) >= 0) return { cls: "mr-am", small: String(code), detail: String(code) };
+    if ("FGHIJK".indexOf(f0) >= 0) return { cls: "mr-pm", small: String(code), detail: String(code) };
+    return { cls: "mr-off", small: String(code == null ? "" : code), detail: String(code == null ? "" : code) };
   }
 
   function showMsg(text, retry) {
@@ -14323,6 +14338,7 @@ setInterval(function () { try { arrFlashTick(); } catch (e) {} }, ARR_BADGE_FLAS
   function setup(doc) {
     MR.doc = doc;
     MR.rows = doc.rows || [];
+    MR.rows.forEach(function (r, i) { r.__mrIdx = i; });   /* 같은 조 안 원래 순서 보존용 */
     MR.groups = [];
     var map = {};
     MR.rows.forEach(function (r, idx) {
@@ -14410,7 +14426,7 @@ setInterval(function () { try { arrFlashTick(); } catch (e) {} }, ARR_BADGE_FLAS
       if (d < 1 || d > n) { out += '<div class="mr-cell mr-blank" aria-hidden="true"></div>'; continue; }
       var dow = i % 7;
       var code = row.days[d - 1], k = kindOf(code);
-      var cls = "mr-cell" + ((inM && t.d === d) ? " today" : "") + (MR.selDay === d ? " sel" : "");
+      var cls = "mr-cell " + k.cls + ((inM && t.d === d) ? " today" : "") + (MR.selDay === d ? " sel" : "");
       var dcls = "mr-day" + (dow === 0 ? " sun" : (dow === 6 ? " sat" : ""));
       out += '<button type="button" class="' + cls + '" data-day="' + d + '" aria-pressed="' + (MR.selDay === d ? "true" : "false") +
         '" aria-label="1월 ' + d + '일 ' + DOW_KR[dow] + '요일 ' + escMr(code) + '">' +
@@ -14428,12 +14444,60 @@ setInterval(function () { try { arrFlashTick(); } catch (e) {} }, ARR_BADGE_FLAS
       for (var j = 0; j < MR.g.rows.length; j++) {
         var rr = MR.g.rows[j].r;
         var c = rr.days[sd - 1], kk = kindOf(c);
-        bits.push(escMr(rr.name) + ' <b>' + escMr(c) + '</b>(' + escMr(kk.detail) + ")");
+        bits.push(escMr(rr.name) + ' <b class="' + kk.cls + '">' + escMr(c) + '</b>(' + escMr(kk.detail) + ")");
       }
       elDetail.innerHTML = "<b>" + doc.month.replace(/^2027-0?/, "") + "/" + sd + "(" + DOW_KR[sdow] + ") 선택한 날짜 · " +
         escMr(MR.row.r.part + "파트 " + MR.g.team) + " 같은 날 근무</b>" +
-        '<div class="mr-dt-row">' + bits.join(" · ") + "</div>";
+        '<div class="mr-dt-row">' + bits.join(" · ") + "</div>" +
+        allPartsHtml(sd);
     }
+  }
+
+  /* 선택한 직원의 그날 근무코드에서 끝 O를 뗀 기본 코드(base) 기준으로 모든 파트 같은 근무자 모아보기
+     · 내가 AA든 AAO든 위 = AA(기본) 근무자 전원, 아래 = AAO(연장) 근무자 전원 (순서 고정)
+     · A/AO · C/CO · D/DO · E/EO · H/HO 등 모두 같은 규칙 · X·연·주·공·유급은 같은 휴무 코드끼리 한 블록
+     · 조 번호(1조~44조) 순 → 파트 내 원래 순서 */
+  function teamNum(team) {
+    var n = parseInt(String(team == null ? "" : team).replace(/[^0-9]/g, ""), 10);
+    return isNaN(n) ? 999 : n;
+  }
+  function sameCodeBlock(groupCode, labelCode, sd) {
+    var list = [];
+    for (var i = 0; i < MR.rows.length; i++) {
+      if (MR.rows[i].days[sd - 1] === groupCode) list.push(MR.rows[i]);
+    }
+    list.sort(function (a, b) {
+      var ta = teamNum(a.team), tb = teamNum(b.team);
+      if (ta !== tb) return ta - tb;
+      if (a.part !== b.part) return a.part - b.part;
+      return (a.__mrIdx || 0) - (b.__mrIdx || 0);
+    });
+    var sel = MR.row.r;
+    var k = kindOf(labelCode);
+    var head = '<div class="mr-dt-gh"><span class="mr-tag ' + k.cls + '">' + escMr(labelCode) + '</span><span>· ' + list.length + '명</span></div>';
+    if (!list.length) return '<div class="mr-dt-grp">' + head + '<div class="mr-dt-empty">해당 근무자 없음</div></div>';
+    var names = "";
+    for (var j = 0; j < list.length; j++) {
+      var r = list[j];
+      var me = (r === sel) || (r.name === sel.name && r.team === sel.team && r.part === sel.part);
+      names += '<span class="mr-pn' + (me ? " me" : "") + '"><span class="mr-pn-t">' + escMr(r.team) + "</span>" + escMr(r.name) + "</span>";
+    }
+    return '<div class="mr-dt-grp">' + head + '<div class="mr-dt-names">' + names + "</div></div>";
+  }
+  function allPartsHtml(sd) {
+    var sel = MR.row.r;
+    var sc = sel.days[sd - 1];
+    if (sc === undefined || sc === null || sc === "") return "";
+    var out = '<div class="mr-dt-sec">모든 파트 같은 근무자</div>';
+    if (Object.prototype.hasOwnProperty.call(OFF_TXT, sc)) {
+      /* X·연·주·공·유급 → 같은 휴무 코드끼리 그대로 한 블록 */
+      out += sameCodeBlock(sc, sc, sd);
+    } else {
+      var base = isOtCode(sc) ? sc.slice(0, -1) : sc;
+      out += sameCodeBlock(base, base, sd);          /* 1번째 블록: 기본(연장 없음) — 예: AA */
+      out += sameCodeBlock(base + "O", base + "O", sd); /* 2번째 블록: 연장(O) — 예: AAO (0명이면 0명 표시) */
+    }
+    return out;
   }
 
   function load() {
@@ -14505,7 +14569,9 @@ setInterval(function () { try { arrFlashTick(); } catch (e) {} }, ARR_BADGE_FLAS
 
   setOpen(false, false);   /* 기본 접힘 — 아래에서 저장된 열림 상태 복원 */
   try { if (localStorage.getItem(MR_LS_OPEN) === "1") setOpen(true, false); } catch (e) {}
-  window.__mrDebug = function () { return { open: MR.open, loaded: !!MR.doc, selDay: MR.selDay, g: MR.g ? MR.g.key : null, name: MR.row ? MR.row.r.name : null }; };
+  window.__mrDebug = function () { return { open: MR.open, loaded: !!MR.doc, selDay: MR.selDay, g: MR.g ? MR.g.key : null, name: MR.row ? MR.row.r.name : null, kind: window.__mrKindOf, base: window.__mrBase }; };
+  window.__mrKindOf = kindOf;
+  window.__mrBase = function (code) { return isOtCode(code) ? code.slice(0, -1) : code; };
 
   /* 스케쥴 탭으로 들어올 때(자정 지나 날짜가 바뀐 경우 포함) 오늘 강조·요약 갱신 */
   window.__mrOnSchedTab = function () {

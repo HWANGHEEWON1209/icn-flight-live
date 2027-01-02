@@ -7569,6 +7569,11 @@
   }
   button.mr-cell { cursor: pointer; }
   .mr-cell.mr-blank { background: transparent; border-color: transparent; pointer-events: none; }
+  /* 2027-01-02 재지시: 근무코드 색상 4분류 — 빨강(X·연·주) · 노랑(연장 O) · 초록(12시 이전 오전) · 파랑(12:30 이후 오후) */
+  .mr-cell.mr-off { background: rgba(244, 63, 94, 0.12); border-color: rgba(251, 113, 133, 0.36); }
+  .mr-cell.mr-ot  { background: rgba(250, 204, 21, 0.12); border-color: rgba(250, 204, 21, 0.38); }
+  .mr-cell.mr-am  { background: rgba(34, 197, 94, 0.11); border-color: rgba(74, 222, 128, 0.34); }
+  .mr-cell.mr-pm  { background: rgba(59, 130, 246, 0.14); border-color: rgba(96, 165, 250, 0.38); }
   .mr-cell.today { border: 1.5px solid #FACC15; box-shadow: 0 0 8px rgba(250, 204, 21, 0.42); background: #1C1917; }
   .mr-cell.sel { outline: 2px solid #60A5FA; outline-offset: -2px; }
   .mr-day { font-size: 10px; font-weight: 700; color: #CBD5E1; line-height: 1; }
@@ -7580,30 +7585,58 @@
     min-width: 30px; max-width: 100%; line-height: 1.15; letter-spacing: -0.03em; text-align: center; white-space: nowrap;
   }
   .mr-tag.long { font-size: 9.5px; padding: 2px 3px; }
-  .t-early { background: rgba(59, 130, 246, 0.22); color: #93C5FD; border: 1px solid rgba(96, 165, 250, 0.35); }
-  .t-ot    { background: rgba(245, 158, 11, 0.22); color: #FCD34D; border: 1px solid rgba(251, 191, 36, 0.40); }
-  .t-mid   { background: rgba(16, 185, 129, 0.22); color: #6EE7B7; border: 1px solid rgba(52, 211, 153, 0.35); }
-  .t-late  { background: rgba(168, 85, 247, 0.25); color: #D8B4FE; border: 1px solid rgba(192, 132, 252, 0.42); }
-  .t-off   { background: rgba(244, 63, 94, 0.14);  color: #FDA4AF; border: 1px solid rgba(244, 63, 94, 0.28); }
-  .t-vac   { background: rgba(250, 204, 21, 0.18); color: #FEF08A; border: 1px solid rgba(250, 204, 21, 0.45); }
+  /* 4색 분류 칩 — 빨강(휴무·연차) / 노랑(연장 O) / 초록(오전) / 파랑(오후) */
+  .mr-tag.mr-off { background: rgba(244, 63, 94, 0.30); color: #FFC2CC; border: 1px solid rgba(251, 113, 133, 0.72); }
+  .mr-tag.mr-ot  { background: rgba(250, 204, 21, 0.24); color: #FDE047; border: 1px solid rgba(250, 204, 21, 0.68); }
+  .mr-tag.mr-am  { background: rgba(34, 197, 94, 0.26); color: #86EFAC; border: 1px solid rgba(74, 222, 128, 0.64); }
+  .mr-tag.mr-pm  { background: rgba(59, 130, 246, 0.30); color: #BFDBFE; border: 1px solid rgba(96, 165, 250, 0.70); }
   .mr-time { font-size: 7.5px; color: #94A3B8; line-height: 1; margin-top: 1px; white-space: nowrap; }
+  .mr-cell.mr-off .mr-time { color: #FDA4AF; }
+  .mr-cell.mr-ot .mr-time  { color: #FDE047; }
+  .mr-cell.mr-am .mr-time  { color: #86EFAC; }
+  .mr-cell.mr-pm .mr-time  { color: #93C5FD; }
   .mr-detail {
     margin-top: 9px; padding: 8px 10px; border-radius: 10px;
     background: #0B101B; border: 1px solid rgba(250, 204, 21, 0.35);
     font-size: 11px; line-height: 1.5; word-break: keep-all; overflow-wrap: anywhere;
   }
   .mr-detail b { color: #FDE047; }
+  .mr-detail b.mr-off { color: #FDA4AF; }
+  .mr-detail b.mr-ot  { color: #FDE047; }
+  .mr-detail b.mr-am  { color: #86EFAC; }
+  .mr-detail b.mr-pm  { color: #93C5FD; }
   .mr-detail .mr-dt-row { margin-top: 2px; }
   .mr-detail-empty { color: #94A3B8; }
-  .mr-legend { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; font-size: 9.5px; color: #94A3B8; }
-  .mr-lg { padding: 2px 5px; border-radius: 5px; background: #0B101B; border: 1px solid rgba(148, 163, 184, 0.20); white-space: nowrap; }
+  /* 모든 파트 같은 근무자 — AA(기본) 위 · AAO(연장) 아래 2줄 그룹 */
+  .mr-dt-sec { margin-top: 7px; padding-top: 6px; border-top: 1px dashed rgba(250, 204, 21, 0.32); font-size: 11px; font-weight: 900; color: #FDE047; }
+  .mr-dt-grp { margin-top: 5px; }
+  .mr-dt-gh { display: flex; align-items: center; gap: 5px; margin-bottom: 3px; font-size: 10.5px; font-weight: 800; color: #CBD5E1; }
+  .mr-dt-gh .mr-tag { min-width: 0; font-size: 10px; padding: 1px 6px; }
+  .mr-dt-names { display: flex; flex-wrap: wrap; gap: 3px 4px; }
+  .mr-pn {
+    display: inline-flex; align-items: baseline; gap: 2px; padding: 1px 5px; border-radius: 6px;
+    background: rgba(148, 163, 184, 0.13); border: 1px solid rgba(148, 163, 184, 0.22);
+    font-size: 10.5px; font-weight: 700; color: #E2E8F0; white-space: nowrap; line-height: 1.45;
+  }
+  .mr-pn .mr-pn-t { font-size: 8.5px; font-weight: 800; color: #94A3B8; }
+  .mr-pn.me { background: rgba(250, 204, 21, 0.22); border-color: rgba(250, 204, 21, 0.72); color: #FEF08A; font-weight: 900; box-shadow: 0 0 0 1px rgba(250, 204, 21, 0.22); }
+  .mr-pn.me .mr-pn-t { color: #FDE047; }
+  .mr-dt-empty { font-size: 10px; color: #94A3B8; }
+  /* 2027-01-02 지시: 하단 범례도 4색 규칙 한눈에 — 초록 12시 이전 오전 · 노랑 연장(O) · 파랑 12:30 이후 오후 · 빨강 X·연·주 */
+  .mr-legend { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; margin-top: 8px; font-size: 9.5px; color: #CBD5E1; }
+  .mr-lg { display: flex; align-items: flex-start; gap: 4px; min-width: 0; padding: 4px 5px; border-radius: 6px; background: #0B101B; border: 1px solid rgba(148, 163, 184, 0.20); line-height: 1.25; }
+  .mr-lg-dot { flex: none; width: 9px; height: 9px; margin-top: 2px; border-radius: 3px; display: inline-block; }
+  .mr-lg-dot.mr-am { background: #22C55E; }
+  .mr-lg-dot.mr-ot { background: #FACC15; }
+  .mr-lg-dot.mr-pm { background: #3B82F6; }
+  .mr-lg-dot.mr-off { background: #F43F5E; }
+  .mr-lg-tx { min-width: 0; }
   .mr-lg b { font-weight: 900; }
-  .mr-lg .c-early { color: #93C5FD; }
-  .mr-lg .c-mid   { color: #6EE7B7; }
-  .mr-lg .c-ot    { color: #FCD34D; }
-  .mr-lg .c-late  { color: #D8B4FE; }
-  .mr-lg .c-off   { color: #FDA4AF; }
-  .mr-lg .c-vac   { color: #FEF08A; }
+  .mr-lg .c-am { color: #22C55E; }
+  .mr-lg .c-ot { color: #FACC15; }
+  .mr-lg .c-pm { color: #3B82F6; }
+  .mr-lg .c-off { color: #F43F5E; }
+  .mr-lg small { display: block; font-size: 8.5px; color: #94A3B8; margin-top: 1px; letter-spacing: -0.02em; }
   .mr-msg { padding: 10px 4px; text-align: center; font-size: 12px; font-weight: 700; color: #94A3B8; }
   .mr-msg-retry {
     margin-left: 6px; padding: 3px 8px; border-radius: 8px; border: 1px solid rgba(96, 165, 250, 0.5);
@@ -7628,30 +7661,46 @@
   html[data-theme="light"] .mr-dow .sun { color: #DC2626; }
   html[data-theme="light"] .mr-dow .sat { color: #2563EB; }
   html[data-theme="light"] .mr-cell { background: #F8FAFC; border-color: rgba(15, 23, 42, 0.14); }
+  html[data-theme="light"] .mr-cell.mr-off { background: #FFF1F2; border-color: #FDA4AF; }
+  html[data-theme="light"] .mr-cell.mr-ot  { background: #FEFCE8; border-color: #FACC15; }
+  html[data-theme="light"] .mr-cell.mr-am  { background: #F0FDF4; border-color: #86EFAC; }
+  html[data-theme="light"] .mr-cell.mr-pm  { background: #EFF6FF; border-color: #93C5FD; }
   html[data-theme="light"] .mr-cell.today { border-color: #CA8A04; box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.65); background: #FEFCE8; }
   html[data-theme="light"] .mr-cell.sel { outline-color: #2563EB; }
   html[data-theme="light"] .mr-day { color: #334155; }
   html[data-theme="light"] .mr-day.sun { color: #DC2626; }
   html[data-theme="light"] .mr-day.sat { color: #2563EB; }
   html[data-theme="light"] .mr-cell.today .mr-day { color: #92400E; }
-  html[data-theme="light"] .t-early { background: #DBEAFE; color: #1D4ED8; border-color: #93C5FD; }
-  html[data-theme="light"] .t-ot    { background: #FEF3C7; color: #92400E; border-color: #FCD34D; }
-  html[data-theme="light"] .t-mid   { background: #D1FAE5; color: #047857; border-color: #6EE7B7; }
-  html[data-theme="light"] .t-late  { background: #F3E8FF; color: #7E22CE; border-color: #D8B4FE; }
-  html[data-theme="light"] .t-off   { background: #FFE4E6; color: #BE123C; border-color: #FDA4AF; }
-  html[data-theme="light"] .t-vac   { background: #FEF9C3; color: #A16207; border-color: #FDE047; }
+  html[data-theme="light"] .mr-tag.mr-off { background: #FEE2E2; color: #B91C1C; border-color: #FCA5A5; }
+  html[data-theme="light"] .mr-tag.mr-ot  { background: #FDE68A; color: #713F12; border-color: #CA8A04; }
+  html[data-theme="light"] .mr-tag.mr-am  { background: #DCFCE7; color: #166534; border-color: #4ADE80; }
+  html[data-theme="light"] .mr-tag.mr-pm  { background: #DBEAFE; color: #1D4ED8; border-color: #60A5FA; }
   html[data-theme="light"] .mr-time { color: #475569; }
+  html[data-theme="light"] .mr-cell.mr-off .mr-time { color: #BE123C; }
+  html[data-theme="light"] .mr-cell.mr-ot .mr-time  { color: #854D0E; }
+  html[data-theme="light"] .mr-cell.mr-am .mr-time  { color: #166534; }
+  html[data-theme="light"] .mr-cell.mr-pm .mr-time  { color: #1D4ED8; }
   html[data-theme="light"] .mr-detail { background: #FFFBEB; border-color: #FCD34D; color: #1F2937; }
   html[data-theme="light"] .mr-detail b { color: #92400E; }
+  html[data-theme="light"] .mr-detail b.mr-off { color: #B91C1C; }
+  html[data-theme="light"] .mr-detail b.mr-ot  { color: #A16207; }
+  html[data-theme="light"] .mr-detail b.mr-am  { color: #15803D; }
+  html[data-theme="light"] .mr-detail b.mr-pm  { color: #1D4ED8; }
   html[data-theme="light"] .mr-detail-empty { color: #64748B; }
-  html[data-theme="light"] .mr-legend { color: #475569; }
-  html[data-theme="light"] .mr-lg { background: #F1F5F9; border-color: rgba(15, 23, 42, 0.14); }
-  html[data-theme="light"] .mr-lg .c-early { color: #1D4ED8; }
-  html[data-theme="light"] .mr-lg .c-mid   { color: #047857; }
-  html[data-theme="light"] .mr-lg .c-ot    { color: #92400E; }
-  html[data-theme="light"] .mr-lg .c-late  { color: #7E22CE; }
-  html[data-theme="light"] .mr-lg .c-off   { color: #BE123C; }
-  html[data-theme="light"] .mr-lg .c-vac   { color: #A16207; }
+  html[data-theme="light"] .mr-dt-sec { color: #92400E; border-top-color: #FCD34D; }
+  html[data-theme="light"] .mr-dt-gh { color: #334155; }
+  html[data-theme="light"] .mr-pn { background: #F1F5F9; border-color: #CBD5E1; color: #0F172A; }
+  html[data-theme="light"] .mr-pn .mr-pn-t { color: #64748B; }
+  html[data-theme="light"] .mr-pn.me { background: #FEF3C7; border-color: #D97706; color: #78350F; }
+  html[data-theme="light"] .mr-pn.me .mr-pn-t { color: #92400E; }
+  html[data-theme="light"] .mr-dt-empty { color: #64748B; }
+  html[data-theme="light"] .mr-legend { color: #334155; }
+  html[data-theme="light"] .mr-lg { background: #F8FAFC; border-color: rgba(15, 23, 42, 0.14); }
+  html[data-theme="light"] .mr-lg .c-am { color: #15803D; }
+  html[data-theme="light"] .mr-lg .c-ot { color: #A16207; }
+  html[data-theme="light"] .mr-lg .c-pm { color: #1D4ED8; }
+  html[data-theme="light"] .mr-lg .c-off { color: #BE123C; }
+  html[data-theme="light"] .mr-lg small { color: #64748B; }
   html[data-theme="light"] .mr-msg { color: #475569; }
   html[data-theme="light"] .mr-msg-retry { background: #FFFFFF; color: #1D4ED8; border-color: #60A5FA; }
   /* 야간(초다크) 모드 — 광택·글로우만 줄이고 글자 대비는 유지 */
@@ -7659,6 +7708,10 @@
   body.night-dim .mr-toggle[aria-expanded="true"] { border-color: rgba(147, 197, 253, 0.6); box-shadow: none; }
   body.night-dim .mr-card { background: #0A0F18; border-color: rgba(96, 165, 250, 0.24); }
   body.night-dim .mr-cell { background: #070B12; }
+  body.night-dim .mr-cell.mr-off { background: rgba(244, 63, 94, 0.10); border-color: rgba(251, 113, 133, 0.30); }
+  body.night-dim .mr-cell.mr-ot  { background: rgba(250, 204, 21, 0.10); border-color: rgba(250, 204, 21, 0.32); }
+  body.night-dim .mr-cell.mr-am  { background: rgba(34, 197, 94, 0.09); border-color: rgba(74, 222, 128, 0.28); }
+  body.night-dim .mr-cell.mr-pm  { background: rgba(59, 130, 246, 0.11); border-color: rgba(96, 165, 250, 0.30); }
   body.night-dim .mr-cell.today { background: #141310; box-shadow: none; }
   body.night-dim .mr-summary { background: #101A36; box-shadow: none; }
   body.night-dim .mr-detail { background: #070B12; }
@@ -7898,17 +7951,11 @@
           <div class="mr-dow" aria-hidden="true"><div class="sun">일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div class="sat">토</div></div>
           <div class="mr-grid" id="mrGrid" aria-label="2027년 1월 근무 달력"></div>
           <div class="mr-detail" id="mrDetail"><span class="mr-detail-empty">날짜를 누르면 그날 같은 조 근무를 볼 수 있어요.</span></div>
-          <div class="mr-legend" id="mrLegend">
-            <span class="mr-lg"><b class="c-early">A4</b> 04:30</span>
-            <span class="mr-lg"><b class="c-early">AA</b> 05:00</span>
-            <span class="mr-lg"><b class="c-early">A</b> 05:30</span>
-            <span class="mr-lg"><b class="c-mid">C</b> 06:30</span>
-            <span class="mr-lg"><b class="c-mid">D</b> 07:00</span>
-            <span class="mr-lg"><b class="c-late">H</b> 15:00</span>
-            <span class="mr-lg"><b class="c-late">I</b> 16:00</span>
-            <span class="mr-lg"><b class="c-ot">O</b> 연장</span>
-            <span class="mr-lg"><b class="c-off">X·주</b> 휴무</span>
-            <span class="mr-lg"><b class="c-vac">연</b> 연차</span>
+          <div class="mr-legend" id="mrLegend" aria-label="근무코드 색상 4분류">
+            <span class="mr-lg"><i class="mr-lg-dot mr-am"></i><span class="mr-lg-tx"><b class="c-am">초록</b> 12시 이전 오전<small>A4·AA·A·C·D (04:30~08:00)</small></span></span>
+            <span class="mr-lg"><i class="mr-lg-dot mr-ot"></i><span class="mr-lg-tx"><b class="c-ot">노랑</b> 연장근무 (끝 O)<small>AAO·AO·CO·DO·EO</small></span></span>
+            <span class="mr-lg"><i class="mr-lg-dot mr-pm"></i><span class="mr-lg-tx"><b class="c-pm">파랑</b> 12:30 이후 오후<small>F0·F·G·H·I·J·K</small></span></span>
+            <span class="mr-lg"><i class="mr-lg-dot mr-off"></i><span class="mr-lg-tx"><b class="c-off">빨강</b> X · 연 · 주<small>휴무·연차·주휴 (공·유급 포함)</small></span></span>
           </div>
         </div>
       </div>
@@ -8697,7 +8744,7 @@
   }
   function startApp() {
     var s = document.createElement("script");
-    s.src = "app.js?v=20270102t";
+    s.src = "app.js?v=20270102u";
     s.async = false;
     document.body.appendChild(s);
   }
