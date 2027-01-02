@@ -13202,7 +13202,8 @@ function clearSchedAll() {
   return true;
 }
 
-/* ?addsched=KE602,KE2021,... — 저장 후 스케쥴 탭 열기 · 주소에서 파라미터 제거 · 토스트 (sday= 는 호환상 무시하고 주소에서만 지운다) */
+/* ?addsched=KE602,KE2021,... — 저장 후 스케쥴 탭 열기 · 주소에서 파라미터 제거 · 토스트 (sday= 는 호환상 무시하고 주소에서만 지운다)
+   2027-01-02: 표준은 addsched= 이고, ?sched= 로 잘못 적힌 링크도 fallback 으로 받아준다(addsched 우선). */
 function schedQueryValue(search, keyName) {
   let s = String(search || "");
   if (s.charAt(0) === "?") s = s.slice(1);
@@ -13227,7 +13228,7 @@ function stripSchedUrlParams() {
       if (!kv) return false;
       let k = kv.split("=")[0] || "";
       try { k = decodeURIComponent(k); } catch (e) {}
-      return k !== "addsched" && k !== "sday" && k !== "dock" && k !== "team" && k !== "members" && k !== "cars" && k !== "manual" && k !== "note";
+      return k !== "addsched" && k !== "sched" && k !== "sday" && k !== "dock" && k !== "team" && k !== "members" && k !== "cars" && k !== "manual" && k !== "note";
     });
     const clean = String(loc.pathname || "") + (parts.length ? "?" + parts.join("&") : "") + String(loc.hash || "");
     if (window.history && typeof window.history.replaceState === "function") {
@@ -13237,7 +13238,7 @@ function stripSchedUrlParams() {
 }
 function applyAddSchedFromUrl() {
   const search = (window.location && window.location.search) || "";
-  const qRaw = schedQueryValue(search, "addsched");
+  const qRaw = schedQueryValue(search, "addsched") || schedQueryValue(search, "sched");
   const sdayParam = schedQueryValue(search, "sday");
   const dockRaw = schedQueryValue(search, "dock");
   const teamRaw = schedQueryValue(search, "team");
