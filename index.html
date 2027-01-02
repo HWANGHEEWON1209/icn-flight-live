@@ -6133,7 +6133,8 @@
   }
   html[data-theme="light"] .sched-dock-badge { background: #dc2626; color: #FFFFFF; border-color: #B91C1C; }
   body.night-dim .sched-dock-badge { background: #ef4444; color: #FFFFFF; border-color: #FECACA; box-shadow: 0 0 8px rgba(239, 68, 68, 0.55); }
-  /* 2027-01-01 지시: 스케쥴 공동작업 조 작은 바이올렛 배지 — 384px 카드 폭 안에서 긴 조는 자연스럽게 밑줄로 줄바꿈 */
+  /* 2027-01-01 지시: 스케쥴 공동작업 조 작은 바이올렛 배지 — 384px 카드 폭 안에서 긴 조는 자연스럽게 밑줄로 줄바꿈
+     2027-01-02 지시: 조가 2개 이상이면 한 조에 한 줄씩(.is-multi, '<br>' 행) — 줄 간격을 살짝 키워 가독성 유지, 좌측 정렬 */
   .sched-team-line { display: flex; align-items: center; flex-wrap: wrap; gap: 3px; line-height: 1.2; min-width: 0; }
   /* 2027-01-01 지시 4: 가로 스와이프 제거 — 긴 조(2조·4조)는 ' / ' 경계에서 자연스럽게 밑줄로 내려와 모든 이름이 한눈에 보이게 */
   .sched-team-badge {
@@ -6164,6 +6165,9 @@
   .sched-team-item { display: inline-block; max-width: 100%; white-space: normal; word-break: keep-all; overflow-wrap: anywhere; }
   /* '· 차량 28호'는 통째로 한 덩어리(중간에서 줄바꿈되지 않음) */
   .sched-team-car { white-space: nowrap; }
+  /* 2027-01-02 지시: 공동작업 조 2개 이상 = 한 조에 한 줄씩 — 조별 행 사이 줄 간격·바깥 여백만 살짝 다듬어 카드 폭(약 170px) 안에 깔끔히 */
+  .sched-team-badge.is-multi { padding: 2px 6px 3px; line-height: 1.42; }
+  .sched-team-badge.is-multi .sched-team-item { display: inline-block; max-width: 100%; vertical-align: top; }
   /* 출발 완료 흑백 is-departed 카드에서도 대비 보강해 읽기 쉽게 유지 */
   .sched-card.is-departed .sched-team-badge { filter: contrast(1.35) brightness(1.25); border-color: #E5E7EB; }
   /* 2027-01-01 지시: 스케쥴 카드 '확인바람'(&note= · 출도착 AC 불일치 자동) 경고 배지 — 편명 아래 / 팀 배지 위, 호박/빨강 고대비 */
@@ -7624,6 +7628,7 @@
             <li><b>고정 조·리마크 교체·같은 줄 한 조</b> · 고정 조 63개 내장 · 리마크는 새 사진만</li>
             <li><b>바뀐 연결·확인바람</b> · 출발편 AC 기준 연결 · 다르면 직전 도착편 포함</li>
             <li><b>도크·특별차량·배차</b> · 도크는 출발편만 · 차량은 조 옆에 표시</li>
+            <li><b>공동작업 조 한 줄씩</b> · 조가 2개 이상이면 한 조에 한 줄씩 표시 · 차량은 그 조 줄에 함께</li>
             <li><b>국내선·중정비 표 기준</b> · 국내선 포함 · 특별편은 표 기준(실시간 우선)</li>
             <li><b>전일 도착·중복 숨김</b> · STA 빈칸은 전일 도착편 짝짓기</li>
             <li><b>최근 2일 변경 기록</b> · 편명을 누르면 기종·AC 변경 기록</li>
@@ -8427,7 +8432,7 @@
   }
   function startApp() {
     var s = document.createElement("script");
-    s.src = "app.js?v=20270102n";
+    s.src = "app.js?v=20270102o";
     s.async = false;
     document.body.appendChild(s);
   }
