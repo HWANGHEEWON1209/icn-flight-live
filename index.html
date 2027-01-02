@@ -7622,21 +7622,19 @@
   .mr-pn.me { background: rgba(250, 204, 21, 0.22); border-color: rgba(250, 204, 21, 0.72); color: #FEF08A; font-weight: 900; box-shadow: 0 0 0 1px rgba(250, 204, 21, 0.22); }
   .mr-pn.me .mr-pn-t { color: #FDE047; }
   .mr-dt-empty { font-size: 10px; color: #94A3B8; }
-  /* 2027-01-02 지시: 하단 범례도 4색 규칙 한눈에 — 초록 12시 이전 오전 · 노랑 연장(O) · 파랑 12:30 이후 오후 · 빨강 X·연·주 */
-  .mr-legend { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; margin-top: 8px; font-size: 9.5px; color: #CBD5E1; }
-  .mr-lg { display: flex; align-items: flex-start; gap: 4px; min-width: 0; padding: 4px 5px; border-radius: 6px; background: #0B101B; border: 1px solid rgba(148, 163, 184, 0.20); line-height: 1.25; }
-  .mr-lg-dot { flex: none; width: 9px; height: 9px; margin-top: 2px; border-radius: 3px; display: inline-block; }
+  /* 2027-01-02 v 지시: 하단 범례는 긴 설명을 다 지우고 4색 칩 + 한 단어(오전·연장·오후·휴무)만 한 줄 4칸으로 */
+  .mr-legend { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin-top: 8px; font-size: 11px; color: #CBD5E1; }
+  .mr-lg { display: flex; align-items: center; justify-content: center; gap: 4px; min-width: 0; padding: 5px 4px; border-radius: 6px; background: #0B101B; border: 1px solid rgba(148, 163, 184, 0.20); line-height: 1.2; white-space: nowrap; }
+  .mr-lg-dot { flex: none; width: 9px; height: 9px; border-radius: 3px; display: inline-block; }
   .mr-lg-dot.mr-am { background: #22C55E; }
   .mr-lg-dot.mr-ot { background: #FACC15; }
   .mr-lg-dot.mr-pm { background: #3B82F6; }
   .mr-lg-dot.mr-off { background: #F43F5E; }
-  .mr-lg-tx { min-width: 0; }
   .mr-lg b { font-weight: 900; }
   .mr-lg .c-am { color: #22C55E; }
   .mr-lg .c-ot { color: #FACC15; }
   .mr-lg .c-pm { color: #3B82F6; }
   .mr-lg .c-off { color: #F43F5E; }
-  .mr-lg small { display: block; font-size: 8.5px; color: #94A3B8; margin-top: 1px; letter-spacing: -0.02em; }
   .mr-msg { padding: 10px 4px; text-align: center; font-size: 12px; font-weight: 700; color: #94A3B8; }
   .mr-msg-retry {
     margin-left: 6px; padding: 3px 8px; border-radius: 8px; border: 1px solid rgba(96, 165, 250, 0.5);
@@ -7700,7 +7698,6 @@
   html[data-theme="light"] .mr-lg .c-ot { color: #A16207; }
   html[data-theme="light"] .mr-lg .c-pm { color: #1D4ED8; }
   html[data-theme="light"] .mr-lg .c-off { color: #BE123C; }
-  html[data-theme="light"] .mr-lg small { color: #64748B; }
   html[data-theme="light"] .mr-msg { color: #475569; }
   html[data-theme="light"] .mr-msg-retry { background: #FFFFFF; color: #1D4ED8; border-color: #60A5FA; }
   /* 야간(초다크) 모드 — 광택·글로우만 줄이고 글자 대비는 유지 */
@@ -7952,10 +7949,10 @@
           <div class="mr-grid" id="mrGrid" aria-label="2027년 1월 근무 달력"></div>
           <div class="mr-detail" id="mrDetail"><span class="mr-detail-empty">날짜를 누르면 그날 같은 조 근무를 볼 수 있어요.</span></div>
           <div class="mr-legend" id="mrLegend" aria-label="근무코드 색상 4분류">
-            <span class="mr-lg"><i class="mr-lg-dot mr-am"></i><span class="mr-lg-tx"><b class="c-am">초록</b> 12시 이전 오전<small>A4·AA·A·C·D (04:30~08:00)</small></span></span>
-            <span class="mr-lg"><i class="mr-lg-dot mr-ot"></i><span class="mr-lg-tx"><b class="c-ot">노랑</b> 연장근무 (끝 O)<small>AAO·AO·CO·DO·EO</small></span></span>
-            <span class="mr-lg"><i class="mr-lg-dot mr-pm"></i><span class="mr-lg-tx"><b class="c-pm">파랑</b> 12:30 이후 오후<small>F0·F·G·H·I·J·K</small></span></span>
-            <span class="mr-lg"><i class="mr-lg-dot mr-off"></i><span class="mr-lg-tx"><b class="c-off">빨강</b> X · 연 · 주<small>휴무·연차·주휴 (공·유급 포함)</small></span></span>
+            <span class="mr-lg" title="초록 · 12시 이전 출근 오전 근무 (A4·AA·A·C·D 등)"><i class="mr-lg-dot mr-am"></i><b class="c-am">오전</b></span>
+            <span class="mr-lg" title="노랑 · 연장근무 (끝에 O가 붙은 코드 AAO·AO·CO·DO·EO 등)"><i class="mr-lg-dot mr-ot"></i><b class="c-ot">연장</b></span>
+            <span class="mr-lg" title="파랑 · 12:30 이후 출근 오후·야간 근무 (F0·F·G·H·I·J·K)"><i class="mr-lg-dot mr-pm"></i><b class="c-pm">오후</b></span>
+            <span class="mr-lg" title="빨강 · 휴무 (X 휴무 · 연 연차 · 주 주휴 · 공 공휴일 · 유급)"><i class="mr-lg-dot mr-off"></i><b class="c-off">휴무</b></span>
           </div>
         </div>
       </div>
@@ -8744,7 +8741,7 @@
   }
   function startApp() {
     var s = document.createElement("script");
-    s.src = "app.js?v=20270102u";
+    s.src = "app.js?v=20270102v";
     s.async = false;
     document.body.appendChild(s);
   }

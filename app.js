@@ -14247,13 +14247,14 @@ setInterval(function () { try { arrFlashTick(); } catch (e) {} }, ARR_BADGE_FLAS
 
 /* ==== MONTHLY-ROSTER-START (2027-01-02) ====
    📅 1월 월간 근무표(2027-01 · 1~4파트 105명 · 사번 완전 제외 · 이름·근무코드만)
-   · 데이터: data/monthly_roster_202701.json (캐시버스터 ?v=20270102u)
+   · 데이터: data/monthly_roster_202701.json (캐시버스터 ?v=20270102v)
    · 선택(파트·조·이름)은 localStorage["ke_monthly_roster_fav_v1"]에 저장 → 다음 방문에 내 근무표 바로 표시
    · 열림 상태는 localStorage["ke_monthly_roster_open_v1"] · 오늘 날짜·요약은 KST(UTC+9) 기준 자동 계산
    · 달력 칸을 누르면 아래 상세 박스에 그날 같은 조 전원 + 모든 파트 같은 근무자(AA/AAO 2줄 그룹) 표시
-   · 2027-01-02 재지시 색상 4분류: 빨강 X·연·주(휴무·연차) / 노랑 끝 O 연장 / 초록 12시 이전 오전 / 파랑 12:30 이후 오후 */
+   · 2027-01-02 재지시 색상 4분류: 빨강 X·연·주(휴무·연차) / 노랑 끝 O 연장 / 초록 12시 이전 오전 / 파랑 12:30 이후 오후
+   · 2027-01-02 v: 모든 파트 같은 근무자 칩은 조 번호 없이 이름만 표시(같은 조 동료 근무 박스는 그대로) · AA는 AA끼리 / AAO는 AAO끼리 구분 유지 */
 (function () {
-  var MR_URL = "data/monthly_roster_202701.json?v=20270102u";
+  var MR_URL = "data/monthly_roster_202701.json?v=20270102v";
   var MR_LS_FAV = "ke_monthly_roster_fav_v1";
   var MR_LS_OPEN = "ke_monthly_roster_open_v1";
   var DOW_KR = ["일", "월", "화", "수", "목", "금", "토"];
@@ -14456,7 +14457,8 @@ setInterval(function () { try { arrFlashTick(); } catch (e) {} }, ARR_BADGE_FLAS
   /* 선택한 직원의 그날 근무코드에서 끝 O를 뗀 기본 코드(base) 기준으로 모든 파트 같은 근무자 모아보기
      · 내가 AA든 AAO든 위 = AA(기본) 근무자 전원, 아래 = AAO(연장) 근무자 전원 (순서 고정)
      · A/AO · C/CO · D/DO · E/EO · H/HO 등 모두 같은 규칙 · X·연·주·공·유급은 같은 휴무 코드끼리 한 블록
-     · 조 번호(1조~44조) 순 → 파트 내 원래 순서 */
+     · 조 번호(1조~44조) 순 → 파트 내 원래 순서
+     · 2027-01-02 v 지시: 같은 근무자 칩에는 조 번호를 쓰지 않고 이름만 표시 */
   function teamNum(team) {
     var n = parseInt(String(team == null ? "" : team).replace(/[^0-9]/g, ""), 10);
     return isNaN(n) ? 999 : n;
@@ -14480,7 +14482,7 @@ setInterval(function () { try { arrFlashTick(); } catch (e) {} }, ARR_BADGE_FLAS
     for (var j = 0; j < list.length; j++) {
       var r = list[j];
       var me = (r === sel) || (r.name === sel.name && r.team === sel.team && r.part === sel.part);
-      names += '<span class="mr-pn' + (me ? " me" : "") + '"><span class="mr-pn-t">' + escMr(r.team) + "</span>" + escMr(r.name) + "</span>";
+      names += '<span class="mr-pn' + (me ? " me" : "") + '">' + escMr(r.name) + "</span>";
     }
     return '<div class="mr-dt-grp">' + head + '<div class="mr-dt-names">' + names + "</div></div>";
   }
