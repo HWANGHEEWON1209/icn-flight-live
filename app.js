@@ -14242,6 +14242,7 @@ setInterval(function () { try { arrFlashTick(); } catch (e) {} }, ARR_BADGE_FLAS
 
 
 
+
 /* ==== MONTHLY-ROSTER-START (2027-01-02) ====
    📅 1월 월간 근무표(2027-01 · 1~4파트 105명 · 사번 완전 제외 · 이름·근무코드만)
    · 데이터: data/monthly_roster_202701.json (캐시버스터 ?v=20270102s)
@@ -14360,6 +14361,7 @@ setInterval(function () { try { arrFlashTick(); } catch (e) {} }, ARR_BADGE_FLAS
     }
     if (!pick) pick = { g: MR.groups[0], row: MR.groups[0].rows[0] };
     MR.g = pick.g; MR.row = pick.row;
+    elTeam.value = MR.g.key;   /* 파트·조 드롭다운 표시값을 실제 선택 조로 맞춤 */
     MR.selDay = inRosterMonth(MR.today) ? MR.today.d : 1;
     renderNames();
     render();
