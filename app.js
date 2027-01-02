@@ -1392,6 +1392,8 @@ function arrBlinkStateFor(it, dayKey, nowMs) {
       if (guess == null) {
         const eMs = arrParseKstActualMs(it.e, dk);
         if (eMs != null && eMs <= now + 60000 && eMs >= now - 12 * 3600 * 1000) guess = eMs;
+        /* 2027-01-02 수정: e가 12시간 넘게 지난 과거 도착이면 guess=now로 새 3분 빤짝을 켜지 않는다 */
+        else if (eMs != null && eMs < now - 12 * 3600 * 1000) return null;
       }
       if (guess == null) guess = now;
       base = guess;
@@ -1489,8 +1491,9 @@ function arrBadgeArriveMs(it, dayKey, nowMs, allowWrap) {
   let ms = got.ms;
   if (got.hm && allowWrap !== false) {
     const DAY = 24 * 3600 * 1000;
+    /* 2027-01-02 수정: 과거 도착편을 내일 미래 시각으로 점프시켜 거짓 번쩍임을 켜던 덧셈 보정(now - ms > 12h) 제거.
+       자정 넘김 보정은 미래로 보이는 시각을 전날로 당기는 아래 한 줄만 유지한다. */
     if (ms - now > 12 * 3600 * 1000) ms -= DAY;         /* 예: 23:58 도착 → 00:02 현재(자정 넘김) */
-    else if (now - ms > 12 * 3600 * 1000) ms += DAY;
   }
   return ms;
 }
@@ -1542,6 +1545,8 @@ function arrBadgeFlashStateFor(it, dayKey, nowMs) {
   const arrMs = arrBadgeArriveMs(it, anchorKey, now, allowWrap);
   let until = 0;
   if (arrMs != null && now - arrMs >= 0) {
+    /* 2027-01-02 수정: 실제 도착 시각이 이미 5분을 넘긴 과거면 ke_arr_flash_start 기록과 무관하게 즉시 OFF */
+    if (now - arrMs > ARR_BADGE_FLASH_MS) return null;
     until = arrMs + ARR_BADGE_FLASH_MS;
     const seenStart = arrFlashStartPeek(fid, dk);
     if (seenStart > 0 && seenStart + ARR_BADGE_FLASH_MS < until) until = seenStart + ARR_BADGE_FLASH_MS;   /* 최초 감지부터 최대 5분 */
