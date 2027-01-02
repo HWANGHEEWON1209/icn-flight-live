@@ -5718,6 +5718,30 @@
   .sched-note strong { color: #FDE68A; }
   .sched-add-row .track-input { padding: 9px 11px; font-size: 14px; }
   .sched-add-row .track-btn { padding: 0 14px; font-size: 13px; }
+  /* ==== 2027-01-02 지시: 자정 전 사전 등록 → 자정 후 자동 연결 안내 (안내 문구(#schedHelp) 바로 위 · 굵은 흰색 ★ 강조) ==== */
+  .sched-midnight-notice {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    margin: 0 0 8px;
+    padding: 9px 11px;
+    border-radius: 12px;
+    background: linear-gradient(180deg, #16233C 0%, #0F1A2E 100%);
+    border: 1px solid rgba(147, 197, 253, 0.55);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.32);
+    color: #FFFFFF;
+    font-size: 13px;
+    font-weight: 800;
+    line-height: 1.45;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+  }
+  .sched-midnight-notice .smn-star { flex: none; color: #FFFFFF; font-weight: 900; font-size: 14px; line-height: 1.35; }
+  .sched-midnight-notice .smn-txt { flex: 1 1 auto; min-width: 0; }
+  .sched-midnight-notice b { color: #FFFFFF; font-weight: 900; }
+  html[data-theme="light"] .sched-midnight-notice { background: linear-gradient(180deg, #14233F 0%, #0C1729 100%); border-color: #60A5FA; color: #FFFFFF; }
+  body.night-dim .sched-midnight-notice { background: linear-gradient(180deg, #0B1424 0%, #070E1B 100%); border-color: rgba(147, 197, 253, 0.40); box-shadow: none; }
   /* ==== 2026-12-31: 📸 사진 하나로 내 스케쥴 띄우기 — 접이식 사용법 안내 ==== */
   .sched-help {
     background: var(--card);
@@ -7602,6 +7626,11 @@
 
 
   <section id="schedSection" style="display:none">
+    <!-- 2027-01-02 지시: 자정 전 미리 등록한 내일 스케쥴 → 자정 후 자동으로 연결편과 이어짐 (안내 문구 위 · 굵은 흰색 ★ 강조) -->
+    <div class="sched-midnight-notice" id="schedMidnightNotice" role="note">
+      <span class="smn-star" aria-hidden="true">★</span>
+      <span class="smn-txt">자정 전에 미리 등록한 내일 스케쥴은 자정이 지나면 <b>자동으로 연결편과 이어집니다</b> (다시 등록할 필요 없음)</span>
+    </div>
     <details class="sched-help" id="schedHelp">
       <summary class="sched-help-summary">
         <span class="sched-help-ico" aria-hidden="true">📸</span>
@@ -7625,6 +7654,7 @@
           <summary class="sched-help-rules-t"><span aria-hidden="true">📌</span> 적용 규칙</summary>
           <ul class="sched-help-rules-list">
             <li><b>최신 사진 1장 기준</b> · 이전 사진·리마크와 안 섞음</li>
+            <li><b>자정 전 등록 → 자정 후 자동 연결</b> · 자정 전에 미리 등록한 내일 스케쥴은 자정이 지나면 자동으로 연결편과 이어짐(다시 등록 불필요)</li>
             <li><b>고정 조·리마크 교체·같은 줄 한 조</b> · 고정 조 63개 내장 · 리마크는 새 사진만</li>
             <li><b>바뀐 연결·확인바람</b> · 출발편 AC 기준 연결 · 다르면 직전 도착편 포함</li>
             <li><b>도크·특별차량·배차</b> · 도크는 출발편만 · 차량은 조 옆에 표시</li>
@@ -8432,7 +8462,7 @@
   }
   function startApp() {
     var s = document.createElement("script");
-    s.src = "app.js?v=20270102o";
+    s.src = "app.js?v=20270102p";
     s.async = false;
     document.body.appendChild(s);
   }
