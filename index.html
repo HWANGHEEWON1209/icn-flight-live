@@ -6165,8 +6165,8 @@
   .sched-team-item { display: inline-block; max-width: 100%; white-space: normal; word-break: keep-all; overflow-wrap: anywhere; }
   /* '· 차량 28호'는 통째로 한 덩어리(중간에서 줄바꿈되지 않음) */
   .sched-team-car { white-space: nowrap; }
-  /* 2027-01-02 지시: 공동작업 조 2개 이상 = 한 조에 한 줄씩 — 조별 행 사이 줄 간격·바깥 여백만 살짝 다듬어 카드 폭(약 170px) 안에 깔끔히 */
-  .sched-team-badge.is-multi { padding: 2px 6px 3px; line-height: 1.42; }
+  /* 2027-01-02 지시: 공동작업 조 2개 이상 = 한 조에 한 줄씩 — 384px 2열 카드(내폭 약 137px)에서 '21조 이름,이름 · 차량 18호' 한 조가 한 줄에 들어가도록 글씨 9px·좌우 패딩 4px·줄 간격 1.38 로 미세 조정(조 1개 배지는 기존 10px 그대로) */
+  .sched-team-badge.is-multi { padding: 2px 4px 3px; font-size: 9px; letter-spacing: -0.03em; line-height: 1.38; }
   .sched-team-badge.is-multi .sched-team-item { display: inline-block; max-width: 100%; vertical-align: top; }
   /* 출발 완료 흑백 is-departed 카드에서도 대비 보강해 읽기 쉽게 유지 */
   .sched-card.is-departed .sched-team-badge { filter: contrast(1.35) brightness(1.25); border-color: #E5E7EB; }
