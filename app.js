@@ -1971,7 +1971,12 @@ function lvSumHtml(it, r, opts) {
       const nFid = `<button class="live-prev-btn" type="button" data-jump-fid="${esc(nx.f)}" aria-label="${esc(fmtFid4(nx.f))} 편명 검색">${esc(fmtFid4(nx.f))}</button>`;
       const nGt = calcTurnaroundMin(it, nx);
       const nGtS = calcTurnaroundMinSched(it, nx);
-      connHtml = `<span class="lv-conn-lbl lv-conn-next">다음</span>${nFid}<span class="lv-conn-time">(${nTime})</span>${lvGroundPill(nGt, it.sub || "", nGtS)}`;
+      /* 2027-01-02 지시: 다음 연결편 시각 앞에 날짜(1/2) 표시 — 오늘과 다른 날(내일 1/3 등)은 노란색 강조. nx.day 없으면 생략. */
+      const nDayMd = nx.day ? fmtDayMd(nx.day) : "";
+      const nTodayMd = (liveData && liveData.updated_at) ? fmtDayMd(String(liveData.updated_at).split(" ")[0]) : "";
+      const nDayOther = !!(nDayMd && nTodayMd && nDayMd !== nTodayMd);
+      const nDayHtml = nDayMd ? `<span class="lv-conn-day${nDayOther ? " lv-conn-day-other" : ""}">${esc(nDayMd)}</span> ` : "";
+      connHtml = `<span class="lv-conn-lbl lv-conn-next">다음</span>${nFid}<span class="lv-conn-time">(${nDayHtml}${nTime})</span>${lvGroundPill(nGt, it.sub || "", nGtS)}`;
     } else if (isArr) {
       connHtml = `<span class="live-prev-lbl none">연결편 예정없음</span>`;
     }
