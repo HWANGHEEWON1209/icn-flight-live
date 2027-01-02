@@ -5136,6 +5136,7 @@ function switchTab(tab, arg) {
     /* 스케쥴 탭 = 위: 좌 도착 · 우 출발 보드(#schedSection) / 아래: 🔔 실시간 알림(#watchSection) */
     renderSchedTab();
     renderWatchTab();
+    try { if (typeof window.__mrOnSchedTab === "function") window.__mrOnSchedTab(); } catch (eMrTab) {}
   }
   else render();
   if (tab === "cafe" && typeof window.__cafeOnTabOpen === "function") window.__cafeOnTabOpen();
@@ -14239,3 +14240,271 @@ setInterval(function () { try { arrFlashTick(); } catch (e) {} }, ARR_BADGE_FLAS
 /* ==== SCHED-COUNTDOWN-BLOCK-END ==== */
 
 
+
+
+/* ==== MONTHLY-ROSTER-START (2027-01-02) ====
+   📅 1월 월간 근무표(2027-01 · 1~4파트 105명 · 사번 완전 제외 · 이름·근무코드만)
+   · 데이터: data/monthly_roster_202701.json (캐시버스터 ?v=20270102s)
+   · 선택(파트·조·이름)은 localStorage["ke_monthly_roster_fav_v1"]에 저장 → 다음 방문에 내 근무표 바로 표시
+   · 열림 상태는 localStorage["ke_monthly_roster_open_v1"] · 오늘 날짜·요약은 KST(UTC+9) 기준 자동 계산
+   · 달력 칸을 누르면 아래 상세 박스에 그날 같은 조 전원의 근무코드 표시 */
+(function () {
+  var MR_URL = "data/monthly_roster_202701.json?v=20270102s";
+  var MR_LS_FAV = "ke_monthly_roster_fav_v1";
+  var MR_LS_OPEN = "ke_monthly_roster_open_v1";
+  var DOW_KR = ["일", "월", "화", "수", "목", "금", "토"];
+  /* 원본 하단 REMARKS(1줄: A4~E / 2줄: F0~K·O/T) 기준 — O가 붙으면 연장 근무 */
+  var TIMES = { A: "05:30", A3: "03:30", A4: "04:30", AA: "05:00", AA1: "01:00", AA2: "02:00", AA3: "03:00", AA4: "04:00", B: "06:00", C: "06:30", D: "07:00", E: "08:00", F0: "12:30", F: "13:00", G: "14:00", H: "15:00", I: "16:00", J: "17:00", K: "18:00" };
+  var OFF_TXT = { "X": "휴무", "주": "주휴", "연": "연차", "공": "공휴일", "유급": "유급" };
+
+  function $mr(id) { return document.getElementById(id); }
+  function escMr(s) {
+    return String(s).replace(/[&<>"]/g, function (c) {
+      return c === "&" ? "&amp;" : c === "<" ? "&lt;" : c === ">" ? "&gt;" : "&quot;";
+    });
+  }
+  function kstToday() {
+    var t = new Date(Date.now() + 9 * 3600000);
+    return { y: t.getUTCFullYear(), m: t.getUTCMonth() + 1, d: t.getUTCDate(), dow: t.getUTCDay() };
+  }
+  function inRosterMonth(t) { return !!(t && t.y === 2027 && t.m === 1); }
+
+  var elToggle = $mr("mrToggle"), elPanel = $mr("mrPanel"), elMore = $mr("mrToggleMore");
+  if (!elToggle || !elPanel) return;
+  var elTeam = $mr("mrTeamSel"), elName = $mr("mrNameSel");
+  var elSumToday = $mr("mrSumToday"), elSumWork = $mr("mrSumWork"), elSumOff = $mr("mrSumOff");
+  var elGrid = $mr("mrGrid"), elDetail = $mr("mrDetail");
+
+  var MR = { doc: null, rows: [], groups: [], loading: null, failed: false, open: false, selDay: 0, today: kstToday(), g: null, row: null, fav: null };
+
+  function loadFav() {
+    try {
+      var v = JSON.parse(localStorage.getItem(MR_LS_FAV) || "null");
+      if (v && typeof v === "object" && v.name) return v;
+    } catch (e) {}
+    return null;
+  }
+  function saveFav() {
+    if (!MR.g || !MR.row) return;
+    MR.fav = { part: MR.row.r.part, team: MR.row.r.team, name: MR.row.r.name };
+    try { localStorage.setItem(MR_LS_FAV, JSON.stringify(MR.fav)); } catch (e) {}
+  }
+
+  /* 근무코드 → 색 구분 · 작은 시간 문구 · 상세 문구 */
+  function kindOf(code) {
+    if (Object.prototype.hasOwnProperty.call(OFF_TXT, code)) {
+      return { cls: code === "연" ? "t-vac" : "t-off", small: OFF_TXT[code], detail: OFF_TXT[code] };
+    }
+    var base = null;
+    if (/O$/.test(code) && Object.prototype.hasOwnProperty.call(TIMES, code.slice(0, -1))) base = code.slice(0, -1);
+    if (base) {
+      var bt = TIMES[base];
+      var lab = /:00$/.test(bt) ? bt.slice(0, 2) + "~연" : bt.replace(":", "") + "연";
+      return { cls: "t-ot", small: lab, detail: bt + " 연장" };
+    }
+    if (Object.prototype.hasOwnProperty.call(TIMES, code)) {
+      var f = code.charAt(0);
+      var cls = f === "A" ? "t-early" : ("CDBE".indexOf(f) >= 0 ? "t-mid" : "t-late");
+      return { cls: cls, small: TIMES[code], detail: TIMES[code] };
+    }
+    return { cls: "t-off", small: code, detail: code };
+  }
+
+  function showMsg(text, retry) {
+    elGrid.innerHTML = '<div class="mr-msg" style="grid-column:1/-1">' + escMr(text) +
+      (retry ? ' <button type="button" class="mr-msg-retry" id="mrRetryBtn">다시 시도</button>' : '') + '</div>';
+    var b = $mr("mrRetryBtn");
+    if (b) b.addEventListener("click", function () { load(); });
+  }
+
+  function setup(doc) {
+    MR.doc = doc;
+    MR.rows = doc.rows || [];
+    MR.groups = [];
+    var map = {};
+    MR.rows.forEach(function (r, idx) {
+      var key = r.part + "|" + r.team;
+      var g = map[key];
+      if (!g) { g = { key: key, part: r.part, team: r.team, rows: [] }; map[key] = g; MR.groups.push(g); }
+      g.rows.push({ idx: idx, r: r });
+    });
+    var html = "", lastPart = -1, opened = false;
+    MR.groups.forEach(function (g) {
+      if (g.part !== lastPart) {
+        if (opened) html += "</optgroup>";
+        html += '<optgroup label="' + g.part + '파트">';
+        lastPart = g.part; opened = true;
+      }
+      html += '<option value="' + escMr(g.key) + '">' + escMr(g.part + "파트 · " + g.team) + "</option>";
+    });
+    if (opened) html += "</optgroup>";
+    elTeam.innerHTML = html;
+
+    MR.fav = loadFav();
+    var pick = null;
+    if (MR.fav) {
+      for (var i = 0; i < MR.groups.length && !pick; i++) {
+        if (MR.groups[i].part === MR.fav.part && MR.groups[i].team === MR.fav.team) {
+          var g = MR.groups[i], hit = g.rows[0];
+          for (var j = 0; j < g.rows.length; j++) if (g.rows[j].r.name === MR.fav.name) hit = g.rows[j];
+          pick = { g: g, row: hit };
+        }
+      }
+    }
+    if (!pick) {
+      for (var a = 0; a < MR.groups.length && !pick; a++) {
+        for (var b = 0; b < MR.groups[a].rows.length; b++) {
+          if (MR.groups[a].rows[b].r.name === "황희원") { pick = { g: MR.groups[a], row: MR.groups[a].rows[b] }; break; }
+        }
+      }
+    }
+    if (!pick) pick = { g: MR.groups[0], row: MR.groups[0].rows[0] };
+    MR.g = pick.g; MR.row = pick.row;
+    MR.selDay = inRosterMonth(MR.today) ? MR.today.d : 1;
+    renderNames();
+    render();
+  }
+
+  function renderNames() {
+    var html = "";
+    for (var i = 0; i < MR.g.rows.length; i++) {
+      var it = MR.g.rows[i];
+      var star = (MR.row && MR.row.r.name === it.r.name) ? " ★" : "";
+      html += '<option value="' + i + '">' + escMr(it.r.name + star) + "</option>";
+    }
+    elName.innerHTML = html;
+    var ci = 0;
+    for (var k = 0; k < MR.g.rows.length; k++) if (MR.g.rows[k].idx === MR.row.idx) ci = k;
+    elName.value = String(ci);
+  }
+
+  function render() {
+    if (!MR.doc || !MR.g || !MR.row) return;
+    var row = MR.row.r, doc = MR.doc, t = MR.today;
+    var inM = inRosterMonth(t);
+
+    /* 요약 바 — 오늘 날짜·오늘 근무코드 + 근무/휴무 일수 */
+    if (inM) {
+      var tc = row.days[t.d - 1];
+      var tk = kindOf(tc);
+      var desc = Object.prototype.hasOwnProperty.call(OFF_TXT, tc) ? tk.detail : (tc + " (" + tk.small + ")");
+      elSumToday.innerHTML = "오늘 <b>" + t.m + "/" + t.d + "(" + DOW_KR[t.dow] + ") · " + escMr(desc) + "</b>";
+    } else {
+      elSumToday.innerHTML = "오늘 " + t.m + "/" + t.d + "(" + DOW_KR[t.dow] + ") · 1월 근무표 기간이 아니에요";
+    }
+    elSumWork.textContent = "근무 " + row.work_days + "일";
+    elSumOff.textContent = "휴무 " + row.off_days + "일";
+
+    /* 월간 달력 (일~토 7열 · 2027-01-01 금요일 = offset 5) */
+    var offset = doc.firstWeekday || 0, n = doc.daysInMonth || 31;
+    var total = Math.ceil((offset + n) / 7) * 7;
+    var out = "";
+    for (var i = 0; i < total; i++) {
+      var d = i - offset + 1;
+      if (d < 1 || d > n) { out += '<div class="mr-cell empty" aria-hidden="true"></div>'; continue; }
+      var dow = i % 7;
+      var code = row.days[d - 1], k = kindOf(code);
+      var cls = "mr-cell" + ((inM && t.d === d) ? " today" : "") + (MR.selDay === d ? " sel" : "");
+      var dcls = "mr-day" + (dow === 0 ? " sun" : (dow === 6 ? " sat" : ""));
+      out += '<button type="button" class="' + cls + '" data-day="' + d + '" aria-pressed="' + (MR.selDay === d ? "true" : "false") +
+        '" aria-label="1월 ' + d + '일 ' + DOW_KR[dow] + '요일 ' + escMr(code) + '">' +
+        '<span class="' + dcls + '">' + d + "</span>" +
+        '<span class="mr-tag ' + k.cls + (code.length >= 3 ? " long" : "") + '">' + escMr(code) + "</span>" +
+        '<span class="mr-time">' + escMr(k.small) + "</span></button>";
+    }
+    elGrid.innerHTML = out;
+
+    /* 선택한 날짜 상세 — 같은 조 전원의 그날 근무 */
+    if (MR.selDay) {
+      var sd = MR.selDay;
+      var sdow = (offset + sd - 1) % 7;
+      var bits = [];
+      for (var j = 0; j < MR.g.rows.length; j++) {
+        var rr = MR.g.rows[j].r;
+        var c = rr.days[sd - 1], kk = kindOf(c);
+        bits.push(escMr(rr.name) + ' <b>' + escMr(c) + '</b>(' + escMr(kk.detail) + ")");
+      }
+      elDetail.innerHTML = "<b>" + doc.month.replace(/^2027-0?/, "") + "/" + sd + "(" + DOW_KR[sdow] + ") 선택한 날짜 · " +
+        escMr(MR.row.r.part + "파트 " + MR.g.team) + " 같은 날 근무</b>" +
+        '<div class="mr-dt-row">' + bits.join(" · ") + "</div>";
+    }
+  }
+
+  function load() {
+    if (MR.doc) { MR.failed = false; render(); return Promise.resolve(true); }
+    if (MR.loading) return MR.loading;
+    MR.failed = false;
+    showMsg("1월 근무표 불러오는 중…", false);
+    MR.loading = fetch(MR_URL, { cache: "no-store" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (doc) {
+        MR.loading = null;
+        if (!doc || !doc.rows || !doc.rows.length) throw new Error("empty roster");
+        MR.today = kstToday();
+        setup(doc);
+        return true;
+      })
+      .catch(function () {
+        MR.loading = null; MR.failed = true;
+        showMsg("1월 근무표를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.", true);
+        return false;
+      });
+    return MR.loading;
+  }
+
+  function setOpen(open, persist) {
+    MR.open = !!open;
+    elPanel.hidden = !MR.open;
+    elToggle.setAttribute("aria-expanded", MR.open ? "true" : "false");
+    if (elMore) elMore.textContent = open ? "접기 ▲" : "눌러서 보기 ▼";
+    if (persist) { try { localStorage.setItem(MR_LS_OPEN, open ? "1" : "0"); } catch (e) {} }
+    if (open) load();
+  }
+
+  elToggle.addEventListener("click", function () { setOpen(!MR.open, true); });
+
+  elTeam.addEventListener("change", function () {
+    var key = elTeam.value, g = null;
+    for (var i = 0; i < MR.groups.length; i++) if (MR.groups[i].key === key) g = MR.groups[i];
+    if (!g) return;
+    MR.g = g;
+    var hit = g.rows[0];
+    if (MR.fav && MR.fav.team === g.team && MR.fav.part === g.part) {
+      for (var j = 0; j < g.rows.length; j++) if (g.rows[j].r.name === MR.fav.name) hit = g.rows[j];
+    }
+    MR.row = hit;
+    saveFav();
+    renderNames();
+    render();
+  });
+
+  elName.addEventListener("change", function () {
+    var i = parseInt(elName.value, 10);
+    if (!MR.g || !(i >= 0 && i < MR.g.rows.length)) return;
+    MR.row = MR.g.rows[i];
+    saveFav();
+    renderNames();
+    render();
+  });
+
+  elGrid.addEventListener("click", function (ev) {
+    var el = ev.target;
+    while (el && el !== elGrid && !(el.getAttribute && el.getAttribute("data-day"))) el = el.parentNode;
+    if (!el || el === elGrid) return;
+    var d = parseInt(el.getAttribute("data-day"), 10);
+    if (!(d >= 1 && d <= 31)) return;
+    MR.selDay = d;
+    render();
+  });
+
+  setOpen(false, false);   /* 기본 접힘 — 아래에서 저장된 열림 상태 복원 */
+  try { if (localStorage.getItem(MR_LS_OPEN) === "1") setOpen(true, false); } catch (e) {}
+  window.__mrDebug = function () { return { open: MR.open, loaded: !!MR.doc, selDay: MR.selDay, g: MR.g ? MR.g.key : null, name: MR.row ? MR.row.r.name : null }; };
+
+  /* 스케쥴 탭으로 들어올 때(자정 지나 날짜가 바뀐 경우 포함) 오늘 강조·요약 갱신 */
+  window.__mrOnSchedTab = function () {
+    MR.today = kstToday();
+    if (MR.open && MR.doc) render();
+  };
+})();
+/* ==== MONTHLY-ROSTER-END ==== */
